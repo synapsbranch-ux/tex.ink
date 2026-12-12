@@ -6,10 +6,11 @@
 
 % No \write18, not even the restricted list.
 shell_escape = f
-shell_escape_commands =
 
-% Reading and writing only below the current directory: no absolute paths,
-% no "..", no dot files (paranoid).
+% Writing only below the current directory: no absolute paths, no "..", no
+% dot files (paranoid). openin_any does not stop \input of an absolute path,
+% so reading host files is prevented by the sandbox, which shows a build only
+% its project and the TeX tree (tests/sandbox/read-etc-passwd).
 openout_any = p
 openin_any = p
 

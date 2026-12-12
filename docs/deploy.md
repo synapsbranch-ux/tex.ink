@@ -19,7 +19,7 @@ Required settings: `auth.issuer`, `auth.audiences`.
 Workers run the `texink-compiler` image (`images/compiler.Dockerfile`), built
 on the TeX Live 2026 image (`images/texlive.Dockerfile`: full scheme, no
 documentation or sources, shell escape off, `openin_any`/`openout_any` set to
-`p`, the tree owned by root and read-only, no setuid files). CI
+`p` (writes stay in the project; the sandbox hides host files from reads), the tree owned by root and read-only, no setuid files). CI
 (`.github/workflows/images.yml`) builds both, compiles the documents in
 `tests/images/` with pdfLaTeX, LuaLaTeX and XeLaTeX inside the image, runs the
 sandbox suite in it, and pushes `ghcr.io/<owner>/texink-texlive:2026` and

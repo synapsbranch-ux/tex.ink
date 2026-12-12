@@ -4,8 +4,8 @@
 #   docker build -f images/texlive.Dockerfile -t texink/texlive:2026 images/texlive
 #
 # Hardening (see images/texlive/texmf-hardening.cnf): no shell escape, TeX
-# may read and write only below the project directory, and the whole tree
-# is read-only and owned by root.
+# writes only below the project directory, and the whole tree is read-only
+# and owned by root. Reads of host files are stopped by the compile sandbox.
 
 FROM debian:trixie-slim AS install
 
@@ -23,7 +23,7 @@ RUN apt-get update \
 
 WORKDIR /tmp/install-tl
 RUN curl -fsSL "$TL_REPOSITORY/install-tl-unx.tar.gz" | tar -xz --strip-components=1 \
- && grep -q "TeX Live $TL_YEAR" release-texlive.txt
+ && head -1 release-texlive.txt | grep -q "version $TL_YEAR\$"
 
 RUN printf '%s\n' \
       "selected_scheme scheme-$TL_SCHEME" \
@@ -40,7 +40,8 @@ RUN printf '%s\n' \
       "tlpdbopt_install_docfiles 0" \
       "tlpdbopt_install_srcfiles 0" \
       > texlive.profile \
- && ./install-tl --profile=texlive.profile --repository="$TL_REPOSITORY" \
+ && TEXLIVE_INSTALL_ENV_NOCHECK=1 ./install-tl --no-interaction \
+      --profile=texlive.profile --repository="$TL_REPOSITORY" \
  && rm -rf /tmp/install-tl
 
 COPY texmf-hardening.cnf /tmp/texmf-hardening.cnf
@@ -69,6 +70,7 @@ COPY --from=install /opt/texlive /opt/texlive
 RUN chown -R root:root /opt/texlive \
  && chmod -R a-w,u+w /opt/texlive \
  && find /opt/texlive -perm /6000 -type f -exec chmod ug-s {} + \
+ && mkdir -p /usr/share/fonts \
  && ln -s "/opt/texlive/$TL_YEAR/texmf-dist/fonts/opentype" /usr/share/fonts/texlive-opentype \
  && ln -s "/opt/texlive/$TL_YEAR/texmf-dist/fonts/truetype" /usr/share/fonts/texlive-truetype \
  && fc-cache -f > /dev/null
