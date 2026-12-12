@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_preferences\n                 (user_id, font_family, font_size, line_height, appearance, syntax_theme,\n                  keymap, line_wrapping, spellcheck, default_mode, ai_enabled)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)\n               ON CONFLICT (user_id) DO UPDATE SET\n                 font_family = EXCLUDED.font_family, font_size = EXCLUDED.font_size,\n                 line_height = EXCLUDED.line_height, appearance = EXCLUDED.appearance,\n                 syntax_theme = EXCLUDED.syntax_theme, keymap = EXCLUDED.keymap,\n                 line_wrapping = EXCLUDED.line_wrapping, spellcheck = EXCLUDED.spellcheck,\n                 default_mode = EXCLUDED.default_mode, ai_enabled = EXCLUDED.ai_enabled,\n                 updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int2",
+        "Float4",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f2a5d8803c0d570678ff01737e119177ea117b7ce71bbf787c3b48129df636dc"
+}

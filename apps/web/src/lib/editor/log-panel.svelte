@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import InfoIcon from '@lucide/svelte/icons/info';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { Badge, Button } from '@texink/ui';
 
@@ -119,6 +120,28 @@
 								{/if}
 							</span>
 						</button>
+						{#if entry.level === 'error' && workspace.ai.available}
+							<div class="flex gap-1 px-8 pb-2">
+								<Button
+									size="sm"
+									variant="outline"
+									class="h-6 px-2 text-xs"
+									onclick={() => workspace.ai.runForError(entry, 'explain_error')}
+								>
+									<SparklesIcon class="size-3" /> Explain
+								</Button>
+								{#if workspace.canEdit && entry.file && entry.line != null}
+									<Button
+										size="sm"
+										variant="outline"
+										class="h-6 px-2 text-xs"
+										onclick={() => workspace.ai.runForError(entry, 'fix_error')}
+									>
+										<SparklesIcon class="size-3" /> Fix with AI
+									</Button>
+								{/if}
+							</div>
+						{/if}
 						{#if entry.missing_file}
 							<div class="px-8 pb-2">
 								<MissingFileHint {workspace} file={entry.missing_file} />

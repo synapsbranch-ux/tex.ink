@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const root = new URL('../..', import.meta.url).pathname;
 const serverPort = 8090;
 const oidcPort = 4455;
+const openrouterPort = 4466;
 const workerKey = 'e2e-worker-key-that-is-long-enough-123';
 
 export default defineConfig({
@@ -29,6 +30,12 @@ export default defineConfig({
 			reuseExistingServer: !process.env.CI
 		},
 		{
+			command: 'node fake-openrouter.mjs',
+			wait: { stdout: /fake OpenRouter on/ },
+			env: { FAKE_OPENROUTER_PORT: String(openrouterPort) },
+			reuseExistingServer: !process.env.CI
+		},
+		{
 			// The server serves the built web app (apps/web/build) and the API.
 			command: process.env.E2E_SERVER_BIN
 				? `${process.env.E2E_SERVER_BIN} --migrate`
@@ -50,6 +57,9 @@ export default defineConfig({
 				TEXINK_STORAGE__BACKEND: 'local',
 				TEXINK_STORAGE__LOCAL_PATH: '/tmp/texink-e2e-storage',
 				TEXINK_COMPILE__WORKER_KEY: workerKey,
+				TEXINK_AI__OPENROUTER_API_KEY: 'e2e-openrouter-key',
+				TEXINK_AI__OPENROUTER_BASE_URL: `http://127.0.0.1:${openrouterPort}/api/v1`,
+				TEXINK_AI__SMALL_MODEL: 'fake/small',
 				SQLX_OFFLINE: 'true',
 				NO_PROXY: '127.0.0.1,localhost'
 			}

@@ -806,6 +806,151 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/ai": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Whether AI can be used in this project now, and the credits that pay\nfor it (the team's pool for a team project, otherwise the caller's own).",
+        "operationId": "ai_status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/ai/quick": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Runs a quick action with the small model and streams the answer as\nserver-sent events: `delta` events (`{\"type\":\"delta\",\"text\":…}`), then\none `done` (`text`, `millicredits`, `credits`) or `error` (`code`,\n`message`). Actions that change the text need edit or suggest rights;\nthe editor shows their result for the user to accept.",
+        "operationId": "quick_action",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/archive": {
       "post": {
         "tags": [
@@ -2303,6 +2448,38 @@
   },
   "components": {
     "schemas": {
+      "AiStatus": {
+        "type": "object",
+        "description": "What the editor needs to show the AI controls.",
+        "required": [
+          "available",
+          "team_pool",
+          "credits"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "AI can be used now."
+          },
+          "credits": {
+            "$ref": "#/components/schemas/CreditBalance"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Unavailable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team_pool": {
+            "type": "boolean",
+            "description": "The credits are a team's shared pool."
+          }
+        }
+      },
       "ClientConfig": {
         "type": "object",
         "description": "What a browser app needs before sign-in. Holds no secrets: the web app is\na public OIDC client that signs in with PKCE.",
@@ -2621,6 +2798,44 @@
             }
           }
         ]
+      },
+      "CreditBalance": {
+        "type": "object",
+        "description": "A workspace's credits for the current month.",
+        "required": [
+          "monthly_millicredits",
+          "used_millicredits",
+          "bonus_millicredits",
+          "remaining_millicredits",
+          "resets_at"
+        ],
+        "properties": {
+          "bonus_millicredits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bonus credits left (may be slightly negative after the last call)."
+          },
+          "monthly_millicredits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The plan's monthly allowance."
+          },
+          "remaining_millicredits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What is left to spend: allowance left plus bonus."
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the monthly allowance resets."
+          },
+          "used_millicredits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Spent from the allowance this month."
+          }
+        }
       },
       "DeleteAccount": {
         "type": "object",
@@ -2971,6 +3186,40 @@
           "typesetting"
         ]
       },
+      "LogError": {
+        "type": "object",
+        "description": "A compile log entry, for the error actions.",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "context": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lines of the log around the error."
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "Me": {
         "type": "object",
         "description": "The signed-in user's own profile.",
@@ -3247,6 +3496,10 @@
           "default_mode"
         ],
         "properties": {
+          "ai_enabled": {
+            "type": "boolean",
+            "description": "AI features (assistant, quick actions, agent) for this account."
+          },
           "appearance": {
             "type": "string",
             "description": "`system`, `light` or `dark`."
@@ -3391,6 +3644,75 @@
           "editor",
           "owner"
         ]
+      },
+      "QuickAction": {
+        "type": "string",
+        "enum": [
+          "ask",
+          "rephrase",
+          "shorten",
+          "translate",
+          "complete",
+          "table",
+          "explain_error",
+          "fix_error"
+        ]
+      },
+      "QuickRequest": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/QuickAction"
+          },
+          "after": {
+            "type": "string",
+            "description": "Text just after the selection or cursor."
+          },
+          "before": {
+            "type": "string",
+            "description": "Text just before the selection or cursor."
+          },
+          "error": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LogError",
+                "description": "For `explain_error` and `fix_error`."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Project path of the file being edited."
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For `translate`: the target language, such as `French`."
+          },
+          "question": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For `ask`: the question."
+          },
+          "selection": {
+            "type": "string",
+            "description": "The selected text (for the error actions: the lines around the error)."
+          }
+        },
+        "additionalProperties": false
       },
       "Rect": {
         "type": "object",
@@ -3672,6 +3994,16 @@
             "description": "An existing member who becomes the owner."
           }
         }
+      },
+      "Unavailable": {
+        "type": "string",
+        "description": "Why AI cannot be used right now.",
+        "enum": [
+          "not_configured",
+          "disabled_by_user",
+          "disabled_by_team",
+          "no_credits"
+        ]
       },
       "UpdateEntry": {
         "type": "object",

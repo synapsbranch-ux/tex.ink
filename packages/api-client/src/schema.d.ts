@@ -231,6 +231,49 @@ export interface paths {
         patch: operations["update_project"];
         trace?: never;
     };
+    "/api/v1/projects/{id}/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether AI can be used in this project now, and the credits that pay
+         *     for it (the team's pool for a team project, otherwise the caller's own).
+         */
+        get: operations["ai_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/ai/quick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Runs a quick action with the small model and streams the answer as
+         *     server-sent events: `delta` events (`{"type":"delta","text":…}`), then
+         *     one `done` (`text`, `millicredits`, `credits`) or `error` (`code`,
+         *     `message`). Actions that change the text need edit or suggest rights;
+         *     the editor shows their result for the user to accept.
+         */
+        post: operations["quick_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/archive": {
         parameters: {
             query?: never;
@@ -684,6 +727,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description What the editor needs to show the AI controls. */
+        AiStatus: {
+            /** @description AI can be used now. */
+            available: boolean;
+            credits: components["schemas"]["CreditBalance"];
+            reason?: components["schemas"]["Unavailable"] | null;
+            /** @description The credits are a team's shared pool. */
+            team_pool: boolean;
+        };
         /**
          * @description What a browser app needs before sign-in. Holds no secrets: the web app is
          *     a public OIDC client that signs in with PKCE.
@@ -787,6 +839,34 @@ export interface components {
         CreatedToken: components["schemas"]["TokenInfo"] & {
             /** @description The token itself. It is shown only in this response. */
             token: string;
+        };
+        /** @description A workspace's credits for the current month. */
+        CreditBalance: {
+            /**
+             * Format: int64
+             * @description Bonus credits left (may be slightly negative after the last call).
+             */
+            bonus_millicredits: number;
+            /**
+             * Format: int64
+             * @description The plan's monthly allowance.
+             */
+            monthly_millicredits: number;
+            /**
+             * Format: int64
+             * @description What is left to spend: allowance left plus bonus.
+             */
+            remaining_millicredits: number;
+            /**
+             * Format: date-time
+             * @description When the monthly allowance resets.
+             */
+            resets_at: string;
+            /**
+             * Format: int64
+             * @description Spent from the allowance this month.
+             */
+            used_millicredits: number;
         };
         DeleteAccount: {
             /** @description The account's email address, typed again to confirm. */
@@ -910,6 +990,15 @@ export interface components {
         Kind: "folder" | "doc" | "file";
         /** @enum {string} */
         Level: "error" | "warning" | "typesetting";
+        /** @description A compile log entry, for the error actions. */
+        LogError: {
+            /** @description Lines of the log around the error. */
+            context?: string | null;
+            file?: string | null;
+            /** Format: int32 */
+            line?: number | null;
+            message: string;
+        };
         /** @description The signed-in user's own profile. */
         Me: {
             /** @description The caller may open the admin console in this session. */
@@ -1004,6 +1093,8 @@ export interface components {
          *     value against the allowed set.
          */
         Preferences: {
+            /** @description AI features (assistant, quick actions, agent) for this account. */
+            ai_enabled?: boolean;
             /** @description `system`, `light` or `dark`. */
             appearance: string;
             /** @description `code` or `visual`. */
@@ -1067,6 +1158,24 @@ export interface components {
          * @enum {string}
          */
         ProjectRole: "viewer" | "reviewer" | "editor" | "owner";
+        /** @enum {string} */
+        QuickAction: "ask" | "rephrase" | "shorten" | "translate" | "complete" | "table" | "explain_error" | "fix_error";
+        QuickRequest: {
+            action: components["schemas"]["QuickAction"];
+            /** @description Text just after the selection or cursor. */
+            after?: string;
+            /** @description Text just before the selection or cursor. */
+            before?: string;
+            error?: components["schemas"]["LogError"] | null;
+            /** @description Project path of the file being edited. */
+            file?: string | null;
+            /** @description For `translate`: the target language, such as `French`. */
+            language?: string | null;
+            /** @description For `ask`: the question. */
+            question?: string | null;
+            /** @description The selected text (for the error actions: the lines around the error). */
+            selection?: string;
+        };
         /** @description A rectangle on a page, in PDF points from the page's top-left corner. */
         Rect: {
             /** Format: double */
@@ -1177,6 +1286,11 @@ export interface components {
              */
             user_id: string;
         };
+        /**
+         * @description Why AI cannot be used right now.
+         * @enum {string}
+         */
+        Unavailable: "not_configured" | "disabled_by_user" | "disabled_by_team" | "no_credits";
         UpdateEntry: {
             name?: string | null;
             /**
@@ -1812,6 +1926,108 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ai_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatus"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    quick_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

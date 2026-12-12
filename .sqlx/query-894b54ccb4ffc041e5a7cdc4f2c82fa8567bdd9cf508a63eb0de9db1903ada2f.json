@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_credit_balances\n             SET period_start = $2, used_millicredits = $3, bonus_millicredits = $4,\n                 updated_at = now()\n             WHERE workspace_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "894b54ccb4ffc041e5a7cdc4f2c82fa8567bdd9cf508a63eb0de9db1903ada2f"
+}

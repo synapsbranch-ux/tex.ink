@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_credit_balances (workspace_id, period_start)\n             VALUES ($1, $2) ON CONFLICT (workspace_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2b2cf566a3927e4207dcfe16e3637b809449c7f623bc62e698bc38f2c5dafdad"
+}

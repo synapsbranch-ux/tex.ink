@@ -142,6 +142,9 @@
 					<Label class="font-normal">
 						<Switch bind:checked={prefs.spellcheck} /> Check spelling
 					</Label>
+					<Label class="font-normal">
+						<Switch bind:checked={prefs.ai_enabled} /> AI features (assistant and quick actions)
+					</Label>
 				</div>
 				{#if status}
 					<Alert variant={status.ok ? 'default' : 'destructive'}>

@@ -2,8 +2,10 @@ import {
 	ApiError,
 	createApiClient,
 	OidcSession,
+	postEventStream,
 	type ApiClient,
-	type Schema
+	type Schema,
+	type SseEvent
 } from '@texink/api-client';
 import { clearOffline } from '@texink/collab-client';
 
@@ -26,6 +28,16 @@ class AppSession {
 	get api(): ApiClient {
 		if (!this.client) throw new Error('the session has not started');
 		return this.client;
+	}
+
+	/** POSTs to a route that answers with server-sent events. */
+	stream(
+		url: string,
+		body: unknown,
+		onEvent: (event: SseEvent) => void,
+		signal?: AbortSignal
+	): Promise<void> {
+		return postEventStream({ url, body, auth: this.oidc ?? undefined, signal }, onEvent);
 	}
 
 	/** Loads the sign-in settings once and restores the session. */

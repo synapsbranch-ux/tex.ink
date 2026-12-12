@@ -25,6 +25,13 @@ pub struct Preferences {
     pub spellcheck: bool,
     /// `code` or `visual`.
     pub default_mode: String,
+    /// AI features (assistant, quick actions, agent) for this account.
+    #[serde(default = "enabled")]
+    pub ai_enabled: bool,
+}
+
+fn enabled() -> bool {
+    true
 }
 
 impl Default for Preferences {
@@ -39,6 +46,7 @@ impl Default for Preferences {
             line_wrapping: true,
             spellcheck: true,
             default_mode: "code".into(),
+            ai_enabled: true,
         }
     }
 }
@@ -88,7 +96,7 @@ impl PreferencesRepo<'_> {
         Ok(sqlx::query_as!(
             Preferences,
             r#"SELECT font_family, font_size, line_height, appearance, syntax_theme,
-                      keymap, line_wrapping, spellcheck, default_mode
+                      keymap, line_wrapping, spellcheck, default_mode, ai_enabled
                FROM user_preferences WHERE user_id = $1"#,
             user_id
         )
@@ -103,14 +111,15 @@ impl PreferencesRepo<'_> {
         sqlx::query!(
             r#"INSERT INTO user_preferences
                  (user_id, font_family, font_size, line_height, appearance, syntax_theme,
-                  keymap, line_wrapping, spellcheck, default_mode)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                  keymap, line_wrapping, spellcheck, default_mode, ai_enabled)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                ON CONFLICT (user_id) DO UPDATE SET
                  font_family = EXCLUDED.font_family, font_size = EXCLUDED.font_size,
                  line_height = EXCLUDED.line_height, appearance = EXCLUDED.appearance,
                  syntax_theme = EXCLUDED.syntax_theme, keymap = EXCLUDED.keymap,
                  line_wrapping = EXCLUDED.line_wrapping, spellcheck = EXCLUDED.spellcheck,
-                 default_mode = EXCLUDED.default_mode, updated_at = now()"#,
+                 default_mode = EXCLUDED.default_mode, ai_enabled = EXCLUDED.ai_enabled,
+                 updated_at = now()"#,
             user_id,
             p.font_family,
             p.font_size,
@@ -121,6 +130,7 @@ impl PreferencesRepo<'_> {
             p.line_wrapping,
             p.spellcheck,
             p.default_mode,
+            p.ai_enabled,
         )
         .execute(self.pool)
         .await?;

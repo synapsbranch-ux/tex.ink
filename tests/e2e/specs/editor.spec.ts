@@ -1,55 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import { cursorOnLine, editor, newProject, signIn, someone, source, watchConsole } from './helpers';
 
 // The editor screen against the real server, collaboration socket and a real
 // latexmk worker: editing, live sync between tabs, files, compiles, the log,
 // SyncTeX in both directions and the editing tools.
-
-const someone = (prefix: string) => `${prefix}${Date.now().toString(36)}`;
-
-async function signIn(page: Page, user: string) {
-	await page.goto('/projects');
-	await page.getByRole('button', { name: 'Sign in' }).click();
-	await page.getByLabel('User').fill(user);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
-}
-
-function watchConsole(page: Page): string[] {
-	const problems: string[] = [];
-	page.on('console', (msg) => {
-		if (msg.type() === 'error') problems.push(`${msg.text()} at ${msg.location().url}`);
-	});
-	page.on('pageerror', (error) => problems.push(error.message));
-	page.on('response', (response) => {
-		if (response.status() >= 400) problems.push(`HTTP ${response.status()} ${response.url()}`);
-	});
-	return problems;
-}
-
-const editor = (page: Page) => page.getByTestId('code-editor').locator('.cm-content');
-
-/** The live text of the open document, read from CodeMirror. */
-const source = (page: Page) =>
-	page
-		.getByTestId('code-editor')
-		.locator('.cm-line')
-		.allTextContents()
-		.then((lines) => lines.join('\n'));
-
-async function newProject(page: Page, name: string) {
-	await page.getByRole('button', { name: 'New project' }).click();
-	await page.getByRole('menuitem', { name: 'Blank project' }).click();
-	await page.getByRole('dialog').getByLabel('Name').fill(name);
-	await page.getByRole('button', { name: 'Create' }).click();
-	await expect(page).toHaveURL(/\/project\/[0-9a-f-]+$/);
-	await expect(editor(page)).toContainText('\\documentclass');
-}
-
-/** Puts the cursor at the start of the line that contains `text`. */
-async function cursorOnLine(page: Page, text: string) {
-	await editor(page).locator('.cm-line', { hasText: text }).first().click();
-	await page.keyboard.press('Home');
-}
 
 test('write, sync, compile and jump between source and PDF', async ({ page, context }) => {
 	test.setTimeout(120_000);

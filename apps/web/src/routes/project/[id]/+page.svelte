@@ -21,6 +21,7 @@
 	} from '@texink/ui';
 	import { Pane, PaneGroup, PaneResizer } from 'paneforge';
 
+	import AiDialog from '#lib/editor/ai-dialog.svelte';
 	import CodeEditor from '#lib/editor/code-editor.svelte';
 	import CommandPalette from '#lib/editor/command-palette.svelte';
 	import ConnectionBanner from '#lib/editor/connection-banner.svelte';
@@ -195,6 +196,7 @@
 							{visual}
 							onvisual={(v) => (visual = v)}
 							ontool={(t) => (tool = t)}
+							workspace={ws}
 						/>
 						<div class="min-h-0 flex-1">
 							{#key open.id}
@@ -233,6 +235,7 @@
 		</PaneGroup>
 	</div>
 	<ToolDialogs bind:tool {view} workspace={ws} />
+	<AiDialog workspace={ws} />
 	<CommandPalette bind:open={paletteOpen} {view} extra={screenCommands} />
 	<SettingsDialog bind:open={settingsOpen} workspace={ws} />
 {/if}

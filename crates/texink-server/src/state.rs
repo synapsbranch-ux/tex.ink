@@ -27,6 +27,7 @@ struct Inner {
     hub: texink_collab::Hub,
     scheduler: texink_compile::Scheduler,
     synctex: texink_api::routes::synctex::SynctexCache,
+    ai: texink_ai::AiService,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -77,8 +78,10 @@ impl AppState {
                 config.compile.worker_key.clone(),
             ),
         );
+        let ai = texink_ai::AiService::new(db.clone(), &config.ai, &config.server.public_url);
         Self {
             inner: Arc::new(Inner {
+                ai,
                 config,
                 db,
                 auth,
@@ -129,6 +132,10 @@ impl AppState {
     /// Compile scheduler; it runs only with the compile role.
     pub fn scheduler(&self) -> &texink_compile::Scheduler {
         &self.inner.scheduler
+    }
+
+    pub fn ai(&self) -> &texink_ai::AiService {
+        &self.inner.ai
     }
 
     pub fn synctex(&self) -> &texink_api::routes::synctex::SynctexCache {

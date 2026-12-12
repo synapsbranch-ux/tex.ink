@@ -3232,6 +3232,21 @@ version = "2.0.0"
 [[package]]
 name = "texink-ai"
 version = "2.0.0"
+dependencies = [
+ "axum",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "texink-config",
+ "texink-contracts",
+ "texink-db",
+ "texink-entitlements",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "uuid",
+]
 
 [[package]]
 name = "texink-api"
@@ -3239,9 +3254,11 @@ version = "2.0.0"
 dependencies = [
  "axum",
  "bytes",
+ "futures-util",
  "serde",
  "serde_json",
  "tempfile",
+ "texink-ai",
  "texink-auth",
  "texink-collab",
  "texink-config",
@@ -3494,6 +3511,7 @@ dependencies = [
  "sha2",
  "sqlx",
  "tempfile",
+ "texink-ai",
  "texink-api",
  "texink-auth",
  "texink-collab",

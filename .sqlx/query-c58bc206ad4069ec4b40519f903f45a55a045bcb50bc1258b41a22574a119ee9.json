@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.id, (w.kind = 'team') AS \"team!\", w.ai_enabled\n               FROM workspaces w\n               WHERE (w.id = $2 AND w.kind = 'team'\n                      AND EXISTS (SELECT 1 FROM workspace_members m\n                                  WHERE m.workspace_id = w.id AND m.user_id = $1))\n                  OR (w.owner_id = $1 AND w.kind = 'personal')\n               ORDER BY (w.kind = 'team') DESC\n               LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "team!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "ai_enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "ai_enabled"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "c58bc206ad4069ec4b40519f903f45a55a045bcb50bc1258b41a22574a119ee9"
+}

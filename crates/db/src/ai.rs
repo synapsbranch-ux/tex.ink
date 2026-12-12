@@ -1,0 +1,318 @@
+//! AI credits: the balance of each workspace, usage records and bonus grants.
+//!
+//! Amounts are millicredits (1 credit = 0.01 USD, so 1 millicredit is
+//! 0.00001 USD). A workspace spends its plan's monthly allowance first, then
+//! its bonus credits. The allowance resets at the start of each UTC month;
+//! bonus credits carry over.
+
+use serde::Serialize;
+use sqlx::PgPool;
+use time::{Date, OffsetDateTime, Time};
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+use crate::DbResult;
+
+/// Who pays for a call, and whether AI is allowed there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Payer {
+    pub workspace_id: Uuid,
+    /// A team pool rather than the user's personal workspace.
+    pub team: bool,
+    /// The workspace's AI switch (a team admin may turn it off).
+    pub ai_enabled: bool,
+}
+
+/// A workspace's credits for the current month.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+pub struct CreditBalance {
+    /// The plan's monthly allowance.
+    pub monthly_millicredits: i64,
+    /// Spent from the allowance this month.
+    pub used_millicredits: i64,
+    /// Bonus credits left (may be slightly negative after the last call).
+    pub bonus_millicredits: i64,
+    /// What is left to spend: allowance left plus bonus.
+    pub remaining_millicredits: i64,
+    /// When the monthly allowance resets.
+    #[serde(with = "time::serde::rfc3339")]
+    #[schema(value_type = String, format = DateTime)]
+    pub resets_at: OffsetDateTime,
+}
+
+/// One model call to record and pay for.
+#[derive(Debug, Clone)]
+pub struct NewUsage<'a> {
+    pub workspace_id: Uuid,
+    pub user_id: Uuid,
+    pub project_id: Option<Uuid>,
+    pub operation: &'a str,
+    pub model: &'a str,
+    pub prompt_tokens: i32,
+    pub completion_tokens: i32,
+    pub cost_micro_usd: i64,
+}
+
+/// Millicredits for a provider cost, rounded up so no call is free.
+pub fn millicredits_for(cost_micro_usd: i64) -> i64 {
+    // 1 millicredit = 10 micro-USD.
+    (cost_micro_usd.max(0) + 9) / 10
+}
+
+/// Start of the UTC month containing `now`.
+pub fn month_start(now: OffsetDateTime) -> OffsetDateTime {
+    let now = now.to_offset(time::UtcOffset::UTC);
+    let date = Date::from_calendar_date(now.year(), now.month(), 1).unwrap_or(now.date());
+    date.with_time(Time::MIDNIGHT).assume_utc()
+}
+
+/// Start of the next UTC month.
+pub fn next_month_start(now: OffsetDateTime) -> OffsetDateTime {
+    let start = month_start(now);
+    let (year, month) = match start.month() {
+        time::Month::December => (start.year() + 1, time::Month::January),
+        m => (start.year(), m.next()),
+    };
+    Date::from_calendar_date(year, month, 1)
+        .unwrap_or(start.date())
+        .with_time(Time::MIDNIGHT)
+        .assume_utc()
+}
+
+fn balance_of(
+    monthly: i64,
+    period_start: OffsetDateTime,
+    used: i64,
+    bonus: i64,
+    now: OffsetDateTime,
+) -> CreditBalance {
+    // A row from an earlier month has a fresh allowance.
+    let used = if period_start < month_start(now) {
+        0
+    } else {
+        used
+    };
+    CreditBalance {
+        monthly_millicredits: monthly,
+        used_millicredits: used,
+        bonus_millicredits: bonus,
+        remaining_millicredits: (monthly - used).max(0) + bonus,
+        resets_at: next_month_start(now),
+    }
+}
+
+pub struct Ai<'a> {
+    pub(crate) pool: &'a PgPool,
+}
+
+impl Ai<'_> {
+    /// The workspace that pays when `user_id` uses AI in a project of
+    /// `project_workspace`: that team's pool if the user is a member of the
+    /// team, otherwise the user's own personal workspace.
+    pub async fn payer(&self, user_id: Uuid, project_workspace: Uuid) -> DbResult<Payer> {
+        let row = sqlx::query!(
+            r#"SELECT w.id, (w.kind = 'team') AS "team!", w.ai_enabled
+               FROM workspaces w
+               WHERE (w.id = $2 AND w.kind = 'team'
+                      AND EXISTS (SELECT 1 FROM workspace_members m
+                                  WHERE m.workspace_id = w.id AND m.user_id = $1))
+                  OR (w.owner_id = $1 AND w.kind = 'personal')
+               ORDER BY (w.kind = 'team') DESC
+               LIMIT 1"#,
+            user_id,
+            project_workspace
+        )
+        .fetch_optional(self.pool)
+        .await?
+        .ok_or(crate::DbError::NotFound("workspace"))?;
+        Ok(Payer {
+            workspace_id: row.id,
+            team: row.team,
+            ai_enabled: row.ai_enabled,
+        })
+    }
+
+    pub async fn set_workspace_enabled(&self, workspace_id: Uuid, enabled: bool) -> DbResult<()> {
+        sqlx::query!(
+            "UPDATE workspaces SET ai_enabled = $2 WHERE id = $1",
+            workspace_id,
+            enabled
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// The balance now, for a plan granting `monthly` millicredits.
+    pub async fn balance(&self, workspace_id: Uuid, monthly: i64) -> DbResult<CreditBalance> {
+        let now = OffsetDateTime::now_utc();
+        let row = sqlx::query!(
+            "SELECT period_start, used_millicredits, bonus_millicredits
+             FROM ai_credit_balances WHERE workspace_id = $1",
+            workspace_id
+        )
+        .fetch_optional(self.pool)
+        .await?;
+        Ok(match row {
+            Some(r) => balance_of(
+                monthly,
+                r.period_start,
+                r.used_millicredits,
+                r.bonus_millicredits,
+                now,
+            ),
+            None => balance_of(monthly, month_start(now), 0, 0, now),
+        })
+    }
+
+    /// Records a call and debits its cost, in one transaction: the monthly
+    /// allowance first, then bonus credits. Returns the new balance.
+    pub async fn record_usage(
+        &self,
+        usage: &NewUsage<'_>,
+        monthly: i64,
+    ) -> DbResult<CreditBalance> {
+        let now = OffsetDateTime::now_utc();
+        let period = month_start(now);
+        let cost = millicredits_for(usage.cost_micro_usd);
+        let mut tx = self.pool.begin().await?;
+        sqlx::query!(
+            "INSERT INTO ai_credit_balances (workspace_id, period_start)
+             VALUES ($1, $2) ON CONFLICT (workspace_id) DO NOTHING",
+            usage.workspace_id,
+            period
+        )
+        .execute(&mut *tx)
+        .await?;
+        let row = sqlx::query!(
+            "SELECT period_start, used_millicredits, bonus_millicredits
+             FROM ai_credit_balances WHERE workspace_id = $1 FOR UPDATE",
+            usage.workspace_id
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        let used = if row.period_start < period {
+            0
+        } else {
+            row.used_millicredits
+        };
+        let from_allowance = cost.min((monthly - used).max(0));
+        let from_bonus = cost - from_allowance;
+        let used = used + from_allowance;
+        let bonus = row.bonus_millicredits - from_bonus;
+        sqlx::query!(
+            "UPDATE ai_credit_balances
+             SET period_start = $2, used_millicredits = $3, bonus_millicredits = $4,
+                 updated_at = now()
+             WHERE workspace_id = $1",
+            usage.workspace_id,
+            period,
+            used,
+            bonus
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO ai_usage (id, workspace_id, user_id, project_id, operation, model,
+                                   prompt_tokens, completion_tokens, cost_micro_usd, millicredits)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            Uuid::now_v7(),
+            usage.workspace_id,
+            usage.user_id,
+            usage.project_id,
+            usage.operation,
+            usage.model,
+            usage.prompt_tokens,
+            usage.completion_tokens,
+            usage.cost_micro_usd,
+            cost
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(balance_of(monthly, period, used, bonus, now))
+    }
+
+    /// Adds bonus credits (negative to take them back) and records the grant.
+    pub async fn grant_bonus(
+        &self,
+        workspace_id: Uuid,
+        millicredits: i64,
+        granted_by: Option<Uuid>,
+        reason: &str,
+    ) -> DbResult<()> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query!(
+            "INSERT INTO ai_credit_balances (workspace_id, period_start, bonus_millicredits)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (workspace_id) DO UPDATE
+               SET bonus_millicredits = ai_credit_balances.bonus_millicredits + EXCLUDED.bonus_millicredits,
+                   updated_at = now()",
+            workspace_id,
+            month_start(OffsetDateTime::now_utc()),
+            millicredits
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO ai_credit_grants (id, workspace_id, granted_by, millicredits, reason)
+             VALUES ($1, $2, $3, $4, $5)",
+            Uuid::now_v7(),
+            workspace_id,
+            granted_by,
+            millicredits,
+            reason
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// Millicredits spent by a workspace this month, per user, for usage pages.
+    pub async fn spent_by_user(&self, workspace_id: Uuid) -> DbResult<Vec<(Option<Uuid>, i64)>> {
+        let rows = sqlx::query!(
+            r#"SELECT user_id, sum(millicredits)::bigint AS "spent!"
+               FROM ai_usage WHERE workspace_id = $1 AND created_at >= $2
+               GROUP BY user_id ORDER BY 2 DESC"#,
+            workspace_id,
+            month_start(OffsetDateTime::now_utc())
+        )
+        .fetch_all(self.pool)
+        .await?;
+        Ok(rows.into_iter().map(|r| (r.user_id, r.spent)).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use time::macros::datetime;
+
+    #[test]
+    fn rounds_cost_up_to_millicredits() {
+        assert_eq!(millicredits_for(0), 0);
+        assert_eq!(millicredits_for(1), 1);
+        assert_eq!(millicredits_for(10), 1);
+        assert_eq!(millicredits_for(11), 2);
+        // 0.01 USD is one credit.
+        assert_eq!(millicredits_for(10_000), 1000);
+    }
+
+    #[test]
+    fn months() {
+        let now = datetime!(2026-12-12 17:00 UTC);
+        assert_eq!(month_start(now), datetime!(2026-12-01 0:00 UTC));
+        assert_eq!(next_month_start(now), datetime!(2027-01-01 0:00 UTC));
+    }
+
+    #[test]
+    fn an_old_period_has_a_fresh_allowance() {
+        let now = datetime!(2026-12-12 17:00 UTC);
+        let b = balance_of(1000, datetime!(2026-11-01 0:00 UTC), 900, 50, now);
+        assert_eq!(b.used_millicredits, 0);
+        assert_eq!(b.remaining_millicredits, 1050);
+        let b = balance_of(1000, datetime!(2026-12-01 0:00 UTC), 1000, -3, now);
+        assert_eq!(b.remaining_millicredits, -3);
+    }
+}

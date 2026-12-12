@@ -19,15 +19,19 @@
 	import { Separator } from '@texink/ui';
 	import type { Component } from 'svelte';
 
+	import AiMenu from './ai-menu.svelte';
+	import type { Workspace } from './workspace.svelte.ts';
+
 	interface Props {
 		view: EditorView | null;
 		disabled: boolean;
 		visual: boolean;
 		onvisual: (visual: boolean) => void;
 		ontool: (tool: 'table' | 'formula' | 'markdown' | 'packages') => void;
+		workspace: Workspace;
 	}
 
-	let { view, disabled, visual, onvisual, ontool }: Props = $props();
+	let { view, disabled, visual, onvisual, ontool, workspace }: Props = $props();
 
 	const ICONS: Record<string, Component> = {
 		bold: BoldIcon,
@@ -98,6 +102,8 @@
 			Visual
 		</button>
 	</div>
+	<AiMenu {view} {workspace} />
+	<Separator orientation="vertical" class="mx-1 h-5" />
 	{#each groups as group, gi (group)}
 		{#if gi > 0}<Separator orientation="vertical" class="mx-1 h-5" />{/if}
 		{#each buttons(group) as action (action.id)}

@@ -1,21 +1,24 @@
 <script lang="ts">
-	import { DropdownMenu as Primitive } from 'bits-ui';
+	import type { HTMLAttributes } from 'svelte/elements';
 
-	import { cn } from '../../utils';
+	import { cn, type WithElementRef } from '../../utils';
+
+	// A plain heading inside a menu. (bits-ui's GroupHeading needs a
+	// surrounding Menu.Group and throws without one.)
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		children,
 		...rest
-	}: Primitive.GroupHeadingProps = $props();
+	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 </script>
 
-<Primitive.GroupHeading
-	bind:ref
+<div
+	bind:this={ref}
 	data-slot="dropdown-menu-label"
 	class={cn('px-2 py-1.5 text-sm font-semibold', className)}
 	{...rest}
 >
 	{@render children?.()}
-</Primitive.GroupHeading>
+</div>

@@ -3,8 +3,24 @@ name = "texink-ai"
 version.workspace = true
 edition.workspace = true
 publish = false
+description = "AI for TexInk: OpenRouter streaming client, credit checks and billing, quick actions."
 
 [lints]
 workspace = true
 
 [dependencies]
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+texink-config.workspace = true
+texink-contracts.workspace = true
+texink-db.workspace = true
+texink-entitlements.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+axum.workspace = true

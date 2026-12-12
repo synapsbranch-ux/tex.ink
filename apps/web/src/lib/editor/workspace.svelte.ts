@@ -17,6 +17,7 @@ import {
 import { sendPresigned, sha256Hex } from '#lib/files.ts';
 import { message, session } from '#lib/session.svelte.ts';
 
+import { AiAssist } from './ai.svelte.ts';
 import { type FileEntry, isTextName, pathIndex, pathOf } from './tree.ts';
 
 export type CompileInfo = Schema<'CompileInfo'>;
@@ -61,8 +62,12 @@ export class Workspace {
 	private revealSeq = 0;
 	private pollTimer: ReturnType<typeof setTimeout> | null = null;
 
+	/** AI quick actions and their result. */
+	readonly ai: AiAssist;
+
 	constructor(id: string) {
 		this.id = id;
+		this.ai = new AiAssist(this);
 	}
 
 	get role() {
@@ -177,16 +182,22 @@ export class Workspace {
 		if (this.provider) setActiveFile(this.provider, entry.kind === 'doc' ? id : null);
 	}
 
-	/** Opens `path` and scrolls to `line` (log entries, SyncTeX). */
-	revealPath(path: string, line?: number, index?: number) {
+	/** The entry a path from a log or SyncTeX names. */
+	entryAt(path: string): FileEntry | null {
 		const clean = path.replace(/^\.\//, '');
-		let entry = this.paths.get(clean);
+		let entry = this.paths.get(clean) ?? null;
 		if (!entry) {
 			// Logs may name files with an absolute build path; match on a path suffix.
 			for (const [p, e] of this.paths) {
 				if (clean.endsWith(`/${p}`)) entry = e;
 			}
 		}
+		return entry;
+	}
+
+	/** Opens `path` and scrolls to `line` (log entries, SyncTeX). */
+	revealPath(path: string, line?: number, index?: number) {
+		const entry = this.entryAt(path);
 		if (!entry) return false;
 		this.open(entry.id);
 		this.reveal = { file: entry.id, line, index, seq: ++this.revealSeq };

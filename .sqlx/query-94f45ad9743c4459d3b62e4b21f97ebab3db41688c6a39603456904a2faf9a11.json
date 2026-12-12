@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT period_start, used_millicredits, bonus_millicredits\n             FROM ai_credit_balances WHERE workspace_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "period_start",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "ai_credit_balances",
+            "name": "period_start"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "used_millicredits",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_credit_balances",
+            "name": "used_millicredits"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "bonus_millicredits",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_credit_balances",
+            "name": "bonus_millicredits"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "94f45ad9743c4459d3b62e4b21f97ebab3db41688c6a39603456904a2faf9a11"
+}

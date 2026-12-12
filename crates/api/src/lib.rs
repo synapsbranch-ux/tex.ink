@@ -23,6 +23,7 @@ pub struct ApiContext {
     pub storage: texink_storage::Storage,
     pub collab_tokens: texink_collab::CollabTokens,
     pub synctex: routes::synctex::SynctexCache,
+    pub ai: texink_ai::AiService,
     pub client: routes::client_config::ClientConfig,
 }
 
@@ -65,6 +66,7 @@ where
         .merge(routes::projects::router())
         .merge(routes::tokens::router())
         .merge(routes::tex_packages::router())
+        .merge(routes::ai::router())
         .with_state(ctx)
 }
 
@@ -117,6 +119,8 @@ where
         routes::tex_packages::search_packages,
         routes::tex_packages::providing,
         routes::tex_packages::get_package,
+        routes::ai::ai_status,
+        routes::ai::quick_action,
     ),
     components(schemas(
         routes::client_config::ClientConfig,
@@ -167,6 +171,12 @@ where
         texink_entitlements::Entitlements,
         texink_entitlements::PlanSource,
         texink_db::tex_packages::TexPackageInfo,
+        texink_db::ai::CreditBalance,
+        texink_ai::AiStatus,
+        texink_ai::Unavailable,
+        texink_ai::quick::QuickAction,
+        texink_ai::quick::QuickRequest,
+        texink_ai::quick::LogError,
     )),
     modifiers(&BearerAuth)
 )]
