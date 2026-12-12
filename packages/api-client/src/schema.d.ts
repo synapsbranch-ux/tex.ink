@@ -1982,15 +1982,16 @@ export interface operations {
     };
     forward: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                compile: string;
+            query: {
                 /** @description Project path of the source file, such as `chapters/intro.tex`. */
                 file: string;
                 /** @description 1-based line. */
                 line: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                compile: string;
             };
             cookie?: never;
         };
@@ -2016,17 +2017,18 @@ export interface operations {
     };
     inverse: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                compile: string;
+            query: {
                 /** @description 1-based page. */
                 page: number;
                 /** @description PDF points from the left edge. */
                 x: number;
                 /** @description PDF points from the top edge. */
                 y: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                compile: string;
             };
             cookie?: never;
         };

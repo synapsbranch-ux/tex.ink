@@ -101,6 +101,7 @@ async fn load(
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ForwardQuery {
     /// Project path of the source file, such as `chapters/intro.tex`.
     pub file: String,
@@ -134,6 +135,7 @@ pub async fn forward(
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct InverseQuery {
     /// 1-based page.
     pub page: u32,

@@ -1182,7 +1182,7 @@
           },
           {
             "name": "file",
-            "in": "path",
+            "in": "query",
             "description": "Project path of the source file, such as `chapters/intro.tex`.",
             "required": true,
             "schema": {
@@ -1191,7 +1191,7 @@
           },
           {
             "name": "line",
-            "in": "path",
+            "in": "query",
             "description": "1-based line.",
             "required": true,
             "schema": {
@@ -1256,7 +1256,7 @@
           },
           {
             "name": "page",
-            "in": "path",
+            "in": "query",
             "description": "1-based page.",
             "required": true,
             "schema": {
@@ -1267,7 +1267,7 @@
           },
           {
             "name": "x",
-            "in": "path",
+            "in": "query",
             "description": "PDF points from the left edge.",
             "required": true,
             "schema": {
@@ -1277,7 +1277,7 @@
           },
           {
             "name": "y",
-            "in": "path",
+            "in": "query",
             "description": "PDF points from the top edge.",
             "required": true,
             "schema": {
