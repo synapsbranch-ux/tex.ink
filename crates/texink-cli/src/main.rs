@@ -38,7 +38,7 @@ enum Command {
 async fn main() -> anyhow::Result<()> {
     let args = Args::parse();
     let config = Config::load(Some(&args.config)).context("loading configuration")?;
-    texink_telemetry::init_logging(&config.telemetry)?;
+    let telemetry = texink_telemetry::init_logging(&config.telemetry, "texink-cli")?;
     let db = Db::connect(&config.database)
         .await
         .context("connecting to PostgreSQL")?;
@@ -84,6 +84,7 @@ async fn main() -> anyhow::Result<()> {
             }
         }
     }
+    telemetry.shutdown();
     Ok(())
 }
 

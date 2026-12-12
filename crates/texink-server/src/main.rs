@@ -43,7 +43,7 @@ async fn main() -> anyhow::Result<()> {
         return Ok(());
     }
     let config = Config::load(Some(&args.config)).context("loading configuration")?;
-    texink_telemetry::init_logging(&config.telemetry)?;
+    let telemetry = texink_telemetry::init_logging(&config.telemetry, "texink-server")?;
     let metrics = texink_telemetry::init_metrics()?;
 
     let db = Db::connect(&config.database)
@@ -83,5 +83,6 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!(grace_secs = grace.as_secs(), "draining");
     state.drain(grace).await;
     tracing::info!("stopped");
+    telemetry.shutdown();
     Ok(())
 }

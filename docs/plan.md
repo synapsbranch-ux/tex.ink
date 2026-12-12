@@ -8,7 +8,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 - [x] **F1. Monorepo skeleton.** Cargo workspace with every crate from the layout, pnpm workspace with the three apps and four packages, root `justfile`, `texink.example.toml`, `.editorconfig`, rustfmt and clippy settings. Depends on: nothing.
 - [x] **F2. Configuration.** `config` crate: one `texink.toml` plus `TEXINK_*` overrides, typed, validated, production mode refuses missing secrets. Every key documented in `docs/config.md`. Depends on: F1.
-- [~] **F3. Telemetry.** `telemetry` crate: tracing subscriber (JSON in production), request id layer, Prometheus endpoint, OpenTelemetry OTLP exporter behind config. Depends on: F1.
+- [x] **F3. Telemetry.** `telemetry` crate: tracing subscriber (JSON in production), request id layer, Prometheus endpoint, OpenTelemetry OTLP exporter behind config. Depends on: F1.
 - [x] **F4. Database.** `db` crate: pool, `sqlx` migrations, UUIDv7 ids, typed repositories; the only crate that holds SQL. `texink-cli migrate` and `seed`. Integration test harness that starts a throwaway PostgreSQL. Depends on: F2.
 - [x] **F5. Storage.** `storage` crate over `object_store`: content-addressed blobs by SHA-256, reference counts, presigned PUT with signed size and GET, local disk and S3 backends, orphan sweeper job. Test harness with MinIO or the local backend. Depends on: F2, F4.
 - [~] **F6. Server shell.** `texink-server` binary: `--role` flag, module registry, Axum router at `/api/v1`, `/collab`, `/mcp`, `/health`, `/health/ready`, static file serving for built frontends, graceful shutdown, typed errors mapped to stable codes, OpenAPI via `utoipa`. Depends on: F2, F3, F4.
@@ -110,6 +110,5 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - A1: closed. The fake OIDC issuer for browser tests comes with X4. Banned users on open sockets are closed (C1).
 - A2: closed. Usage counters land with the features they count (storage A4, compiles K3, credits I1); each feature applies its own rate-limit bucket.
 
-- F3: logs and Prometheus metrics are done; OTLP trace export is still open.
 - F6: health, readiness, metrics, OpenAPI, request ids, timeouts, security headers, static SPA serving and graceful shutdown are done; `/collab` is mounted (C1); `/mcp` mounts with I3.
 - F8: Rust checks with PostgreSQL, OpenAPI drift and secret scanning run; pnpm checks join with W1.

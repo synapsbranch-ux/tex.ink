@@ -36,7 +36,7 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `security.encryption_key` | empty | yes | Base64 32-byte key for tokens at rest |
 | `telemetry.log_filter` | `info` | | `tracing` filter; `RUST_LOG` wins |
 | `telemetry.log_format` | `pretty` | | `pretty` or `json` |
-| `telemetry.otlp_endpoint` | none | | OTLP endpoint for traces |
+| `telemetry.otlp_endpoint` | none | | OTLP/HTTP (protobuf) collector base URL, such as `http://otel-collector:4318`; spans go to `<url>/v1/traces`. Unset disables trace export. |
 
 ## Command-line flags
 

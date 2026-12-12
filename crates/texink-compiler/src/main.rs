@@ -46,7 +46,10 @@ struct Args {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let args = Args::parse();
-    texink_telemetry::init_logging(&texink_config::TelemetryConfig::default())?;
+    let telemetry = texink_telemetry::init_logging(
+        &texink_config::TelemetryConfig::default(),
+        "texink-compiler",
+    )?;
     std::fs::create_dir_all(&args.cache_dir)
         .with_context(|| format!("creating {}", args.cache_dir.display()))?;
     let limits = Limits {
@@ -81,6 +84,7 @@ async fn main() -> anyhow::Result<()> {
     });
     worker.run(shutdown).await;
     tracing::info!("stopped");
+    telemetry.shutdown();
     Ok(())
 }
 

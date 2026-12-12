@@ -14,18 +14,85 @@ pub enum TelemetryError {
     Subscriber(String),
     #[error("could not install the metrics recorder: {0}")]
     Metrics(String),
+    #[error("could not set up trace export: {0}")]
+    Traces(String),
 }
 
-/// Installs the global `tracing` subscriber. `RUST_LOG`, when set, wins
-/// over the configured filter.
-pub fn init_logging(config: &TelemetryConfig) -> Result<(), TelemetryError> {
+/// Keeps trace export running; call [`Telemetry::shutdown`] before the
+/// process exits so buffered spans are sent.
+#[must_use = "dropping the handle loses spans that are still buffered"]
+pub struct Telemetry {
+    provider: Option<opentelemetry_sdk::trace::SdkTracerProvider>,
+}
+
+impl Telemetry {
+    /// Flushes and stops trace export.
+    pub fn shutdown(self) {
+        if let Some(provider) = self.provider {
+            // The exporter blocks; keep it off async worker threads.
+            let _ = std::thread::spawn(move || {
+                if let Err(error) = provider.shutdown() {
+                    eprintln!("trace export shutdown failed: {error}");
+                }
+            })
+            .join();
+        }
+    }
+}
+
+/// An OTLP/HTTP span exporter and provider for `endpoint`. The path
+/// `/v1/traces` is added when the endpoint has none.
+fn trace_provider(
+    endpoint: &str,
+    service: &str,
+) -> Result<opentelemetry_sdk::trace::SdkTracerProvider, TelemetryError> {
+    use opentelemetry_otlp::{Protocol, WithExportConfig};
+    let endpoint = endpoint.trim_end_matches('/');
+    let endpoint = if endpoint.ends_with("/v1/traces") {
+        endpoint.to_owned()
+    } else {
+        format!("{endpoint}/v1/traces")
+    };
+    let service = service.to_owned();
+    // The blocking HTTP client must not be created on an async thread.
+    std::thread::spawn(move || {
+        let exporter = opentelemetry_otlp::SpanExporter::builder()
+            .with_http()
+            .with_protocol(Protocol::HttpBinary)
+            .with_endpoint(endpoint)
+            .build()
+            .map_err(|e| TelemetryError::Traces(e.to_string()))?;
+        let resource = opentelemetry_sdk::Resource::builder()
+            .with_service_name(service)
+            .build();
+        Ok(opentelemetry_sdk::trace::SdkTracerProvider::builder()
+            .with_resource(resource)
+            .with_batch_exporter(exporter)
+            .build())
+    })
+    .join()
+    .map_err(|_| TelemetryError::Traces("exporter setup panicked".into()))?
+}
+
+/// Installs the global `tracing` subscriber, with OTLP trace export when
+/// `telemetry.otlp_endpoint` is set. `RUST_LOG`, when set, wins over the
+/// configured filter. `service` names the process in traces.
+pub fn init_logging(config: &TelemetryConfig, service: &str) -> Result<Telemetry, TelemetryError> {
+    use opentelemetry::trace::TracerProvider as _;
     let filter = match std::env::var("RUST_LOG") {
         Ok(value) if !value.is_empty() => EnvFilter::try_new(value),
         _ => EnvFilter::try_new(&config.log_filter),
     }
     .map_err(|e| TelemetryError::Filter(e.to_string()))?;
 
-    let registry = tracing_subscriber::registry().with(filter);
+    let provider = match config.otlp_endpoint.as_deref().map(str::trim) {
+        Some(endpoint) if !endpoint.is_empty() => Some(trace_provider(endpoint, service)?),
+        _ => None,
+    };
+    let traces = provider
+        .as_ref()
+        .map(|p| tracing_opentelemetry::layer().with_tracer(p.tracer("texink")));
+    let registry = tracing_subscriber::registry().with(filter).with(traces);
     let result = match config.log_format {
         LogFormat::Json => registry
             .with(
@@ -37,7 +104,8 @@ pub fn init_logging(config: &TelemetryConfig) -> Result<(), TelemetryError> {
             .try_init(),
         LogFormat::Pretty => registry.with(tracing_subscriber::fmt::layer()).try_init(),
     };
-    result.map_err(|e| TelemetryError::Subscriber(e.to_string()))
+    result.map_err(|e| TelemetryError::Subscriber(e.to_string()))?;
+    Ok(Telemetry { provider })
 }
 
 /// Installs the global Prometheus recorder and returns the handle that

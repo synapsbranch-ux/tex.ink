@@ -52,6 +52,10 @@ tower = "0.5"
 tower-http = { version = "0.7", features = ["trace", "request-id", "fs", "timeout", "cors", "set-header", "util"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["trace"] }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client"] }
+tracing-opentelemetry = "0.34"
 utoipa = { version = "6", features = ["uuid", "time"] }
 uuid = { version = "1", features = ["v7", "serde"] }
 http-body-util = "0.1"
