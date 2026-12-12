@@ -1,0 +1,34 @@
+{
+	"name": "@texink/collab-client",
+	"version": "2.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Browser client for TexInk's /collab socket: Yjs sync, presence, follow mode, reconnects and an offline buffer.",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"check": "tsc",
+		"lint": "eslint src",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"lib0": "0.2.121",
+		"y-codemirror.next": "0.3.6",
+		"y-indexeddb": "9.0.12",
+		"y-protocols": "1.0.7",
+		"yjs": "13.6.33"
+	},
+	"devDependencies": {
+		"@codemirror/state": "6.7.6",
+		"@codemirror/view": "6.44.3",
+		"fake-indexeddb": "6.2.9",
+		"jsdom": "31.2.0",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	},
+	"peerDependencies": {
+		"@codemirror/state": "^6.7.0",
+		"@codemirror/view": "^6.44.0"
+	}
+}
