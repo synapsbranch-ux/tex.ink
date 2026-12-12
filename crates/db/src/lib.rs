@@ -1,1 +1,103 @@
-//! Database access. The only crate that holds SQL.
+//! Database access. This is the only crate that holds SQL: every other
+//! module reaches PostgreSQL through the repositories here.
+
+pub mod plans;
+pub mod users;
+
+use std::time::Duration;
+
+use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
+use texink_config::DatabaseConfig;
+use texink_contracts::ApiError;
+
+pub use sqlx::migrate::Migrator;
+
+/// Migrations embedded in every binary.
+pub static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
+
+#[derive(Debug, thiserror::Error)]
+pub enum DbError {
+    #[error("{0} not found")]
+    NotFound(&'static str),
+    #[error("conflict: {0}")]
+    Conflict(&'static str),
+    #[error(transparent)]
+    Sqlx(#[from] sqlx::Error),
+    #[error(transparent)]
+    Migrate(#[from] sqlx::migrate::MigrateError),
+}
+
+impl From<DbError> for ApiError {
+    fn from(error: DbError) -> Self {
+        use texink_contracts::ErrorCode;
+        match error {
+            DbError::NotFound(what) => ApiError::not_found(what),
+            DbError::Conflict(what) => ApiError::new(ErrorCode::Conflict, what),
+            other => ApiError::internal(other),
+        }
+    }
+}
+
+pub type DbResult<T> = Result<T, DbError>;
+
+/// The shared connection pool.
+#[derive(Clone, Debug)]
+pub struct Db {
+    pool: PgPool,
+}
+
+impl Db {
+    pub async fn connect(config: &DatabaseConfig) -> DbResult<Self> {
+        let pool = PgPoolOptions::new()
+            .max_connections(config.max_connections)
+            .acquire_timeout(Duration::from_secs(config.acquire_timeout_secs))
+            .connect(&config.url)
+            .await?;
+        Ok(Self { pool })
+    }
+
+    pub fn from_pool(pool: PgPool) -> Self {
+        Self { pool }
+    }
+
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+
+    pub async fn migrate(&self) -> DbResult<()> {
+        MIGRATOR.run(&self.pool).await?;
+        Ok(())
+    }
+
+    /// Versions of the migrations already applied. Empty before the first run.
+    pub async fn applied_migrations(&self) -> DbResult<Vec<i64>> {
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM pg_tables WHERE tablename = '_sqlx_migrations')",
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        if !exists {
+            return Ok(Vec::new());
+        }
+        Ok(sqlx::query_scalar(
+            "SELECT version FROM _sqlx_migrations WHERE success ORDER BY version",
+        )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Readiness probe: a round trip to the database.
+    pub async fn ping(&self) -> DbResult<()> {
+        sqlx::query("SELECT 1").execute(&self.pool).await?;
+        Ok(())
+    }
+
+    pub fn users(&self) -> users::Users<'_> {
+        users::Users { pool: &self.pool }
+    }
+
+    pub fn plans(&self) -> plans::Plans<'_> {
+        plans::Plans { pool: &self.pool }
+    }
+}

@@ -20,6 +20,22 @@ jobs:
   rust:
     name: Rust (fmt, clippy, test, OpenAPI drift)
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: texink
+          POSTGRES_PASSWORD: texink
+          POSTGRES_DB: texink
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U texink"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Query macros compile from the committed .sqlx cache; tests use the
+      # service database, where #[sqlx::test] creates one database per test.
+      SQLX_OFFLINE: "true"
+      DATABASE_URL: postgres://texink:texink@localhost:5432/texink
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install toolchain from rust-toolchain.toml

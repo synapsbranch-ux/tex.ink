@@ -5,6 +5,8 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Configuration uses `figment` (TOML + `TEXINK_` env, `__` as nesting separator): layered typed config with clear error messages and no extra runtime cost.
 - Errors are `thiserror` enums per crate, converted at the HTTP edge to `{ "error": { "code", "message" } }` with stable snake_case codes: one place maps errors to status codes.
 - Time values use `time` (not `chrono`): it is what `sqlx` and `jsonwebtoken` integrate with most cleanly and avoids two date crates.
-- Integration tests start a private PostgreSQL with `initdb` on a temporary directory when `TEXINK_TEST_DATABASE_URL` is not set, so `cargo test` works without Docker.
+- Integration tests use `#[sqlx::test]` against `DATABASE_URL`, which creates and drops one database per test: isolation without a custom harness. CI provides PostgreSQL as a service container.
+- Query macros build from the committed `.sqlx` cache (`SQLX_OFFLINE=true`), so building never needs a database; `cargo sqlx prepare --workspace` refreshes it after a query changes.
+- `plan_limits` stores money in cents and sizes in bytes, with NULL meaning unlimited, so no sentinel values leak into the API.
 - `apps/` and `packages/` are created by their own work items (W1 onward) rather than as empty SvelteKit shells now, so nothing ships as a placeholder screen.
 - The OpenAPI document is committed at `packages/api-client/openapi.json`; CI regenerates it with `texink-server --print-openapi` and fails on any diff.

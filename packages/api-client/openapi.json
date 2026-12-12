@@ -4,8 +4,7 @@
     "title": "TexInk API",
     "description": "TexInk v2 REST API",
     "license": {
-      "name": "AGPL-3.0-only",
-      "identifier": "AGPL-3.0-only"
+      "name": ""
     },
     "version": "2.0.0"
   },
@@ -35,7 +34,7 @@
         "tags": [
           "health"
         ],
-        "summary": "Readiness: the process accepts new work. Turns false while draining.",
+        "summary": "Readiness: the process accepts new work. Turns false while draining or\nwhen the database is unreachable.",
         "operationId": "ready",
         "responses": {
           "200": {

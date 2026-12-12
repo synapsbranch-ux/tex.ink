@@ -8,3 +8,10 @@ publish = false
 workspace = true
 
 [dependencies]
+anyhow.workspace = true
+clap.workspace = true
+texink-config.workspace = true
+texink-db.workspace = true
+texink-telemetry.workspace = true
+tokio.workspace = true
+tracing.workspace = true

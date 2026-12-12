@@ -1,0 +1,266 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT plan, display_name, custom, per_seat, price_monthly_cents, price_annual_monthly_cents, max_projects, compile_timeout_secs, concurrent_compiles, compile_weight, collaborators_per_project, history_days, storage_bytes, storage_bytes_per_seat, ai_credits_monthly, images_monthly, personal_access_tokens, mcp_write, github_sync, zotero, team_features FROM plan_limits WHERE NOT custom ORDER BY price_monthly_cents",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "plan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "custom",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "custom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "per_seat",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "per_seat"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "price_monthly_cents",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "price_monthly_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "price_annual_monthly_cents",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "price_annual_monthly_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "max_projects",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "max_projects"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "compile_timeout_secs",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "compile_timeout_secs"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "concurrent_compiles",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "concurrent_compiles"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "compile_weight",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "compile_weight"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "collaborators_per_project",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "collaborators_per_project"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "history_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "history_days"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "storage_bytes",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "storage_bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "storage_bytes_per_seat",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "storage_bytes_per_seat"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "ai_credits_monthly",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "ai_credits_monthly"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "images_monthly",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "images_monthly"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "personal_access_tokens",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "personal_access_tokens"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "mcp_write",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "mcp_write"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "github_sync",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "github_sync"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "zotero",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "zotero"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "team_features",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "plan_limits",
+            "name": "team_features"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3c04ac10471ed51aa24ead1ae7abd7f36d73a65e9e1855f2fb324ad32ace1680"
+}

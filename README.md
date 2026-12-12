@@ -12,8 +12,10 @@ Requirements: Rust (version pinned in `rust-toolchain.toml`), Node 22 with pnpm 
 
 ```sh
 cp texink.example.toml texink.toml
+cargo run -p texink-cli -- migrate   # needs PostgreSQL at database.url
+cargo run -p texink-cli -- seed      # optional development accounts
 just dev        # starts texink-server on http://localhost:8080
-just test       # runs every test
+DATABASE_URL=postgres://texink:texink@localhost:5432/texink just test
 just check      # format, lint and type checks
 ```
 

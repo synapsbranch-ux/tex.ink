@@ -7,6 +7,7 @@ use std::time::Duration;
 use anyhow::Context;
 use clap::Parser;
 use texink_config::Config;
+use texink_db::Db;
 use texink_server::{AppState, Role, build_router};
 use tokio::net::TcpListener;
 
@@ -25,6 +26,9 @@ struct Args {
         default_value = "all"
     )]
     roles: Vec<Role>,
+    /// Apply pending database migrations at startup.
+    #[arg(long, env = "TEXINK_MIGRATE")]
+    migrate: bool,
     /// Print the OpenAPI document and exit.
     #[arg(long)]
     print_openapi: bool,
@@ -41,10 +45,16 @@ async fn main() -> anyhow::Result<()> {
     texink_telemetry::init_logging(&config.telemetry)?;
     let metrics = texink_telemetry::init_metrics()?;
 
+    let db = Db::connect(&config.database)
+        .await
+        .context("connecting to PostgreSQL")?;
+    if args.migrate {
+        db.migrate().await.context("applying migrations")?;
+    }
     let roles = Role::expand(&args.roles);
     let grace = Duration::from_secs(config.server.shutdown_grace_secs);
     let bind = config.server.bind;
-    let state = AppState::new(config, roles, metrics);
+    let state = AppState::new(config, db, roles, metrics);
     let app = build_router(state.clone());
 
     let listener = TcpListener::bind(bind)

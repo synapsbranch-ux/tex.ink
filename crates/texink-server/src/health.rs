@@ -23,7 +23,8 @@ pub async fn live() -> Json<HealthStatus> {
     })
 }
 
-/// Readiness: the process accepts new work. Turns false while draining.
+/// Readiness: the process accepts new work. Turns false while draining or
+/// when the database is unreachable.
 #[utoipa::path(get, path = "/health/ready", tag = "health",
     responses((status = 200, body = HealthStatus), (status = 503, body = HealthStatus)))]
 pub async fn ready(State(state): State<AppState>) -> impl IntoResponse {

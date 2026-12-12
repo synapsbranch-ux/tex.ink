@@ -36,3 +36,10 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `telemetry.log_filter` | `info` | | `tracing` filter; `RUST_LOG` wins |
 | `telemetry.log_format` | `pretty` | | `pretty` or `json` |
 | `telemetry.otlp_endpoint` | none | | OTLP endpoint for traces |
+
+## Command-line flags
+
+- `texink-server --role <api|collab|compile|mcp|jobs|all>`: modules this process runs, comma separated (default `all`).
+- `texink-server --migrate` (or `TEXINK_MIGRATE=true`): apply pending migrations at startup.
+- `texink-server --print-openapi`: print the OpenAPI document and exit.
+- `texink-cli migrate`, `migrate-status`, `seed` (development only).
