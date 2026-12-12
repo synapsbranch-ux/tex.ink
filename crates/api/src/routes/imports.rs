@@ -206,12 +206,14 @@ pub async fn confirm_zip_import(
         let name = path.last().cloned().unwrap_or_default();
         if is_text_document(&name, &data) && data.len() <= MAX_DOC_BYTES {
             let text = String::from_utf8_lossy(&data).into_owned();
-            let state = texink_collab::text::state_from_text(&text);
+            let id = texink_contracts::new_id();
+            let update = texink_collab::text::new_document_update(id, &text);
             texts.push((path.join("/"), text));
             tree.push(TreeItem {
+                id,
                 path,
                 content: TreeContent::Doc {
-                    state,
+                    update,
                     size: data.len() as i64,
                 },
             });
@@ -223,6 +225,7 @@ pub async fn confirm_zip_import(
                 .await
                 .map_err(ApiError::internal)?;
             tree.push(TreeItem {
+                id: texink_contracts::new_id(),
                 path,
                 content: TreeContent::File {
                     sha256: sha.to_string(),
@@ -307,15 +310,14 @@ pub async fn download_zip(
         parts.join("/")
     };
 
+    let (doc, _) = texink_collab::load_project_doc(&ctx.db, id).await?;
     let mut files = Vec::with_capacity(entries.len());
     for entry in &entries {
         let path = path_of(entry);
         match entry.kind {
             EntryKind::Folder => files.push((format!("{path}/"), None)),
             EntryKind::Doc => {
-                let state = ctx.db.files().doc_state(entry.id).await?;
-                let text =
-                    texink_collab::text::text_from_state(&state).map_err(ApiError::internal)?;
+                let text = texink_collab::text::read(&doc, entry.id);
                 files.push((path, Some(text.into_bytes())));
             }
             EntryKind::File => {
@@ -392,6 +394,7 @@ pub async fn copy_project(
     let size: i64 = ctx.db.files().list(id).await?.iter().map(|e| e.size).sum();
     let used = ctx.db.files().workspace_usage(workspace_id).await?;
     entitlements.check_limit("storage", used, size, Some(entitlements.storage_bytes))?;
+    let (source_doc, _) = texink_collab::load_project_doc(&ctx.db, id).await?;
     let copy = ctx
         .db
         .projects()
@@ -403,6 +406,7 @@ pub async fn copy_project(
                 name,
                 compiler: Compiler::Pdflatex,
             },
+            |ids| Some(texink_collab::text::copy_texts(&source_doc, ids)),
         )
         .await?;
     Ok((

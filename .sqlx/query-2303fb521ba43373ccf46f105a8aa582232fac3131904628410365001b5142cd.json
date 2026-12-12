@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO collab_snapshots (project_id, state, last_update_id) VALUES ($1, $2, 0)\n         ON CONFLICT (project_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2303fb521ba43373ccf46f105a8aa582232fac3131904628410365001b5142cd"
+}

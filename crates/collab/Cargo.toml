@@ -10,3 +10,6 @@ workspace = true
 [dependencies]
 thiserror.workspace = true
 yrs.workspace = true
+uuid.workspace = true
+texink-db.workspace = true
+texink-contracts.workspace = true

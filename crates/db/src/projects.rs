@@ -315,8 +315,14 @@ impl Projects<'_> {
     }
 
     /// Copies a project: settings, every folder, document and file. Files
-    /// share their blobs with the source; documents get their own state.
-    pub async fn copy(&self, source: Uuid, new: NewProject<'_>) -> DbResult<Uuid> {
+    /// share their blobs with the source. `build_text` receives the map of
+    /// old to new entry ids and returns the new project's text state.
+    pub async fn copy(
+        &self,
+        source: Uuid,
+        new: NewProject<'_>,
+        build_text: impl FnOnce(&std::collections::HashMap<Uuid, Uuid>) -> Option<Vec<u8>>,
+    ) -> DbResult<Uuid> {
         let mut tx = self.pool.begin().await?;
         let settings = sqlx::query!(
             r#"SELECT compiler AS "compiler: Compiler", spellcheck_language, main_document_id
@@ -355,9 +361,8 @@ impl Projects<'_> {
                  SELECT e.id, t.depth + 1 FROM project_entries e JOIN tree t ON e.parent_id = t.id
                )
                SELECT e.id, e.parent_id AS "parent_id?", e.kind AS "kind: crate::files::EntryKind", e.name,
-                      e.blob_sha256, e.size, d.state AS "state?"
+                      e.blob_sha256, e.size
                FROM tree t JOIN project_entries e ON e.id = t.id
-               LEFT JOIN doc_states d ON d.doc_id = e.id
                ORDER BY t.depth"#,
             source
         )
@@ -384,16 +389,10 @@ impl Projects<'_> {
             )
             .execute(&mut *tx)
             .await?;
-            if let Some(state) = e.state {
-                sqlx::query!(
-                    "INSERT INTO doc_states (doc_id, state) VALUES ($1, $2)",
-                    new_entry,
-                    state
-                )
-                .execute(&mut *tx)
-                .await?;
-            }
             ids.insert(e.id, new_entry);
+        }
+        if let Some(state) = build_text(&ids) {
+            crate::collab::set_snapshot_in(&mut tx, id, &state).await?;
         }
         if let Some(main) = settings.main_document_id.and_then(|m| ids.get(&m).copied()) {
             sqlx::query!(

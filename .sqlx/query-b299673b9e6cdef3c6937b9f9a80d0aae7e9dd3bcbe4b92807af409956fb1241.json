@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT state, last_update_id FROM collab_snapshots WHERE project_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "collab_snapshots",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "last_update_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "collab_snapshots",
+            "name": "last_update_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b299673b9e6cdef3c6937b9f9a80d0aae7e9dd3bcbe4b92807af409956fb1241"
+}

@@ -32,9 +32,10 @@ pub struct Entry {
 
 pub enum NewEntry<'a> {
     Folder,
-    /// A text document with its initial yrs state and text size.
+    /// A text document: the yrs update that writes its initial text into
+    /// the project document, and the text size.
     Doc {
-        state: &'a [u8],
+        update: &'a [u8],
         size: i64,
     },
     /// A binary file already stored as a blob.
@@ -129,8 +130,11 @@ impl Files<'_> {
     }
 
     /// Creates an entry. The parent must be a folder of the same project.
+    /// `id` is chosen by the caller so a document's text can be written
+    /// under its name before the row exists.
     pub async fn create(
         &self,
+        id: Uuid,
         project_id: Uuid,
         parent_id: Option<Uuid>,
         name: &str,
@@ -138,7 +142,7 @@ impl Files<'_> {
         new: NewEntry<'_>,
     ) -> DbResult<Entry> {
         let mut tx = self.pool.begin().await?;
-        let entry = create_in(&mut tx, project_id, parent_id, name, created_by, new).await?;
+        let entry = create_in(&mut tx, id, project_id, parent_id, name, created_by, new).await?;
         tx.commit().await?;
         Ok(entry)
     }
@@ -259,13 +263,6 @@ impl Files<'_> {
         release_blob(&mut tx, &old).await?;
         tx.commit().await?;
         Ok(entry)
-    }
-
-    pub async fn doc_state(&self, doc_id: Uuid) -> DbResult<Vec<u8>> {
-        sqlx::query_scalar!("SELECT state FROM doc_states WHERE doc_id = $1", doc_id)
-            .fetch_optional(self.pool)
-            .await?
-            .ok_or(DbError::NotFound("document"))
     }
 
     /// Bytes used by every project of a workspace.
@@ -452,6 +449,7 @@ pub(crate) async fn release_blob(tx: &mut Transaction<'_, Postgres>, sha256: &st
 
 pub(crate) async fn create_in(
     tx: &mut Transaction<'_, Postgres>,
+    id: Uuid,
     project_id: Uuid,
     parent_id: Option<Uuid>,
     name: &str,
@@ -475,7 +473,7 @@ pub(crate) async fn create_in(
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
            RETURNING id, project_id, parent_id, kind AS "kind: EntryKind", name, blob_sha256,
                      size, created_at, updated_at"#,
-        new_id(),
+        id,
         project_id,
         parent_id,
         kind as EntryKind,
@@ -487,14 +485,8 @@ pub(crate) async fn create_in(
     .fetch_one(&mut **tx)
     .await
     .map_err(map_unique)?;
-    if let NewEntry::Doc { state, .. } = new {
-        sqlx::query!(
-            "INSERT INTO doc_states (doc_id, state) VALUES ($1, $2)",
-            entry.id,
-            state
-        )
-        .execute(&mut **tx)
-        .await?;
+    if let NewEntry::Doc { update, .. } = new {
+        crate::collab::append_in(tx, project_id, update, "api").await?;
     }
     sqlx::query!(
         "UPDATE projects SET last_activity_at = now() WHERE id = $1",
@@ -507,13 +499,15 @@ pub(crate) async fn create_in(
 
 /// One file of a tree created in bulk.
 pub struct TreeItem {
+    /// Entry id, chosen by the caller (see [`Files::create`]).
+    pub id: Uuid,
     /// Path components from the project root; the last one is the name.
     pub path: Vec<String>,
     pub content: TreeContent,
 }
 
 pub enum TreeContent {
-    Doc { state: Vec<u8>, size: i64 },
+    Doc { update: Vec<u8>, size: i64 },
     File { sha256: String, size: i64 },
 }
 
@@ -539,6 +533,7 @@ pub(crate) async fn insert_tree(
             }
             let folder = create_in(
                 tx,
+                new_id(),
                 project_id,
                 parent,
                 &dirs[depth - 1],
@@ -550,13 +545,16 @@ pub(crate) async fn insert_tree(
             parent = Some(folder.id);
         }
         let new = match &item.content {
-            TreeContent::Doc { state, size } => NewEntry::Doc { state, size: *size },
+            TreeContent::Doc { update, size } => NewEntry::Doc {
+                update,
+                size: *size,
+            },
             TreeContent::File { sha256, size } => NewEntry::File {
                 sha256,
                 size: *size,
             },
         };
-        let entry = create_in(tx, project_id, parent, name, created_by, new).await?;
+        let entry = create_in(tx, item.id, project_id, parent, name, created_by, new).await?;
         created.push((item.path.join("/"), entry));
     }
     Ok(created)

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "WITH RECURSIVE tree(id, depth) AS (\n                 SELECT id, 0 FROM project_entries WHERE project_id = $1 AND parent_id IS NULL\n                 UNION ALL\n                 SELECT e.id, t.depth + 1 FROM project_entries e JOIN tree t ON e.parent_id = t.id\n               )\n               SELECT e.id, e.parent_id AS \"parent_id?\", e.kind AS \"kind: crate::files::EntryKind\", e.name,\n                      e.blob_sha256, e.size, d.state AS \"state?\"\n               FROM tree t JOIN project_entries e ON e.id = t.id\n               LEFT JOIN doc_states d ON d.doc_id = e.id\n               ORDER BY t.depth",
+  "query": "WITH RECURSIVE tree(id, depth) AS (\n                 SELECT id, 0 FROM project_entries WHERE project_id = $1 AND parent_id IS NULL\n                 UNION ALL\n                 SELECT e.id, t.depth + 1 FROM project_entries e JOIN tree t ON e.parent_id = t.id\n               )\n               SELECT e.id, e.parent_id AS \"parent_id?\", e.kind AS \"kind: crate::files::EntryKind\", e.name,\n                      e.blob_sha256, e.size\n               FROM tree t JOIN project_entries e ON e.id = t.id\n               ORDER BY t.depth",
   "describe": {
     "columns": [
       {
@@ -79,17 +79,6 @@
             "name": "size"
           }
         }
-      },
-      {
-        "ordinal": 6,
-        "name": "state?",
-        "type_info": "Bytea",
-        "origin": {
-          "Table": {
-            "table": "doc_states",
-            "name": "state"
-          }
-        }
       }
     ],
     "parameters": {
@@ -103,9 +92,8 @@
       false,
       false,
       true,
-      false,
       false
     ]
   },
-  "hash": "27bbfdb0d1a5dd88a2bf0ec05f5d6471cbe502df918e93605847b41d8b72d541"
+  "hash": "639598ebef2df45f3ed99cd70263dbe916070e6ebc4147d2f897993b5e2a37c6"
 }

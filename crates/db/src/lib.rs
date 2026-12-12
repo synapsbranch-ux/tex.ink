@@ -2,6 +2,7 @@
 //! module reaches PostgreSQL through the repositories here.
 
 pub mod billing;
+pub mod collab;
 pub mod files;
 pub mod plans;
 pub mod projects;
@@ -121,6 +122,10 @@ impl Db {
 
     pub fn workspaces(&self) -> projects::Workspaces<'_> {
         projects::Workspaces { pool: &self.pool }
+    }
+
+    pub fn collab(&self) -> collab::Collab<'_> {
+        collab::Collab { pool: &self.pool }
     }
 
     pub fn files(&self) -> files::Files<'_> {

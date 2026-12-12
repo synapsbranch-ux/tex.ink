@@ -3166,7 +3166,10 @@ dependencies = [
 name = "texink-collab"
 version = "2.0.0"
 dependencies = [
+ "texink-contracts",
+ "texink-db",
  "thiserror",
+ "uuid",
  "yrs",
 ]
 

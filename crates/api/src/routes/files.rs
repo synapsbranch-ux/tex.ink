@@ -252,6 +252,7 @@ pub async fn create_entry(
             ctx.db
                 .files()
                 .create(
+                    texink_contracts::new_id(),
                     id,
                     body.parent_id,
                     name,
@@ -269,17 +270,19 @@ pub async fn create_entry(
                 ));
             }
             check_storage(&ctx, &project, text.len() as i64).await?;
-            let state = texink_collab::text::state_from_text(&text);
+            let doc_id = texink_contracts::new_id();
+            let update = texink_collab::text::new_document_update(doc_id, &text);
             let entry = ctx
                 .db
                 .files()
                 .create(
+                    doc_id,
                     id,
                     body.parent_id,
                     name,
                     principal.user_id(),
                     NewEntry::Doc {
-                        state: &state,
+                        update: &update,
                         size: text.len() as i64,
                     },
                 )
@@ -419,8 +422,8 @@ pub async fn entry_content(
             "a folder has no content",
         )),
         EntryKind::Doc => {
-            let state = ctx.db.files().doc_state(entry.id).await?;
-            let text = texink_collab::text::text_from_state(&state).map_err(ApiError::internal)?;
+            let (doc, _) = texink_collab::load_project_doc(&ctx.db, id).await?;
+            let text = texink_collab::text::read(&doc, entry.id);
             Ok(Json(EntryContent::Doc { text }))
         }
         EntryKind::File => {
@@ -661,15 +664,17 @@ async fn create_uploaded(
     let files = ctx.db.files();
     let entry = match text {
         Some(text) => {
-            let state = texink_collab::text::state_from_text(&text);
+            let doc_id = texink_contracts::new_id();
+            let update = texink_collab::text::new_document_update(doc_id, &text);
             let entry = files
                 .create(
+                    doc_id,
                     project.id,
                     upload.parent_id,
                     &upload.name,
                     user,
                     NewEntry::Doc {
-                        state: &state,
+                        update: &update,
                         size: text.len() as i64,
                     },
                 )
@@ -680,6 +685,7 @@ async fn create_uploaded(
         None => {
             files
                 .create(
+                    texink_contracts::new_id(),
                     project.id,
                     upload.parent_id,
                     &upload.name,

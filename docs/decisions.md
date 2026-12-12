@@ -33,3 +33,5 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - An archive is spooled to a temporary file and unpacked one entry at a time on a blocking thread, each read capped at its declared size, so lying headers cannot exhaust memory.
 - A zip whose files all sit in one folder is imported without that folder.
 - A copy goes to the caller's personal workspace and shares blobs with the source (reference counts), so copying costs no object storage.
+- Each project has one `yrs` document. A text file is the shared text `doc:<entry id>` inside it, so one socket and one sync cover a whole project and a copy is a single update.
+- Collab state is a snapshot row (`collab_snapshots`) plus an append-only update log (`collab_updates`). Every append sends `pg_notify('texink_collab_updates', project_id)`; replicas apply each other's updates from the log, and the lease owner compacts the log into the snapshot. No extra broker is needed.
