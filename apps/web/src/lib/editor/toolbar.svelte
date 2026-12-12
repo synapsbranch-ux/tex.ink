@@ -102,6 +102,34 @@
 			Visual
 		</button>
 	</div>
+	{#if workspace.canSuggest}
+		<div
+			class="bg-muted mr-2 flex rounded-md p-0.5 text-xs"
+			role="group"
+			aria-label="Track changes"
+		>
+			<button
+				class={[
+					'rounded px-2 py-0.5 disabled:opacity-50',
+					!workspace.suggesting && 'bg-background shadow-sm'
+				]}
+				aria-pressed={!workspace.suggesting}
+				disabled={workspace.readOnly}
+				title={workspace.readOnly ? 'Reviewers can only suggest changes' : 'Edit the text directly'}
+				onclick={() => (workspace.suggestMode = false)}
+			>
+				Editing
+			</button>
+			<button
+				class={['rounded px-2 py-0.5', workspace.suggesting && 'bg-background shadow-sm']}
+				aria-pressed={workspace.suggesting}
+				title="Typing becomes suggestions that an editor accepts or rejects"
+				onclick={() => (workspace.suggestMode = true)}
+			>
+				Suggesting
+			</button>
+		</div>
+	{/if}
 	<AiMenu {view} {workspace} />
 	<Separator orientation="vertical" class="mx-1 h-5" />
 	{#each groups as group, gi (group)}

@@ -43,14 +43,40 @@ with step 2, which uploads edits made while offline.
 | `saved` | `id`, `ok` | Answer to the client's `save` with the same `id`. With `ok: true`, every edit this socket sent before `save` is stored. |
 | `compile` | `compile_id`, `state` | A compile of the project changed state: `queued`, `running`, `succeeded`, `failed`, `timed_out`, `stopped`, `errored` or `replaced`. Fetch `GET /api/v1/projects/{id}/compiles/{compile_id}` for results. |
 
-The client sends one event:
+The client sends these events:
 
 | `type` | Fields | Meaning |
 |---|---|---|
 | `save` | `id` (integer) | Store this socket's edits now. Send it before `POST /api/v1/projects/{id}/compile` and wait for `saved`, so the compile includes the latest keystrokes. |
+| `suggest` | `suggestion` (object, below) | Reviewers: create or change one of one's own suggestions. The server checks it and writes it to the `suggestions` map; the update reaches every socket, the sender's included. A refused one answers `error` with code `bad_suggestion` (or `forbidden` for viewers). |
+| `unsuggest` | `id` | Reviewers: withdraw one of one's own suggestions. |
 
 Later items add chat, comment and notification events on the same
 tag.
+
+## Suggestions
+
+Suggested changes (track changes) live in the project document's root map
+`suggestions`, one JSON string per suggestion keyed by its id:
+
+```json
+{"id": "uuid", "file": "uuid", "start": "base64", "end": "base64",
+ "insert": "text", "author_id": "uuid", "author_name": "Ada",
+ "created_at": 1797099269283, "origin": "ai"}
+```
+
+It replaces `start..end` of the file's `doc:{file}` text with `insert` (an
+empty range is an insertion, an empty `insert` a deletion). `start` and
+`end` are base64 of Yjs v1 relative positions
+(`Y.encodeRelativePosition`), so the range follows the text as others
+edit. An insertion point's `start` sticks to the character before it
+(assoc -1); a range's `start` sticks to its first character (assoc 0); `end`
+always sticks to the character before it. `origin` is `ai` when the AI made
+it on behalf of `author_id`. The text itself is unchanged until someone
+with edit rights accepts: they apply the change and delete the entry in one
+transaction. Editors write the map directly; reviewers go through
+`suggest`/`unsuggest`, and the server refuses map writes from them like any
+other edit. Limits: 10,000 suggestions per project, 100,000 characters of `insert`.
 
 ## Presence
 

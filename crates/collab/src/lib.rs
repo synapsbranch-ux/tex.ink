@@ -5,6 +5,7 @@ pub mod hub;
 pub mod protocol;
 mod room;
 pub mod socket;
+pub mod suggestions;
 pub mod text;
 pub mod token;
 

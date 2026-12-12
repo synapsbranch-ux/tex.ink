@@ -26,4 +26,12 @@ export {
 	type SocketLike,
 	TokenRefused
 } from './provider';
+export { type SuggestOptions, suggestionExtension } from './suggest-view';
+export {
+	type PlacedSuggestion,
+	type Suggestion,
+	SUGGESTIONS_MAP,
+	SuggestionStore,
+	type SuggestionsOptions
+} from './suggestions';
 export { yUndoManagerKeymap } from 'y-codemirror.next';

@@ -130,7 +130,7 @@
 								>
 									<SparklesIcon class="size-3" /> Explain
 								</Button>
-								{#if workspace.canEdit && entry.file && entry.line != null}
+								{#if workspace.canType && entry.file && entry.line != null}
 									<Button
 										size="sm"
 										variant="outline"

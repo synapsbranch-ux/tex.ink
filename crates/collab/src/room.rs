@@ -19,6 +19,7 @@ use yrs::{ClientID, Doc, ReadTxn, Transact, Update};
 
 use crate::hub::HubShared;
 use crate::protocol::{self, ClientEvent, ServerEvent, close};
+use crate::suggestions;
 use crate::text;
 
 pub(crate) type ConnId = u64;
@@ -361,11 +362,18 @@ impl Room {
                     let full = protocol::awareness(self.full_awareness());
                     self.send(conn, full);
                 }
-                Message::Custom(protocol::EVENT_TAG, json) => {
-                    if let Ok(ClientEvent::Save { id }) = serde_json::from_slice(&json) {
-                        saves.push(id);
+                Message::Custom(protocol::EVENT_TAG, json) => match serde_json::from_slice(&json) {
+                    Ok(ClientEvent::Save { id }) => saves.push(id),
+                    Ok(ClientEvent::Suggest { suggestion }) => {
+                        self.suggest(conn, |doc, user| {
+                            suggestions::upsert(doc, user, suggestion).map(Some)
+                        });
                     }
-                }
+                    Ok(ClientEvent::Unsuggest { id }) => {
+                        self.suggest(conn, |doc, user| suggestions::withdraw(doc, user, id));
+                    }
+                    Err(_) => {}
+                },
                 Message::Auth(_) | Message::Custom(..) => {}
             }
         }
@@ -413,6 +421,40 @@ impl Room {
         self.pending.push(data.clone());
         self.broadcast(Some(conn), protocol::sync_update(data));
         true
+    }
+
+    /// Runs a suggestion change for a socket's user, if their role allows
+    /// suggesting, and shares the resulting update with everyone.
+    fn suggest(
+        &mut self,
+        conn: ConnId,
+        change: impl FnOnce(&yrs::Doc, Uuid) -> Result<Option<Vec<u8>>, suggestions::SuggestionError>,
+    ) {
+        let Some(state) = self.conns.get(&conn) else {
+            return;
+        };
+        if !state.role.can_suggest() {
+            let refusal = protocol::event(&ServerEvent::Error {
+                code: "forbidden",
+                message: "viewers cannot suggest changes".into(),
+            });
+            self.send(conn, refusal);
+            return;
+        }
+        match change(&self.doc, state.user_id) {
+            Ok(Some(update)) => {
+                self.pending.push(update.clone());
+                self.broadcast(None, protocol::sync_update(update));
+            }
+            Ok(None) => {}
+            Err(error) => {
+                let refusal = protocol::event(&ServerEvent::Error {
+                    code: "bad_suggestion",
+                    message: error.to_string(),
+                });
+                self.send(conn, refusal);
+            }
+        }
     }
 
     fn awareness(&mut self, conn: ConnId, update: AwarenessUpdate) {

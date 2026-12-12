@@ -31,6 +31,7 @@
 	import OutlinePanel from '#lib/editor/outline-panel.svelte';
 	import PdfViewer from '#lib/editor/pdf-viewer.svelte';
 	import PeerList from '#lib/editor/peer-list.svelte';
+	import ReviewPanel from '#lib/editor/review-panel.svelte';
 	import SearchPanel from '#lib/editor/search-panel.svelte';
 	import SettingsDialog from '#lib/editor/settings-dialog.svelte';
 	import ToolDialogs from '#lib/editor/tool-dialogs.svelte';
@@ -106,6 +107,17 @@
 		{ id: 'screen.files', label: 'Show files', run: () => (sideTab = 'files') },
 		{ id: 'screen.outline', label: 'Show outline', run: () => (sideTab = 'outline') },
 		{ id: 'screen.search', label: 'Search in all files', run: () => (sideTab = 'search') },
+		{ id: 'screen.review', label: 'Review suggestions', run: () => (sideTab = 'review') },
+		{
+			id: 'screen.suggest',
+			label: 'Suggest changes (track changes)',
+			run: () => workspace && (workspace.suggestMode = true)
+		},
+		{
+			id: 'screen.edit',
+			label: 'Edit directly',
+			run: () => workspace && (workspace.suggestMode = false)
+		},
 		{ id: 'screen.visual', label: 'Switch to visual mode', run: () => (visual = true) },
 		{ id: 'screen.code', label: 'Switch to code mode', run: () => (visual = false) },
 		{ id: 'screen.table', label: 'Insert a table', run: () => (tool = 'table') },
@@ -174,6 +186,14 @@
 						<TabsTrigger value="files">Files</TabsTrigger>
 						<TabsTrigger value="outline">Outline</TabsTrigger>
 						<TabsTrigger value="search">Search</TabsTrigger>
+						<TabsTrigger value="review">
+							Review{#if ws.suggestionList.length > 0}<span
+									class="bg-primary text-primary-foreground ml-1 rounded-full px-1.5 text-[10px]"
+									data-testid="review-count"
+								>
+									{ws.suggestionList.length}
+								</span>{/if}
+						</TabsTrigger>
 					</TabsList>
 					<TabsContent value="files" class="min-h-0 flex-1">
 						<FileTree workspace={ws} />
@@ -184,6 +204,9 @@
 					<TabsContent value="search" class="min-h-0 flex-1">
 						<SearchPanel workspace={ws} />
 					</TabsContent>
+					<TabsContent value="review" class="min-h-0 flex-1">
+						<ReviewPanel workspace={ws} />
+					</TabsContent>
 				</Tabs>
 			</Pane>
 			<PaneResizer class="bg-border hover:bg-primary/40 w-1 transition-colors" />
@@ -192,7 +215,7 @@
 					{#if open?.kind === 'doc'}
 						<Toolbar
 							{view}
-							disabled={!ws.canEdit}
+							disabled={!ws.canType}
 							{visual}
 							onvisual={(v) => (visual = v)}
 							ontool={(t) => (tool = t)}

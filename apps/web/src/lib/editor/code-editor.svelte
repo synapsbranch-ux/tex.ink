@@ -17,7 +17,7 @@
 		keymap,
 		lineNumbers
 	} from '@codemirror/view';
-	import { collabExtension, yUndoManagerKeymap } from '@texink/collab-client';
+	import { collabExtension, suggestionExtension, yUndoManagerKeymap } from '@texink/collab-client';
 	import {
 		actionKeymap,
 		type EditorSettings,
@@ -126,8 +126,13 @@
 					...completionKeymap
 				]),
 				collabExtension(provider, id),
+				workspace.suggestions
+					? suggestionExtension(workspace.suggestions, id, {
+							suggesting: () => workspace.suggesting
+						})
+					: [],
 				mode.of(visual ? visualMode() : []),
-				editable.of(EditorState.readOnly.of(!workspace.canEdit)),
+				editable.of(EditorState.readOnly.of(!workspace.canType)),
 				EditorView.domEventHandlers({
 					// Ctrl/Cmd+click or double-click with Alt: show this line in the PDF.
 					click(event, v) {
@@ -162,7 +167,7 @@
 	});
 
 	$effect(() => {
-		const ro = !workspace.canEdit;
+		const ro = !workspace.canType;
 		view?.dispatch({ effects: editable.reconfigure(EditorState.readOnly.of(ro)) });
 	});
 

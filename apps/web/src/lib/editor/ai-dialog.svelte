@@ -27,8 +27,8 @@
 
 	const balance = $derived(ai.status?.credits.remaining_millicredits ?? null);
 
-	function accept() {
-		applyError = ai.apply();
+	function accept(suggest: boolean) {
+		applyError = ai.apply(suggest);
 		if (!applyError) ai.close();
 	}
 
@@ -109,11 +109,20 @@
 				{/if}
 				{#if ai.edits}
 					<Button variant="outline" onclick={() => ai.close()}>Discard</Button>
+					{#if workspace.canEdit && !workspace.suggesting}
+						<Button
+							variant="outline"
+							disabled={ai.running || !ai.text || !!ai.error}
+							onclick={() => accept(true)}
+						>
+							Add as suggestion
+						</Button>
+					{/if}
 					<Button
-						disabled={ai.running || !ai.text || !!ai.error || !workspace.canEdit}
-						onclick={accept}
+						disabled={ai.running || !ai.text || !!ai.error || !workspace.canType}
+						onclick={() => accept(workspace.suggesting)}
 					>
-						Accept
+						{workspace.suggesting ? 'Suggest' : 'Accept'}
 					</Button>
 				{:else}
 					<Button onclick={() => ai.close()}>Done</Button>

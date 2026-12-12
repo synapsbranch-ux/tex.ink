@@ -128,7 +128,7 @@
 				disabled={!ai.available ||
 					!view ||
 					needsSelection(item.action) ||
-					(editing(item.action) && !workspace.canEdit)}
+					(editing(item.action) && !workspace.canType)}
 				onSelect={() => start(item.action)}
 			>
 				{item.label}

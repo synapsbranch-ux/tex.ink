@@ -66,6 +66,13 @@ pub enum ServerEvent {
 pub enum ClientEvent {
     /// Store this socket's edits now; answered with `saved`.
     Save { id: u64 },
+    /// Create or change one's own suggestion (reviewers, who cannot write
+    /// the document directly). The server checks it and writes it.
+    Suggest {
+        suggestion: crate::suggestions::Suggestion,
+    },
+    /// Withdraw one's own suggestion.
+    Unsuggest { id: Uuid },
 }
 
 /// A message produced by a client frame.

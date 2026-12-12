@@ -294,3 +294,93 @@ async fn shutdown_saves_and_closes_sockets(pool: PgPool) {
     .await;
     assert!(refused.is_err());
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn reviewers_suggest_through_the_server_and_editors_accept(pool: PgPool) {
+    use texink_collab::suggestions::{self, NewSuggestion};
+    use yrs::updates::decoder::Decode;
+    use yrs::{ReadTxn, Transact};
+
+    let (app, addr) = start(pool).await;
+    let alice = app.login("alice");
+    let rita = app.login("rita");
+    let carol = app.login("carol");
+    let rita_id = user_id(&app, &rita).await;
+    let carol_id = user_id(&app, &carol).await;
+    let project = new_project(&app, &alice).await;
+    let doc = new_doc(&app, &alice, project, "main.tex", "The answer is 41.").await;
+    let projects = app.db.projects();
+    projects
+        .upsert_member(project, rita_id, DbRole::Reviewer)
+        .await
+        .unwrap();
+    projects
+        .upsert_member(project, carol_id, DbRole::Viewer)
+        .await
+        .unwrap();
+
+    let (_, token) = collab_token(&app, &alice, project).await;
+    let mut a = Client::connect(addr, token["token"].as_str().unwrap()).await;
+    let (_, token) = collab_token(&app, &rita, project).await;
+    let mut r = Client::connect(addr, token["token"].as_str().unwrap()).await;
+
+    // Rita builds the suggestion on a scratch copy of her document and sends it.
+    let scratch = yrs::Doc::new();
+    scratch
+        .transact_mut()
+        .apply_update(yrs::Update::decode_v1(&suggestions::state(&r.doc)).unwrap())
+        .unwrap();
+    suggestions::create(
+        &scratch,
+        &NewSuggestion {
+            file: doc,
+            from: 14,
+            to: 16,
+            insert: "42",
+            // The server replaces a forged author with the socket's user.
+            author_id: uuid::Uuid::now_v7(),
+            author_name: "Rita",
+            origin: None,
+        },
+    )
+    .unwrap();
+    let suggestion = suggestions::list(&scratch).pop().unwrap();
+    let event = |value: serde_json::Value| protocol::raw_event(value.to_string().as_bytes());
+    r.send(event(json!({"type": "suggest", "suggestion": suggestion})))
+        .await;
+
+    // Everyone gets it, attributed to Rita; the text is unchanged.
+    a.until(|c| !suggestions::list(&c.doc).is_empty()).await;
+    let seen = suggestions::list(&a.doc).pop().unwrap();
+    assert_eq!(seen.author_id, rita_id);
+    assert_eq!(seen.insert, "42");
+    r.until(|c| !suggestions::list(&c.doc).is_empty()).await;
+    assert_eq!(a.text(doc), "The answer is 41.");
+
+    // A viewer cannot suggest; a reviewer cannot touch others' suggestions.
+    let (_, token) = collab_token(&app, &carol, project).await;
+    let mut c = Client::connect(addr, token["token"].as_str().unwrap()).await;
+    c.send(event(json!({"type": "unsuggest", "id": seen.id})))
+        .await;
+    c.until(|c| c.last_event("error").is_some()).await;
+    assert_eq!(c.last_event("error").unwrap()["code"], "forbidden");
+    let mut bad = seen.clone();
+    bad.start = "AAAA".into();
+    r.send(event(json!({"type": "suggest", "suggestion": bad})))
+        .await;
+    r.until(|c| c.last_event("error").is_some()).await;
+    assert_eq!(r.last_event("error").unwrap()["code"], "bad_suggestion");
+
+    // Alice (an editor) accepts it in her document; the change reaches everyone.
+    let before = a.doc.transact().state_vector();
+    suggestions::accept(&a.doc, seen.id).unwrap().unwrap();
+    let update = a.doc.transact().encode_state_as_update_v1(&before);
+    a.send(protocol::sync_update(update)).await;
+    r.until(|c| c.text(doc) == "The answer is 42.").await;
+    assert!(suggestions::list(&r.doc).is_empty());
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(
+        stored_text(&app, &alice, project, doc).await,
+        "The answer is 42."
+    );
+}

@@ -201,9 +201,10 @@ export class AiAssist {
 	/**
 	 * Puts the accepted answer into the live document: replaces the original
 	 * text where it is now (it may have moved while the AI worked), or inserts
-	 * after the anchor. Returns an error message when the place is gone.
+	 * after the anchor. As a suggestion, the text stays as it is until an
+	 * editor accepts. Returns an error message when the place is gone.
 	 */
-	apply(): string | null {
+	apply(asSuggestion = this.ws.suggesting): string | null {
 		const target = this.target;
 		const provider = this.ws.provider;
 		if (!target || !provider || !this.text) return 'nothing to apply';
@@ -233,10 +234,17 @@ export class AiAssist {
 		} else if (!target.original && from > 0 && !/\s/.test(doc[from - 1] ?? '')) {
 			insert = ` ${insert}`;
 		}
-		provider.doc.transact(() => {
-			if (to > from) ytext.delete(from, to - from);
-			ytext.insert(from, insert);
-		});
+		if (asSuggestion) {
+			const store = this.ws.suggestions;
+			if (!store || !this.ws.canSuggest) return 'you cannot suggest changes here';
+			store.create(target.fileId, from, to, insert, 'ai');
+		} else {
+			if (!this.ws.canEdit) return 'you cannot edit this project';
+			provider.doc.transact(() => {
+				if (to > from) ytext.delete(from, to - from);
+				ytext.insert(from, insert);
+			});
+		}
 		this.applied = true;
 		return null;
 	}

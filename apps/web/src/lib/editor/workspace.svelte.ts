@@ -7,6 +7,8 @@ import {
 	type ConnectionStatus,
 	onPeers,
 	type Peer,
+	type PlacedSuggestion,
+	SuggestionStore,
 	persistOffline,
 	setActiveFile,
 	setPresence,
@@ -55,6 +57,13 @@ export class Workspace {
 	/** The SyncTeX boxes to highlight in the PDF. */
 	highlight = $state<Schema<'Rect'>[]>([]);
 
+	/** Tracked changes of the project; set once the connection exists. */
+	suggestions = $state.raw<SuggestionStore | null>(null);
+	/** Every suggestion, placed in the current text. */
+	suggestionList = $state.raw<PlacedSuggestion[]>([]);
+	/** Editors may choose to suggest instead of editing directly. */
+	suggestMode = $state(false);
+
 	/** Reactive so views that need the connection update once it exists. */
 	provider = $state.raw<CollabProvider | null>(null);
 	private offline: OfflineBuffer | null = null;
@@ -76,6 +85,25 @@ export class Workspace {
 
 	get canEdit() {
 		return !this.readOnly && this.status === 'connected';
+	}
+
+	/** Reviewers, editors and owners may suggest changes. */
+	get canSuggest() {
+		return (
+			['reviewer', 'editor', 'owner'].includes(this.role) &&
+			this.status === 'connected' &&
+			this.suggestions !== null
+		);
+	}
+
+	/** True when typing becomes suggestions rather than edits. */
+	get suggesting() {
+		return this.canSuggest && (this.suggestMode || this.readOnly);
+	}
+
+	/** True when the editor accepts typing at all (as edits or suggestions). */
+	get canType() {
+		return this.canEdit || this.suggesting;
 	}
 
 	get openEntry(): FileEntry | null {
@@ -137,6 +165,12 @@ export class Workspace {
 		this.provider = provider;
 		const me = session.me;
 		if (me) {
+			const store = new SuggestionStore(provider, {
+				me: { id: me.id, name: me.display_name || 'Someone' },
+				canEdit: () => !provider.readOnly
+			});
+			this.suggestions = store;
+			this.cleanups.push(store.onChange(() => (this.suggestionList = store.all())));
 			this.offline = persistOffline(provider.doc, me.id, this.id);
 			setPresence(
 				provider,
