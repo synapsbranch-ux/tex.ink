@@ -19,6 +19,7 @@ dbg_macro = "deny"
 [workspace.dependencies]
 anyhow = "1"
 lzma-rs = "0.3"
+similar = "3"
 yrs = "0.28"
 base64 = "0.23"
 getrandom = "0.3"

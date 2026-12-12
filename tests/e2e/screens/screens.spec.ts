@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test';
+
+import { cursorOnLine, editor, newProject, signIn, someone } from '../specs/helpers';
+
+const dir = process.env.SCREENS_DIR ?? 'screens-output';
+const shot = (page: import('@playwright/test').Page, name: string) =>
+	page.screenshot({ path: `${dir}/${name}.png` });
+
+test('product screenshots', async ({ page }) => {
+	await signIn(page, someone('sami'));
+	for (const name of ['Thesis draft', 'Lab report']) {
+		await newProject(page, name);
+		await page.goto('/projects');
+	}
+	await expect(page.getByText('Lab report')).toBeVisible();
+	await shot(page, '01-dashboard');
+
+	await page.getByText('Thesis draft').first().click();
+	await expect(editor(page)).toContainText('\\documentclass');
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText(
+		'\\section{Results}\nWe study the equation $E = mc^2$ and its consequences.\n\n'
+	);
+	await page.getByRole('button', { name: 'Compile', exact: true }).click();
+	await expect(page.getByTestId('compile-status')).toHaveText('Compiled', { timeout: 60_000 });
+	await page.waitForTimeout(1500);
+	await shot(page, '02-editor-and-pdf');
+
+	await page.getByRole('button', { name: 'Packages' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('textbox').first().fill('tikz');
+	await page.waitForTimeout(1200);
+	await shot(page, '03-package-search');
+	await page.keyboard.press('Escape');
+
+	await page.getByRole('button', { name: 'AI', exact: true }).click();
+	await expect(page.getByRole('menu')).toBeVisible();
+	await page.waitForTimeout(400);
+	await shot(page, '04-ai-menu');
+	await page.keyboard.press('Escape');
+
+	// A compile error with Explain / Fix with AI.
+	await cursorOnLine(page, 'We study');
+	await page.keyboard.insertText('\\undefinedcommand\n');
+	await page.getByRole('button', { name: 'Compile', exact: true }).click();
+	const log = page.getByTestId('log-panel');
+	await expect(log.getByRole('button', { name: 'Fix with AI' }).first()).toBeVisible({
+		timeout: 60_000
+	});
+	await shot(page, '05-error-explain-fix');
+	await log.getByRole('button', { name: 'Fix with AI' }).first().click();
+	await expect(page.getByTestId('ai-dialog').getByRole('button', { name: 'Accept' })).toBeEnabled({
+		timeout: 30_000
+	});
+	await page.waitForTimeout(600);
+	await shot(page, '06-ai-fix-review');
+	await page.getByTestId('ai-dialog').getByRole('button', { name: 'Discard' }).click();
+	await cursorOnLine(page, '\\undefinedcommand');
+	await page.keyboard.press('Shift+End');
+	await page.keyboard.press('Delete');
+	await page.keyboard.press('Delete');
+
+	// Track changes.
+	await page.getByRole('button', { name: 'Suggesting' }).click();
+	await cursorOnLine(page, 'We study');
+	await page.keyboard.press('End');
+	await page.keyboard.type(' Its history is reviewed in Section 2.');
+	await cursorOnLine(page, 'We study');
+	for (let i = 0; i < 9; i++) await page.keyboard.press('Delete');
+	await page.getByRole('tab', { name: /Review/ }).click();
+	await page.waitForTimeout(500);
+	await shot(page, '07-suggestions-review');
+});

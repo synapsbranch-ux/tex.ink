@@ -77,6 +77,8 @@ pub struct Compile {
     pub detail: Option<String>,
     /// The outputs expired and were deleted.
     pub outputs_deleted: bool,
+    /// Built from the AI agent's working copy, not the project as stored.
+    pub trial: bool,
 }
 
 /// One file of a compile's manifest, as stored in `compiles.manifest`.
@@ -101,6 +103,8 @@ pub struct NewCompile<'a> {
     pub weight: i32,
     pub max_running: i32,
     pub manifest: Value,
+    /// A trial compile of the AI agent's working copy.
+    pub trial: bool,
 }
 
 /// A queued compile that may start now.
@@ -152,16 +156,17 @@ impl Compiles<'_> {
         let replaced = sqlx::query_as!(
             Compile,
             r#"UPDATE compiles SET state = 'replaced', finished_at = now()
-               WHERE project_id = $1 AND state = 'queued' RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted"#,
-            new.project_id
+               WHERE project_id = $1 AND state = 'queued' AND trial = $2 RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial"#,
+            new.project_id,
+            new.trial
         )
         .fetch_all(&mut *tx)
         .await?;
         let compile = sqlx::query_as!(
             Compile,
             r#"INSERT INTO compiles (id, project_id, workspace_id, requested_by, auto, clean, engine,
-                                     main_file, timeout_secs, weight, max_running, manifest)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted"#,
+                                     main_file, timeout_secs, weight, max_running, manifest, trial)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial"#,
             texink_contracts::new_id(),
             new.project_id,
             new.workspace_id,
@@ -174,6 +179,7 @@ impl Compiles<'_> {
             new.weight,
             new.max_running,
             new.manifest,
+            new.trial,
         )
         .fetch_one(&mut *tx)
         .await?;
@@ -189,7 +195,7 @@ impl Compiles<'_> {
     pub async fn get(&self, project_id: Uuid, id: Uuid) -> DbResult<Compile> {
         sqlx::query_as!(
             Compile,
-            r#"SELECT id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted FROM compiles WHERE project_id = $1 AND id = $2"#,
+            r#"SELECT id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial FROM compiles WHERE project_id = $1 AND id = $2"#,
             project_id,
             id
         )
@@ -199,7 +205,7 @@ impl Compiles<'_> {
     }
 
     pub async fn by_id(&self, id: Uuid) -> DbResult<Compile> {
-        sqlx::query_as!(Compile, r#"SELECT id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted FROM compiles WHERE id = $1"#, id)
+        sqlx::query_as!(Compile, r#"SELECT id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial FROM compiles WHERE id = $1"#, id)
             .fetch_optional(self.pool)
             .await?
             .ok_or(DbError::NotFound("compile"))
@@ -209,7 +215,7 @@ impl Compiles<'_> {
     pub async fn latest(&self, project_id: Uuid) -> DbResult<Option<Compile>> {
         Ok(sqlx::query_as!(
             Compile,
-            r#"SELECT id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted FROM compiles WHERE project_id = $1 AND state <> 'replaced'
+            r#"SELECT id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial FROM compiles WHERE project_id = $1 AND state <> 'replaced' AND NOT trial
                ORDER BY queued_at DESC LIMIT 1"#,
             project_id
         )
@@ -275,7 +281,7 @@ impl Compiles<'_> {
                WHERE id = $1 AND state = 'queued'
                  AND (SELECT count(*) FROM compiles r
                       WHERE r.workspace_id = compiles.workspace_id AND r.state = 'running') < max_running
-               RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted"#,
+               RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial"#,
             id,
             worker,
             server_origin
@@ -301,7 +307,7 @@ impl Compiles<'_> {
             Compile,
             r#"UPDATE compiles SET state = $2, finished_at = now(), duration_ms = $3, pages = $4,
                                    produced = $5, entries = $6, detail = $7
-               WHERE id = $1 AND state = 'running' RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted"#,
+               WHERE id = $1 AND state = 'running' RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial"#,
             id,
             result.state as CompileState,
             result.duration_ms,
@@ -336,7 +342,7 @@ impl Compiles<'_> {
                   finished_at = CASE WHEN attempts >= $2 THEN now() ELSE NULL END,
                   detail = CASE WHEN attempts >= $2 THEN 'the compile could not be run' ELSE detail END,
                   worker_name = NULL, server_origin = NULL, started_at = NULL
-               WHERE id = $1 AND state = 'running' RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted"#,
+               WHERE id = $1 AND state = 'running' RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial"#,
             id,
             max_attempts
         )
@@ -358,7 +364,7 @@ impl Compiles<'_> {
         let stopped = sqlx::query_as!(
             Compile,
             r#"UPDATE compiles SET state = 'stopped', finished_at = now()
-               WHERE project_id = $1 AND state = 'queued' RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted"#,
+               WHERE project_id = $1 AND state = 'queued' AND NOT trial RETURNING id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial"#,
             project_id
         )
         .fetch_optional(&mut *tx)
@@ -368,7 +374,7 @@ impl Compiles<'_> {
         }
         let running = sqlx::query_as!(
             Compile,
-            r#"SELECT id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted FROM compiles WHERE project_id = $1 AND state = 'running'"#,
+            r#"SELECT id, project_id, workspace_id, requested_by, state AS "state: CompileState", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial FROM compiles WHERE project_id = $1 AND state = 'running' AND NOT trial"#,
             project_id
         )
         .fetch_optional(&mut *tx)

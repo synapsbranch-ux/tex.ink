@@ -282,6 +282,159 @@ impl Ai<'_> {
         .await?;
         Ok(rows.into_iter().map(|r| (r.user_id, r.spent)).collect())
     }
+
+    // --- assistant conversations ------------------------------------------------
+
+    pub async fn create_conversation(
+        &self,
+        project_id: Uuid,
+        user_id: Uuid,
+        title: &str,
+    ) -> DbResult<Conversation> {
+        Ok(sqlx::query_as!(
+            Conversation,
+            "INSERT INTO ai_conversations (id, project_id, user_id, title)
+             VALUES ($1, $2, $3, $4)
+             RETURNING id, title, created_at, updated_at",
+            Uuid::now_v7(),
+            project_id,
+            user_id,
+            title
+        )
+        .fetch_one(self.pool)
+        .await?)
+    }
+
+    /// A member's conversations in a project, most recent first.
+    pub async fn conversations(
+        &self,
+        project_id: Uuid,
+        user_id: Uuid,
+    ) -> DbResult<Vec<Conversation>> {
+        Ok(sqlx::query_as!(
+            Conversation,
+            "SELECT id, title, created_at, updated_at FROM ai_conversations
+             WHERE project_id = $1 AND user_id = $2 ORDER BY updated_at DESC LIMIT 100",
+            project_id,
+            user_id
+        )
+        .fetch_all(self.pool)
+        .await?)
+    }
+
+    /// One of the member's own conversations.
+    pub async fn conversation(
+        &self,
+        project_id: Uuid,
+        user_id: Uuid,
+        id: Uuid,
+    ) -> DbResult<Conversation> {
+        sqlx::query_as!(
+            Conversation,
+            "SELECT id, title, created_at, updated_at FROM ai_conversations
+             WHERE project_id = $1 AND user_id = $2 AND id = $3",
+            project_id,
+            user_id,
+            id
+        )
+        .fetch_optional(self.pool)
+        .await?
+        .ok_or(crate::DbError::NotFound("conversation"))
+    }
+
+    pub async fn delete_conversation(
+        &self,
+        project_id: Uuid,
+        user_id: Uuid,
+        id: Uuid,
+    ) -> DbResult<()> {
+        let done = sqlx::query!(
+            "DELETE FROM ai_conversations WHERE project_id = $1 AND user_id = $2 AND id = $3",
+            project_id,
+            user_id,
+            id
+        )
+        .execute(self.pool)
+        .await?;
+        if done.rows_affected() == 0 {
+            return Err(crate::DbError::NotFound("conversation"));
+        }
+        Ok(())
+    }
+
+    /// Messages of a conversation, oldest first (the last `limit`).
+    pub async fn messages(&self, conversation_id: Uuid, limit: i64) -> DbResult<Vec<ChatMessage>> {
+        let mut rows = sqlx::query_as!(
+            ChatMessage,
+            "SELECT id, role, content, steps, created_at FROM ai_messages
+             WHERE conversation_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2",
+            conversation_id,
+            limit
+        )
+        .fetch_all(self.pool)
+        .await?;
+        rows.reverse();
+        Ok(rows)
+    }
+
+    pub async fn add_message(
+        &self,
+        conversation_id: Uuid,
+        role: &str,
+        content: &str,
+        steps: &serde_json::Value,
+    ) -> DbResult<ChatMessage> {
+        let mut tx = self.pool.begin().await?;
+        let message = sqlx::query_as!(
+            ChatMessage,
+            "INSERT INTO ai_messages (id, conversation_id, role, content, steps)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING id, role, content, steps, created_at",
+            Uuid::now_v7(),
+            conversation_id,
+            role,
+            content,
+            steps
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "UPDATE ai_conversations SET updated_at = now() WHERE id = $1",
+            conversation_id
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(message)
+    }
+}
+
+/// A conversation with the AI assistant.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct Conversation {
+    pub id: Uuid,
+    pub title: String,
+    #[serde(with = "time::serde::rfc3339")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: OffsetDateTime,
+}
+
+/// One message of a conversation.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ChatMessage {
+    pub id: Uuid,
+    /// `user` or `assistant`.
+    pub role: String,
+    pub content: String,
+    /// What the assistant did on the way to this answer.
+    #[schema(value_type = Vec<Object>)]
+    pub steps: serde_json::Value,
+    #[serde(with = "time::serde::rfc3339")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: OffsetDateTime,
 }
 
 #[cfg(test)]

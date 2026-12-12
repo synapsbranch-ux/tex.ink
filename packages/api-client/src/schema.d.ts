@@ -251,6 +251,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/ai/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sends a message to the assistant and streams its work as server-sent
+         *     events: `conversation`, then any number of `delta`, `tool` and
+         *     `tool_done`, then `suggestions` when it changed files, then `done` or
+         *     `error`. The agent works on a private copy of the project; its changes
+         *     arrive as suggestions (marked `origin: "ai"`) for the member to accept or
+         *     reject. Viewers get an assistant that can only read.
+         */
+        post: operations["run_agent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/ai/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The member's conversations with the assistant in this project. */
+        get: operations["list_conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/ai/conversations/{conversation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One conversation with its messages. */
+        get: operations["get_conversation"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_conversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/ai/quick": {
         parameters: {
             query?: never;
@@ -727,6 +785,60 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description What happened during a run, as streamed to the browser. */
+        AgentEvent: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            type: "conversation";
+        } | {
+            text: string;
+            /** @enum {string} */
+            type: "delta";
+        } | {
+            name: string;
+            summary: string;
+            /** @enum {string} */
+            type: "tool";
+        } | {
+            name: string;
+            ok: boolean;
+            summary: string;
+            /** @enum {string} */
+            type: "tool_done";
+        } | {
+            /** @description Changes left out because someone edited the same lines meanwhile. */
+            conflicts: number;
+            count: number;
+            files: string[];
+            /** @enum {string} */
+            type: "suggestions";
+        } | {
+            credits: components["schemas"]["CreditBalance"];
+            /** Format: int64 */
+            millicredits: number;
+            text: string;
+            /** @enum {string} */
+            type: "done";
+        } | {
+            code: string;
+            message: string;
+            /** @enum {string} */
+            type: "error";
+        };
+        AgentRequest: {
+            /**
+             * Format: uuid
+             * @description Continue this conversation; a new one starts when absent.
+             */
+            conversation_id?: string | null;
+            /** @description Path of the file open in the editor. */
+            file?: string | null;
+            message: string;
+            /** @description Text selected in the editor. */
+            selection?: string | null;
+        };
         /** @description What the editor needs to show the AI controls. */
         AiStatus: {
             /** @description AI can be used now. */
@@ -735,6 +847,18 @@ export interface components {
             reason?: components["schemas"]["Unavailable"] | null;
             /** @description The credits are a team's shared pool. */
             team_pool: boolean;
+        };
+        /** @description One message of a conversation. */
+        ChatMessage: {
+            content: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** @description `user` or `assistant`. */
+            role: string;
+            /** @description What the assistant did on the way to this answer. */
+            steps: Record<string, never>[];
         };
         /**
          * @description What a browser app needs before sign-in. Holds no secrets: the web app is
@@ -781,6 +905,11 @@ export interface components {
             /** Format: date-time */
             started_at?: string | null;
             status: components["schemas"]["CompileStatus"];
+            /**
+             * @description A trial build of the AI assistant's working copy, not of the project
+             *     as stored. Editors do not show it as the project's PDF.
+             */
+            trial: boolean;
         };
         /** @description Download links of a compile's outputs, valid for 15 minutes. */
         CompileOutputs: {
@@ -801,6 +930,20 @@ export interface components {
              * @description Workspace for the project; defaults to the personal workspace.
              */
             workspace_id?: string | null;
+        };
+        /** @description A conversation with the AI assistant. */
+        Conversation: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ConversationDetail: {
+            conversation: components["schemas"]["Conversation"];
+            messages: components["schemas"]["ChatMessage"][];
         };
         CopyProject: {
             name: string;
@@ -1239,6 +1382,12 @@ export interface components {
              * @description Size of the archive in bytes, at most 500 MiB.
              */
             size: number;
+        };
+        /** @description One thing the agent did, kept with its answer. */
+        Step: {
+            ok: boolean;
+            summary: string;
+            tool: string;
         };
         StorageUsage: {
             /** Format: int64 */
@@ -1953,6 +2102,166 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AiStatus"];
                 };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    run_agent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_conversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                conversation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                conversation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: {
                 headers: {

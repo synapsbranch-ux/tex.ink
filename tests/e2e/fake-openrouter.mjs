@@ -1,6 +1,7 @@
 // A fake OpenRouter for browser tests: streams a canned answer for each
-// quick action, chosen from the prompt, with a small cost. Never use it
-// outside tests.
+// quick action, chosen from the prompt, with a small cost; with tools (the
+// assistant) it plays an agent that compiles, reads, fixes and compiles
+// again. Never use it outside tests.
 import { createServer } from 'node:http';
 
 const port = Number(process.env.FAKE_OPENROUTER_PORT ?? 4466);
@@ -24,6 +25,31 @@ function answer(prompt) {
 	return 'OK.';
 }
 
+/** The agent's next move: a tool call, or null to answer with `text`. */
+function agentStep(messages) {
+	const since = messages.slice(messages.findLastIndex((m) => m.role === 'user') + 1);
+	const last = since.filter((m) => m.role === 'tool').at(-1)?.content ?? '';
+	if (!last) return { call: ['compile', {}] };
+	if (last.includes('Errors: 0.')) {
+		return {
+			text: 'The document compiles now: I removed \\undefinedcommand, which LaTeX does not know.'
+		};
+	}
+	if (last.includes('Result: ')) return { call: ['read_file', { path: 'main.tex' }] };
+	if (/^\s*\d+\| /m.test(last)) {
+		return {
+			call: [
+				'edit_file',
+				{ path: 'main.tex', old_text: '\\undefinedcommand\n', new_text: '' }
+			]
+		};
+	}
+	if (last.includes('Done.')) return { call: ['compile', {}] };
+	return { text: 'I could not finish this task.' };
+}
+
+let calls = 0;
+
 createServer((req, res) => {
 	if (req.method !== 'POST' || req.url !== '/api/v1/chat/completions') {
 		res.writeHead(404).end();
@@ -38,10 +64,36 @@ createServer((req, res) => {
 	req.on('data', (chunk) => (body += chunk));
 	req.on('end', () => {
 		const request = JSON.parse(body);
-		const prompt = request.messages.at(-1).content;
-		const text = answer(prompt);
 		res.writeHead(200, { 'content-type': 'text/event-stream' });
 		res.write(': OPENROUTER PROCESSING\n\n');
+		let text;
+		if (request.tools?.length) {
+			const step = agentStep(request.messages);
+			if (step.call) {
+				const [name, args] = step.call;
+				const delta = {
+					tool_calls: [
+						{
+							index: 0,
+							id: `call_${++calls}`,
+							type: 'function',
+							function: { name, arguments: JSON.stringify(args) }
+						}
+					]
+				};
+				res.write(
+					`data: ${JSON.stringify({ model: request.model, choices: [{ delta, finish_reason: 'tool_calls' }] })}\n\n`
+				);
+				res.write(
+					`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 300, completion_tokens: 20, cost: 0.002 } })}\n\n`
+				);
+				res.end('data: [DONE]\n\n');
+				return;
+			}
+			text = step.text;
+		} else {
+			text = answer(request.messages.at(-1).content);
+		}
 		// Two pieces, to exercise streaming.
 		const half = Math.ceil(text.length / 2);
 		for (const piece of [text.slice(0, half), text.slice(half)]) {

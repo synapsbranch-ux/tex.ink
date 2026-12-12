@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted FROM compiles WHERE id = $1",
+  "query": "UPDATE compiles SET state = 'stopped', finished_at = now()\n               WHERE project_id = $1 AND state = 'queued' AND NOT trial RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial",
   "describe": {
     "columns": [
       {
@@ -293,6 +293,17 @@
             "name": "outputs_deleted"
           }
         }
+      },
+      {
+        "ordinal": 25,
+        "name": "trial",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "trial"
+          }
+        }
       }
     ],
     "parameters": {
@@ -325,8 +336,9 @@
       true,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "0729d534d3cdf51f486088ff2977c8717245dab09b46e155099acfdee592ff6e"
+  "hash": "b36bd5e03c06ed29ff3a60dfdfc9c788e841a84d594579f61ead7f44d4947ced"
 }

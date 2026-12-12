@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE compiles SET\n                  state = CASE\n                      WHEN attempts >= $2 THEN 'errored'::compile_state\n                      WHEN EXISTS (SELECT 1 FROM compiles w WHERE w.project_id = compiles.project_id\n                                   AND w.state = 'queued') THEN 'replaced'::compile_state\n                      ELSE 'queued'::compile_state END,\n                  finished_at = CASE WHEN attempts >= $2 THEN now() ELSE NULL END,\n                  detail = CASE WHEN attempts >= $2 THEN 'the compile could not be run' ELSE detail END,\n                  worker_name = NULL, server_origin = NULL, started_at = NULL\n               WHERE id = $1 AND state = 'running' RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted",
+  "query": "UPDATE compiles SET state = 'running', started_at = now(), attempts = attempts + 1,\n                                   worker_name = $2, server_origin = $3\n               WHERE id = $1 AND state = 'queued'\n                 AND (SELECT count(*) FROM compiles r\n                      WHERE r.workspace_id = compiles.workspace_id AND r.state = 'running') < max_running\n               RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial",
   "describe": {
     "columns": [
       {
@@ -293,12 +293,24 @@
             "name": "outputs_deleted"
           }
         }
+      },
+      {
+        "ordinal": 25,
+        "name": "trial",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "trial"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Int4"
+        "Text",
+        "Text"
       ]
     },
     "nullable": [
@@ -326,8 +338,9 @@
       true,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "a2ecc089d3150e6775c0c481bd639bb92badb361df49dc7ef07bbbfe6f23168f"
+  "hash": "1b55d48345fa5409a45a1cdae26732480d4258f6d9cbd5fb717b75267d835125"
 }

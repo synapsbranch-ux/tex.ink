@@ -1,6 +1,7 @@
 //! AI for TexInk: who may use it and who pays, the OpenRouter client, quick
 //! actions, and billing of every call against the workspace's credits.
 
+pub mod agent;
 pub mod openrouter;
 pub mod quick;
 

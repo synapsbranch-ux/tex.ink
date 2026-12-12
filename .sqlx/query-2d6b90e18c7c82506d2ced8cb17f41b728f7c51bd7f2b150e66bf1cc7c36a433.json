@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted FROM compiles WHERE project_id = $1 AND state <> 'replaced'\n               ORDER BY queued_at DESC LIMIT 1",
+  "query": "SELECT id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial FROM compiles WHERE project_id = $1 AND state <> 'replaced' AND NOT trial\n               ORDER BY queued_at DESC LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -293,6 +293,17 @@
             "name": "outputs_deleted"
           }
         }
+      },
+      {
+        "ordinal": 25,
+        "name": "trial",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "trial"
+          }
+        }
       }
     ],
     "parameters": {
@@ -325,8 +336,9 @@
       true,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "c31b904b5cd2f0780f289b00c3d233eab6d9682dd0422721ece727f87ab534e9"
+  "hash": "2d6b90e18c7c82506d2ced8cb17f41b728f7c51bd7f2b150e66bf1cc7c36a433"
 }

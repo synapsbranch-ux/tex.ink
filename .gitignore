@@ -14,3 +14,4 @@ texink.toml
 test-results/
 playwright-report/
 demo-output/
+screens-output/

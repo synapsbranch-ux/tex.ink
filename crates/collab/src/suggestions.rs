@@ -187,7 +187,7 @@ pub fn withdraw(doc: &Doc, user: Uuid, id: Uuid) -> Result<Option<Vec<u8>>, Sugg
 #[derive(Debug, Clone)]
 pub struct NewSuggestion<'a> {
     pub file: Uuid,
-    /// Character offsets of the replaced range.
+    /// Offsets of the replaced range in the document's units (UTF-8 bytes).
     pub from: u32,
     pub to: u32,
     pub insert: &'a str,
@@ -240,6 +240,136 @@ pub fn create(doc: &Doc, new: &NewSuggestion<'_>) -> Result<(Uuid, Vec<u8>), Sug
     };
     let update = upsert(doc, new.author_id, suggestion)?;
     Ok((id, update))
+}
+
+/// One changed region between two texts: `from..to` (offsets in the
+/// document's units, UTF-8 bytes here) of the old text becomes `insert`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hunk {
+    pub from: u32,
+    pub to: u32,
+    pub insert: String,
+}
+
+fn lines(text: &str) -> Vec<&str> {
+    text.split_inclusive('\n').collect()
+}
+
+/// The changes, by whole lines, that turn `old` into `new`. Neighbouring
+/// changed lines form one hunk.
+pub fn hunks(old: &str, new: &str) -> Vec<Hunk> {
+    use similar::{Algorithm, DiffTag, capture_diff_slices};
+    let (a, b) = (lines(old), lines(new));
+    let mut starts = Vec::with_capacity(a.len() + 1);
+    let mut at = 0usize;
+    for line in &a {
+        starts.push(at);
+        at += line.len();
+    }
+    starts.push(at);
+    let mut out: Vec<Hunk> = Vec::new();
+    let mut open: Option<(usize, usize, usize, usize)> = None;
+    let flush = |open: &mut Option<(usize, usize, usize, usize)>, out: &mut Vec<Hunk>| {
+        if let Some((a0, a1, b0, b1)) = open.take() {
+            out.push(Hunk {
+                from: u32::try_from(starts[a0]).unwrap_or(u32::MAX),
+                to: u32::try_from(starts[a1]).unwrap_or(u32::MAX),
+                insert: b[b0..b1].concat(),
+            });
+        }
+    };
+    for op in capture_diff_slices(Algorithm::Myers, &a, &b) {
+        let (tag, old_range, new_range) = op.as_tag_tuple();
+        if tag == DiffTag::Equal {
+            flush(&mut open, &mut out);
+            continue;
+        }
+        open = Some(match open {
+            Some((a0, _, b0, _)) => (a0, old_range.end, b0, new_range.end),
+            None => (
+                old_range.start,
+                old_range.end,
+                new_range.start,
+                new_range.end,
+            ),
+        });
+    }
+    flush(&mut open, &mut out);
+    out
+}
+
+/// What [`propose`] did.
+#[derive(Debug, Default)]
+pub struct Proposed {
+    pub ids: Vec<Uuid>,
+    pub updates: Vec<Vec<u8>>,
+    /// Changes left out because others edited the same lines meanwhile.
+    pub conflicts: usize,
+}
+
+/// Records the difference between `base` (a file's text when the agent read
+/// it) and `proposed` (its working copy) as suggestions in `doc`. When the
+/// document changed since `base`, each change is moved to where its lines
+/// are now; a change whose lines were edited meanwhile is left out.
+pub fn propose(
+    doc: &Doc,
+    file: Uuid,
+    base: &str,
+    proposed: &str,
+    author_id: Uuid,
+    author_name: &str,
+    origin: Option<&str>,
+) -> Result<Proposed, SuggestionError> {
+    let current = crate::text::read(doc, file);
+    let concurrent = if current == base {
+        Vec::new()
+    } else {
+        hunks(base, &current)
+    };
+    // Moves an old offset past the concurrent changes before it; None when
+    // the range touches one of them.
+    let place = |from: u32, to: u32| -> Option<(u32, u32)> {
+        let mut shift: i64 = 0;
+        for c in &concurrent {
+            let touches = if from == to {
+                c.from < from && from < c.to
+            } else {
+                c.from < to && from < c.to || (c.from == c.to && from < c.from && c.from < to)
+            };
+            if touches {
+                return None;
+            }
+            if c.to <= from && !(c.from == c.to && c.from == from && from != to) {
+                shift += i64::from(u32::try_from(c.insert.len()).unwrap_or(u32::MAX))
+                    - i64::from(c.to - c.from);
+            }
+        }
+        let f = u32::try_from(i64::from(from) + shift).ok()?;
+        let t = u32::try_from(i64::from(to) + shift).ok()?;
+        Some((f, t))
+    };
+    let mut out = Proposed::default();
+    for hunk in hunks(base, proposed) {
+        let Some((from, to)) = place(hunk.from, hunk.to) else {
+            out.conflicts += 1;
+            continue;
+        };
+        let (id, update) = create(
+            doc,
+            &NewSuggestion {
+                file,
+                from,
+                to,
+                insert: &hunk.insert,
+                author_id,
+                author_name,
+                origin,
+            },
+        )?;
+        out.ids.push(id);
+        out.updates.push(update);
+    }
+    Ok(out)
 }
 
 /// Applies a suggestion to the text and removes it (an editor accepting).
@@ -432,5 +562,82 @@ mod tests {
         s.start = "AJIhBEE=".into();
         s.end = "AJIhBEE=".into();
         assert_eq!(resolve(&doc.transact(), &s).unwrap(), (5, 5));
+    }
+
+    fn accept_all(doc: &Doc, ids: &[Uuid]) {
+        for id in ids.iter().rev() {
+            accept(doc, *id).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_working_copy_becomes_line_suggestions() {
+        let file = Uuid::now_v7();
+        let base =
+            "\\documentclass{article}\n\\begin{document}\nHéllo wörld\nkeep\n\\end{document}\n";
+        let proposed = "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\nHello world\nkeep\n\\end{document}\n";
+        let doc = doc_with(file, base);
+        let me = Uuid::now_v7();
+        let out = propose(&doc, file, base, proposed, me, "Ada", Some("ai")).unwrap();
+        assert_eq!(out.ids.len(), 2);
+        assert_eq!(out.conflicts, 0);
+        // Nothing changes until accepted.
+        assert_eq!(read(&doc, file), base);
+        let listed = list(&doc);
+        assert!(listed.iter().all(|s| s.origin.as_deref() == Some("ai")));
+        accept_all(&doc, &out.ids);
+        assert_eq!(read(&doc, file), proposed);
+        assert!(list(&doc).is_empty());
+    }
+
+    #[test]
+    fn concurrent_edits_move_or_drop_proposed_changes() {
+        let file = Uuid::now_v7();
+        let base = "a\nb\nc\nd\n";
+        let doc = doc_with(file, base);
+        // Someone edits line "b" and adds a line at the top meanwhile.
+        {
+            let mut txn = doc.transact_mut();
+            let t = txn.get_or_insert_text(text_name(file).as_str());
+            t.remove_range(&mut txn, 2, 1);
+            t.insert(&mut txn, 2, "B");
+            t.insert(&mut txn, 0, "top\n");
+        }
+        // The agent changed "b" (conflict) and "d" (moves down).
+        let out = propose(
+            &doc,
+            file,
+            base,
+            "a\nbee\nc\ndee\n",
+            Uuid::now_v7(),
+            "Ada",
+            None,
+        )
+        .unwrap();
+        assert_eq!(out.conflicts, 1);
+        assert_eq!(out.ids.len(), 1);
+        accept_all(&doc, &out.ids);
+        assert_eq!(read(&doc, file), "top\na\nB\nc\ndee\n");
+    }
+
+    #[test]
+    fn hunks_cover_insertions_and_deletions() {
+        assert_eq!(hunks("a\nb\n", "a\nb\n"), vec![]);
+        assert_eq!(
+            hunks("a\nb\n", "a\nx\nb\n"),
+            vec![Hunk {
+                from: 2,
+                to: 2,
+                insert: "x\n".into()
+            }]
+        );
+        assert_eq!(
+            hunks("a\nb\nc", "a\nc"),
+            vec![Hunk {
+                from: 2,
+                to: 4,
+                insert: String::new()
+            }]
+        );
     }
 }

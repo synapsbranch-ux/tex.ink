@@ -20,6 +20,7 @@ import { sendPresigned, sha256Hex } from '#lib/files.ts';
 import { message, session } from '#lib/session.svelte.ts';
 
 import { AiAssist } from './ai.svelte.ts';
+import { Assistant } from './assistant.svelte.ts';
 import { type FileEntry, isTextName, pathIndex, pathOf } from './tree.ts';
 
 export type CompileInfo = Schema<'CompileInfo'>;
@@ -73,10 +74,13 @@ export class Workspace {
 
 	/** AI quick actions and their result. */
 	readonly ai: AiAssist;
+	/** The AI assistant (agent) conversations. */
+	readonly assistant: Assistant;
 
 	constructor(id: string) {
 		this.id = id;
 		this.ai = new AiAssist(this);
+		this.assistant = new Assistant(this);
 	}
 
 	get role() {
@@ -386,7 +390,10 @@ export class Workspace {
 				params: { path: { id: this.id, compile: compileId } }
 			})
 			.catch(() => ({ data: undefined }));
-		if (data && (!this.compile || data.queued_at >= this.compile.queued_at)) this.setCompile(data);
+		// Trial compiles build the assistant's working copy, not the project.
+		if (data && !data.trial && (!this.compile || data.queued_at >= this.compile.queued_at)) {
+			this.setCompile(data);
+		}
 	}
 
 	/** Socket events are the fast path; polling covers a dropped socket. */

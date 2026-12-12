@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE compiles SET state = $2, finished_at = now(), duration_ms = $3, pages = $4,\n                                   produced = $5, entries = $6, detail = $7\n               WHERE id = $1 AND state = 'running' RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted",
+  "query": "UPDATE compiles SET state = 'replaced', finished_at = now()\n               WHERE project_id = $1 AND state = 'queued' AND trial = $2 RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial",
   "describe": {
     "columns": [
       {
@@ -293,33 +293,23 @@
             "name": "outputs_deleted"
           }
         }
+      },
+      {
+        "ordinal": 25,
+        "name": "trial",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "trial"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        {
-          "Custom": {
-            "name": "compile_state",
-            "kind": {
-              "Enum": [
-                "queued",
-                "running",
-                "succeeded",
-                "failed",
-                "timed_out",
-                "stopped",
-                "errored",
-                "replaced"
-              ]
-            }
-          }
-        },
-        "Int8",
-        "Int4",
-        "Jsonb",
-        "Jsonb",
-        "Text"
+        "Bool"
       ]
     },
     "nullable": [
@@ -347,8 +337,9 @@
       true,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "d5616e4c97adb610a8ac6dfa6a2db5b9149f6283658952363357e318c07800ff"
+  "hash": "2b0817d64d99173891d6219963b6e3a8a9f90d5eb994e2caa8aaa01c0707b7b1"
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE compiles SET state = 'running', started_at = now(), attempts = attempts + 1,\n                                   worker_name = $2, server_origin = $3\n               WHERE id = $1 AND state = 'queued'\n                 AND (SELECT count(*) FROM compiles r\n                      WHERE r.workspace_id = compiles.workspace_id AND r.state = 'running') < max_running\n               RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted",
+  "query": "UPDATE compiles SET state = $2, finished_at = now(), duration_ms = $3, pages = $4,\n                                   produced = $5, entries = $6, detail = $7\n               WHERE id = $1 AND state = 'running' RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial",
   "describe": {
     "columns": [
       {
@@ -293,12 +293,43 @@
             "name": "outputs_deleted"
           }
         }
+      },
+      {
+        "ordinal": 25,
+        "name": "trial",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "trial"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Text",
+        {
+          "Custom": {
+            "name": "compile_state",
+            "kind": {
+              "Enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "failed",
+                "timed_out",
+                "stopped",
+                "errored",
+                "replaced"
+              ]
+            }
+          }
+        },
+        "Int8",
+        "Int4",
+        "Jsonb",
+        "Jsonb",
         "Text"
       ]
     },
@@ -327,8 +358,9 @@
       true,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "9cada4a47e4216250846f7d426156bc654a2fad24d43eaafa975c6ab95474706"
+  "hash": "608f800ec5e3414f9c45fe02243254a7755832104537fc081579fe69e66fb958"
 }

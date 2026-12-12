@@ -60,6 +60,7 @@ export default defineConfig({
 				TEXINK_AI__OPENROUTER_API_KEY: 'e2e-openrouter-key',
 				TEXINK_AI__OPENROUTER_BASE_URL: `http://127.0.0.1:${openrouterPort}/api/v1`,
 				TEXINK_AI__SMALL_MODEL: 'fake/small',
+				TEXINK_AI__LARGE_MODEL: 'fake/large',
 				SQLX_OFFLINE: 'true',
 				NO_PROXY: '127.0.0.1,localhost'
 			}

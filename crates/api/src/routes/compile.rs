@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use texink_contracts::{ApiError, ErrorCode};
 use texink_db::compiles::{Compile, CompileState, ManifestEntry, NewCompile};
 use texink_db::files::{Entry, EntryKind};
-use texink_db::projects::Compiler;
+use texink_db::projects::{Compiler, MemberProject};
 use texink_latex_log::Entry as LogEntry;
 use texink_storage::{BlobHash, OutputKind, SignedRequest};
 use time::OffsetDateTime;
@@ -104,6 +104,9 @@ pub struct CompileInfo {
     pub id: Uuid,
     pub status: CompileStatus,
     pub auto: bool,
+    /// A trial build of the AI assistant's working copy, not of the project
+    /// as stored. Editors do not show it as the project's PDF.
+    pub trial: bool,
     pub engine: String,
     pub main_file: String,
     /// Compiles ahead of this one while it waits.
@@ -157,6 +160,7 @@ async fn info(ctx: &ApiContext, compile: Compile) -> Result<CompileInfo, ApiErro
         id: compile.id,
         status: compile.state.into(),
         auto: compile.auto,
+        trial: compile.trial,
         engine: compile.engine,
         main_file: compile.main_file,
         queue_position,
@@ -182,7 +186,7 @@ fn engine_name(compiler: Compiler) -> &'static str {
 }
 
 /// Paths of every entry, relative to the project root.
-fn paths(entries: &[Entry]) -> HashMap<Uuid, String> {
+pub(crate) fn paths(entries: &[Entry]) -> HashMap<Uuid, String> {
     let by_id: HashMap<Uuid, &Entry> = entries.iter().map(|e| (e.id, e)).collect();
     entries
         .iter()
@@ -223,12 +227,43 @@ pub async fn start_compile(
     ctx.limits
         .check(Bucket::Compile, &principal.user_id().to_string())?;
     let project = member_project(&ctx, id, principal.user_id()).await?;
+    let compile = queue_compile(
+        &ctx,
+        &project,
+        principal.user_id(),
+        QueueOptions {
+            auto: body.auto,
+            clean: body.clean,
+            trial: false,
+        },
+        &HashMap::new(),
+    )
+    .await?;
+    Ok((StatusCode::ACCEPTED, Json(info(&ctx, compile).await?)))
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct QueueOptions {
+    pub auto: bool,
+    pub clean: bool,
+    pub trial: bool,
+}
+
+/// Snapshots the project as stored, with `overrides` (document id to text)
+/// in place of those documents, and queues a compile of it.
+pub(crate) async fn queue_compile(
+    ctx: &ApiContext,
+    project: &MemberProject,
+    user_id: Uuid,
+    options: QueueOptions,
+    overrides: &HashMap<Uuid, String>,
+) -> Result<Compile, ApiError> {
     let entitlements =
         texink_entitlements::resolve_for_workspace(&ctx.db, project.workspace_id).await?;
 
-    let entries = ctx.db.files().list(id).await?;
+    let entries = ctx.db.files().list(project.id).await?;
     let paths = paths(&entries);
-    let (doc, _) = texink_collab::load_project_doc(&ctx.db, id).await?;
+    let (doc, _) = texink_collab::load_project_doc(&ctx.db, project.id).await?;
     let mut manifest = Vec::with_capacity(entries.len());
     let mut texts = Vec::new();
     for entry in &entries {
@@ -238,7 +273,10 @@ pub async fn start_compile(
         match entry.kind {
             EntryKind::Folder => {}
             EntryKind::Doc => {
-                let text = texink_collab::text::read(&doc, entry.id);
+                let text = match overrides.get(&entry.id) {
+                    Some(text) => text.clone(),
+                    None => texink_collab::text::read(&doc, entry.id),
+                };
                 let data = Bytes::from(text.clone().into_bytes());
                 let hash = BlobHash::of(&data);
                 let size = data.len() as i64;
@@ -293,20 +331,21 @@ pub async fn start_compile(
         .db
         .compiles()
         .enqueue(NewCompile {
-            project_id: id,
+            project_id: project.id,
             workspace_id: project.workspace_id,
-            requested_by: principal.user_id(),
-            auto: body.auto,
-            clean: body.clean,
+            requested_by: user_id,
+            auto: options.auto,
+            clean: options.clean,
             engine: engine_name(project.compiler),
             main_file: &main_file,
             timeout_secs: entitlements.compile_timeout_secs,
             weight: entitlements.compile_weight,
             max_running: entitlements.concurrent_compiles,
             manifest: serde_json::to_value(&manifest).map_err(ApiError::internal)?,
+            trial: options.trial,
         })
         .await?;
-    Ok((StatusCode::ACCEPTED, Json(info(&ctx, compile).await?)))
+    Ok(compile)
 }
 
 /// The project's most recent compile; `204` when the project was never compiled.

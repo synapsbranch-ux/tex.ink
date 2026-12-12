@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE compiles SET state = 'stopped', finished_at = now()\n               WHERE project_id = $1 AND state = 'queued' RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted",
+  "query": "INSERT INTO compiles (id, project_id, workspace_id, requested_by, auto, clean, engine,\n                                     main_file, timeout_secs, weight, max_running, manifest, trial)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial",
   "describe": {
     "columns": [
       {
@@ -293,11 +293,34 @@
             "name": "outputs_deleted"
           }
         }
+      },
+      {
+        "ordinal": 25,
+        "name": "trial",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "trial"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Bool",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Jsonb",
+        "Bool"
       ]
     },
     "nullable": [
@@ -325,8 +348,9 @@
       true,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "5035306fa30eeef5ec3a1b8d5a592306fb6e279611d84a6dc09b938a5e91b3f7"
+  "hash": "70925a725d439a760fd8ba4cc2f140c5731aac85e1c60dc7e30b1106ec41bf6c"
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE compiles SET state = 'replaced', finished_at = now()\n               WHERE project_id = $1 AND state = 'queued' RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted",
+  "query": "SELECT id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted, trial FROM compiles WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -293,6 +293,17 @@
             "name": "outputs_deleted"
           }
         }
+      },
+      {
+        "ordinal": 25,
+        "name": "trial",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "trial"
+          }
+        }
       }
     ],
     "parameters": {
@@ -325,8 +336,9 @@
       true,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "9554173343eb085737edb2a830808d431b1da89c29f82cdd447007feb7fff422"
+  "hash": "42c80cb4bb3e3b8e363a5c508d219c4e464e11548e9a483fa854d68842c97b0b"
 }

@@ -67,6 +67,7 @@ where
         .merge(routes::tokens::router())
         .merge(routes::tex_packages::router())
         .merge(routes::ai::router())
+        .merge(routes::agent::router())
         .with_state(ctx)
 }
 
@@ -121,6 +122,10 @@ where
         routes::tex_packages::get_package,
         routes::ai::ai_status,
         routes::ai::quick_action,
+        routes::agent::run_agent,
+        routes::agent::list_conversations,
+        routes::agent::get_conversation,
+        routes::agent::delete_conversation,
     ),
     components(schemas(
         routes::client_config::ClientConfig,
@@ -177,6 +182,12 @@ where
         texink_ai::quick::QuickAction,
         texink_ai::quick::QuickRequest,
         texink_ai::quick::LogError,
+        texink_ai::agent::AgentEvent,
+        texink_ai::agent::Step,
+        texink_db::ai::Conversation,
+        texink_db::ai::ChatMessage,
+        routes::agent::AgentRequest,
+        routes::agent::ConversationDetail,
     )),
     modifiers(&BearerAuth)
 )]

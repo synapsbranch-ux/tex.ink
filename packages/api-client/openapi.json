@@ -851,6 +851,251 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/ai/agent": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Sends a message to the assistant and streams its work as server-sent\nevents: `conversation`, then any number of `delta`, `tool` and\n`tool_done`, then `suggestions` when it changed files, then `done` or\n`error`. The agent works on a private copy of the project; its changes\narrive as suggestions (marked `origin: \"ai\"`) for the member to accept or\nreject. Viewers get an assistant that can only read.",
+        "operationId": "run_agent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/ai/conversations": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "The member's conversations with the assistant in this project.",
+        "operationId": "list_conversations",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Conversation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/ai/conversations/{conversation}": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "One conversation with its messages.",
+        "operationId": "get_conversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conversation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "delete_conversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conversation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/ai/quick": {
       "post": {
         "tags": [
@@ -2448,6 +2693,222 @@
   },
   "components": {
     "schemas": {
+      "AgentEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The conversation this run belongs to (sent first).",
+            "required": [
+              "id",
+              "title",
+              "type"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "conversation"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "More of the agent's reply.",
+            "required": [
+              "text",
+              "type"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "delta"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The agent started using a tool.",
+            "required": [
+              "name",
+              "summary",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "tool"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The tool finished.",
+            "required": [
+              "name",
+              "ok",
+              "summary",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "tool_done"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The working copy was recorded as suggestions.",
+            "required": [
+              "count",
+              "conflicts",
+              "files",
+              "type"
+            ],
+            "properties": {
+              "conflicts": {
+                "type": "integer",
+                "description": "Changes left out because someone edited the same lines meanwhile.",
+                "minimum": 0
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "suggestions"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The run ended and is paid for.",
+            "required": [
+              "text",
+              "millicredits",
+              "credits",
+              "type"
+            ],
+            "properties": {
+              "credits": {
+                "$ref": "#/components/schemas/CreditBalance"
+              },
+              "millicredits": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "text": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "done"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The run failed; what it did until then was still billed, and its\nchanges still became suggestions.",
+            "required": [
+              "code",
+              "message",
+              "type"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "error"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "What happened during a run, as streamed to the browser."
+      },
+      "AgentRequest": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "conversation_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Continue this conversation; a new one starts when absent."
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Path of the file open in the editor."
+          },
+          "message": {
+            "type": "string"
+          },
+          "selection": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Text selected in the editor."
+          }
+        },
+        "additionalProperties": false
+      },
       "AiStatus": {
         "type": "object",
         "description": "What the editor needs to show the AI controls.",
@@ -2477,6 +2938,41 @@
           "team_pool": {
             "type": "boolean",
             "description": "The credits are a team's shared pool."
+          }
+        }
+      },
+      "ChatMessage": {
+        "type": "object",
+        "description": "One message of a conversation.",
+        "required": [
+          "id",
+          "role",
+          "content",
+          "steps",
+          "created_at"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "description": "`user` or `assistant`."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "What the assistant did on the way to this answer."
           }
         }
       },
@@ -2534,6 +3030,7 @@
           "id",
           "status",
           "auto",
+          "trial",
           "engine",
           "main_file",
           "queued_at",
@@ -2606,6 +3103,10 @@
           },
           "status": {
             "$ref": "#/components/schemas/CompileStatus"
+          },
+          "trial": {
+            "type": "boolean",
+            "description": "A trial build of the AI assistant's working copy, not of the project\nas stored. Editors do not show it as the project's PDF."
           }
         }
       },
@@ -2678,6 +3179,51 @@
             ],
             "format": "uuid",
             "description": "Workspace for the project; defaults to the personal workspace."
+          }
+        }
+      },
+      "Conversation": {
+        "type": "object",
+        "description": "A conversation with the AI assistant.",
+        "required": [
+          "id",
+          "title",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConversationDetail": {
+        "type": "object",
+        "required": [
+          "conversation",
+          "messages"
+        ],
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/Conversation"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            }
           }
         }
       },
@@ -3854,6 +4400,26 @@
             "format": "int64",
             "description": "Size of the archive in bytes, at most 500 MiB.",
             "minimum": 0
+          }
+        }
+      },
+      "Step": {
+        "type": "object",
+        "description": "One thing the agent did, kept with its answer.",
+        "required": [
+          "tool",
+          "ok",
+          "summary"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
           }
         }
       },

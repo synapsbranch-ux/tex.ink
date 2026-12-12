@@ -4,6 +4,7 @@
 	import CommandIcon from '@lucide/svelte/icons/command';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import { page } from '$app/state';
 	import { DEFAULT_SETTINGS, type EditorSettings } from '@texink/editor';
 	import {
@@ -22,6 +23,7 @@
 	import { Pane, PaneGroup, PaneResizer } from 'paneforge';
 
 	import AiDialog from '#lib/editor/ai-dialog.svelte';
+	import AssistantPanel from '#lib/editor/assistant-panel.svelte';
 	import CodeEditor from '#lib/editor/code-editor.svelte';
 	import CommandPalette from '#lib/editor/command-palette.svelte';
 	import ConnectionBanner from '#lib/editor/connection-banner.svelte';
@@ -49,6 +51,7 @@
 	let paletteOpen = $state(false);
 	let settingsOpen = $state(false);
 	let sideTab = $state('files');
+	let assistantOpen = $state(false);
 	let prefs = $state<Omit<EditorSettings, 'dark'>>(DEFAULT_SETTINGS);
 
 	$effect(() => {
@@ -107,6 +110,7 @@
 		{ id: 'screen.files', label: 'Show files', run: () => (sideTab = 'files') },
 		{ id: 'screen.outline', label: 'Show outline', run: () => (sideTab = 'outline') },
 		{ id: 'screen.search', label: 'Search in all files', run: () => (sideTab = 'search') },
+		{ id: 'screen.assistant', label: 'Open the AI assistant', run: () => (assistantOpen = true) },
 		{ id: 'screen.review', label: 'Review suggestions', run: () => (sideTab = 'review') },
 		{
 			id: 'screen.suggest',
@@ -147,6 +151,13 @@
 			<div class="ml-auto flex items-center gap-2">
 				<PeerList workspace={ws} />
 				<Button
+					variant={assistantOpen ? 'secondary' : 'outline'}
+					aria-pressed={assistantOpen}
+					onclick={() => (assistantOpen = !assistantOpen)}
+				>
+					<SparklesIcon /> Assistant
+				</Button>
+				<Button
 					variant="ghost"
 					size="icon"
 					aria-label="Command palette"
@@ -180,7 +191,7 @@
 			</Alert>
 		{/if}
 		<PaneGroup direction="horizontal" autoSaveId="texink-editor-columns" class="min-h-0 flex-1">
-			<Pane defaultSize={18} minSize={10} collapsible>
+			<Pane id="side" order={1} defaultSize={18} minSize={10} collapsible>
 				<Tabs bind:value={sideTab} class="flex h-full min-h-0 flex-col gap-0">
 					<TabsList class="m-1 w-[calc(100%-0.5rem)]">
 						<TabsTrigger value="files">Files</TabsTrigger>
@@ -210,7 +221,7 @@
 				</Tabs>
 			</Pane>
 			<PaneResizer class="bg-border hover:bg-primary/40 w-1 transition-colors" />
-			<Pane defaultSize={44} minSize={20}>
+			<Pane id="source" order={2} defaultSize={44} minSize={20}>
 				<div class="flex h-full min-h-0 flex-col">
 					{#if open?.kind === 'doc'}
 						<Toolbar
@@ -240,7 +251,7 @@
 				</div>
 			</Pane>
 			<PaneResizer class="bg-border hover:bg-primary/40 w-1 transition-colors" />
-			<Pane defaultSize={38} minSize={15}>
+			<Pane id="output" order={3} defaultSize={38} minSize={15}>
 				<PaneGroup direction="vertical" autoSaveId="texink-editor-output">
 					<Pane defaultSize={72} minSize={20}>
 						<PdfViewer
@@ -255,6 +266,17 @@
 					</Pane>
 				</PaneGroup>
 			</Pane>
+			{#if assistantOpen}
+				<PaneResizer class="bg-border hover:bg-primary/40 w-1 transition-colors" />
+				<Pane id="assistant" order={4} defaultSize={24} minSize={16}>
+					<AssistantPanel
+						workspace={ws}
+						{view}
+						onreview={() => (sideTab = 'review')}
+						onclose={() => (assistantOpen = false)}
+					/>
+				</Pane>
+			{/if}
 		</PaneGroup>
 	</div>
 	<ToolDialogs bind:tool {view} workspace={ws} />

@@ -67,7 +67,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 ## Phase 8. AI and integrations
 
 - [x] **I1. AI core.** `ai` crate: OpenRouter streaming client, model routing from config, credit ledger debited in the same transaction as usage, rate limits, account and team AI switch, OpenRouter fake for tests. Depends on: A2.
-- [ ] **I2. Assistant and agent.** Conversations, project tools, quick actions, edits as suggestions, compile-fix loop, figures with sandbox preview, image generation with quota. Depends on: I1, R2, K3.
+- [ ] **I2. Assistant and agent.** Conversations, project tools, quick actions, edits as suggestions, compile-fix loop, figures with sandbox preview, image generation with quota. Depends on: I1, R2, K3. Done: assistant panel, conversations, agent with list/read/search/edit/write/compile/find_package tools, trial compiles, compile-fix loop, edits as suggestions. Left: figures with sandbox preview, image generation.
 - [ ] **I3. MCP.** Streamable HTTP MCP server with every tool and file resources, token scopes and per-token rate limits. Depends on: A1, R2, K3.
 - [ ] **I4. GitHub.** GitHub App, link repo and branch, push, pull with version, changes view, file-by-file conflict resolution, webhook marking behind, encrypted tokens. Depends on: R4.
 - [ ] **I5. Zotero.** OAuth, library and collection pick, `.bib` sync with stable keys, scheduled refresh with backoff, citation search. Depends on: A4, W3.
