@@ -8,3 +8,11 @@ export {
 	SECTION_LEVELS
 } from './lang';
 export { cleanTitle, outline, type OutlineEntry } from './outline';
+export {
+	EMPTY_INDEX,
+	latexCompletions,
+	projectIndex,
+	scanBib,
+	scanLatex,
+	type ProjectIndex
+} from './completion';
