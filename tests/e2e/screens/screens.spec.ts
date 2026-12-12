@@ -94,3 +94,18 @@ test('product screenshots', async ({ page }) => {
 	await page.waitForTimeout(500);
 	await shot(page, '09-assistant-suggestion-review');
 });
+
+test('spellcheck screenshot', async ({ page }) => {
+	await signIn(page, someone('sami'));
+	await newProject(page, 'Spelled paper');
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText(
+		'This sentense explains the reserch. Math like $x = wrogn$ and \\label{sec:mispeled} is not checked.\n'
+	);
+	const errors = editor(page).locator('.cm-spell-error');
+	await expect(errors).toHaveText(['sentense', 'reserch'], { timeout: 15_000 });
+	await errors.first().click({ button: 'right' });
+	await expect(page.getByRole('menu', { name: 'Spelling of sentense' })).toBeVisible();
+	await page.waitForTimeout(300);
+	await shot(page, '10-spellcheck');
+});
