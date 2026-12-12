@@ -18,7 +18,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 ## Phase 1. Identity, entitlements, projects
 
 - [x] **A1. Auth.** `auth` crate: Zitadel JWT validation against cached JWKS, user row creation on first request, ban check, personal access token auth (hashed), admin role + second-factor check from token claims. Local fake OIDC issuer for tests. Depends on: F4, F6.
-- [~] **A2. Plans and entitlements.** `plan_limits` table seeded from the spec table, subscriptions and manual grants, one `resolve_entitlements` function, stable limit error codes, quota counters, in-process token buckets. Depends on: A1.
+- [x] **A2. Plans and entitlements.** `plan_limits` table seeded from the spec table, subscriptions and manual grants, one `resolve_entitlements` function, stable limit error codes, quota counters, in-process token buckets. Depends on: A1.
 - [ ] **A3. Workspaces and projects.** Personal workspace, projects CRUD, views (all, owned, shared, archived, trash), search, sort, rename, archive, trash, restore, delete, copy, transfer, move between workspaces. Role matrix (owner, editor, reviewer, viewer) enforced in one place. Depends on: A2.
 - [ ] **A4. File tree.** Folders, docs, binary files, name rules (unique, 255 bytes), move, rename, delete, uploads by presigned URL with server checks, previews, storage accounting. Depends on: A3, F5.
 - [ ] **A5. Ingest.** Zip import with all validation limits and main-document detection, Markdown import through pandoc in the sandbox, zip download of project and of a version. Depends on: A4, C3.
@@ -93,7 +93,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 ## Notes on open items
 
 - A1: closed. The fake OIDC issuer for browser tests comes with X4; banned users on open sockets are closed by C1.
-- A2: subscriptions, manual grants, entitlement resolution (`texink-entitlements`), `GET /plans`, `GET /me/entitlements` and token routes with plan limits are done. Rate limiting (token buckets) is still open; usage counters land with the features they count (storage A4, compiles K3, credits I1).
+- A2: closed. Usage counters land with the features they count (storage A4, compiles K3, credits I1); each feature applies its own rate-limit bucket.
 
 - F3: logs and Prometheus metrics are done; OTLP trace export is still open.
 - F6: health, readiness, metrics, OpenAPI, request ids, timeouts, security headers, static SPA serving and graceful shutdown are done; `/collab` and `/mcp` mount with C1 and I3.

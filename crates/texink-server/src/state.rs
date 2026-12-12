@@ -21,6 +21,7 @@ struct Inner {
     config: Config,
     db: Db,
     auth: Authenticator,
+    limits: texink_api::RateLimiter,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -40,6 +41,7 @@ impl AppState {
                 config,
                 db,
                 auth,
+                limits: texink_api::RateLimiter::new(),
                 roles,
                 metrics,
                 shutting_down: AtomicBool::new(false),
@@ -58,6 +60,10 @@ impl AppState {
 
     pub fn auth(&self) -> &Authenticator {
         &self.inner.auth
+    }
+
+    pub fn limits(&self) -> &texink_api::RateLimiter {
+        &self.inner.limits
     }
 
     pub fn roles(&self) -> &BTreeSet<Role> {

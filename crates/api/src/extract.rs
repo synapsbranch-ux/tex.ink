@@ -4,6 +4,8 @@ use axum::http::request::Parts;
 use texink_auth::{Authenticator, Principal, bearer};
 use texink_contracts::ApiError;
 
+use crate::{Bucket, RateLimiter};
+
 /// The authenticated caller. Rejects the request with `unauthenticated` or
 /// `account_banned` before the handler runs.
 pub struct CurrentUser(pub Principal);
@@ -11,6 +13,7 @@ pub struct CurrentUser(pub Principal);
 impl<S> FromRequestParts<S> for CurrentUser
 where
     Authenticator: FromRef<S>,
+    RateLimiter: FromRef<S>,
     S: Send + Sync,
 {
     type Rejection = ApiError;
@@ -22,6 +25,10 @@ where
             .and_then(|v| v.to_str().ok());
         let token = bearer(header).ok_or_else(ApiError::unauthenticated)?;
         let auth = Authenticator::from_ref(state);
-        Ok(Self(auth.authenticate(token).await?))
+        let principal = auth.authenticate(token).await?;
+        if let texink_auth::AuthMethod::Token { id, .. } = principal.via {
+            RateLimiter::from_ref(state).check(Bucket::TokenRequests, &id.to_string())?;
+        }
+        Ok(Self(principal))
     }
 }

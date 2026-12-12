@@ -25,6 +25,7 @@ pub fn build_router(state: AppState) -> Router {
     let api = texink_api::router(texink_api::ApiContext {
         db: state.db().clone(),
         auth: state.auth().clone(),
+        limits: state.limits().clone(),
     })
     .route(
         "/openapi.json",

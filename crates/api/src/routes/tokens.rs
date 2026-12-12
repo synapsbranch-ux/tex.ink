@@ -123,6 +123,8 @@ pub async fn create_token(
             "tokens cannot create tokens",
         ));
     }
+    ctx.limits
+        .check(crate::Bucket::TokenAdmin, &principal.user_id().to_string())?;
     let name = body.name.trim();
     if name.is_empty() || name.chars().count() > 100 {
         return Err(ApiError::new(
@@ -188,6 +190,8 @@ pub async fn revoke_token(
     CurrentUser(principal): CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
+    ctx.limits
+        .check(crate::Bucket::TokenAdmin, &principal.user_id().to_string())?;
     ctx.db.tokens().revoke(principal.user_id(), id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

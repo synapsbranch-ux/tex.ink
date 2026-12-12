@@ -2,6 +2,7 @@
 //! and the OpenAPI description of every route.
 
 mod extract;
+pub mod ratelimit;
 pub mod routes;
 
 use axum::Router;
@@ -11,17 +12,25 @@ use texink_db::Db;
 use utoipa::OpenApi;
 
 pub use extract::CurrentUser;
+pub use ratelimit::{Bucket, RateLimiter};
 
 /// What API handlers need from the server.
 #[derive(Clone)]
 pub struct ApiContext {
     pub db: Db,
     pub auth: Authenticator,
+    pub limits: RateLimiter,
 }
 
 impl FromRef<ApiContext> for Authenticator {
     fn from_ref(ctx: &ApiContext) -> Self {
         ctx.auth.clone()
+    }
+}
+
+impl FromRef<ApiContext> for RateLimiter {
+    fn from_ref(ctx: &ApiContext) -> Self {
+        ctx.limits.clone()
     }
 }
 
