@@ -767,6 +767,221 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/compile": {
+      "get": {
+        "tags": [
+          "compile"
+        ],
+        "summary": "The project's most recent compile.",
+        "operationId": "latest_compile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompileInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "compile"
+        ],
+        "summary": "Queues a compile of the project as stored now. A compile still waiting\nis replaced. Editors should send `save` on the collaboration socket and\nwait for `saved` first, so the compile includes their latest edits.",
+        "operationId": "start_compile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartCompile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompileInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/compile/stop": {
+      "post": {
+        "tags": [
+          "compile"
+        ],
+        "summary": "Stops the project's waiting or running compile.",
+        "operationId": "stop_compile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompileInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/compiles/{compile}": {
+      "get": {
+        "tags": [
+          "compile"
+        ],
+        "summary": "One compile of the project.",
+        "operationId": "get_compile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "compile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompileInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/copy": {
       "post": {
         "tags": [
@@ -1644,6 +1859,130 @@
           }
         }
       },
+      "CompileInfo": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "auto",
+          "engine",
+          "main_file",
+          "queued_at",
+          "entries",
+          "outputs"
+        ],
+        "properties": {
+          "auto": {
+            "type": "boolean"
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "description": "Errors and warnings from the logs, most severe first."
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "main_file": {
+            "type": "string"
+          },
+          "outputs": {
+            "$ref": "#/components/schemas/CompileOutputs"
+          },
+          "pages": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "queue_position": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Compiles ahead of this one while it waits."
+          },
+          "queued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CompileStatus"
+          }
+        }
+      },
+      "CompileOutputs": {
+        "type": "object",
+        "description": "Download links of a compile's outputs, valid for 15 minutes.",
+        "properties": {
+          "blg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "log": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pdf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "synctex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CompileStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed",
+          "timed_out",
+          "stopped",
+          "errored",
+          "replaced"
+        ]
+      },
       "CompilerName": {
         "type": "string",
         "enum": [
@@ -1881,6 +2220,56 @@
           }
         }
       },
+      "Entry": {
+        "type": "object",
+        "description": "One problem found in a log.",
+        "required": [
+          "level",
+          "tool",
+          "message"
+        ],
+        "properties": {
+          "context": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Context lines TeX printed with the error, such as the source excerpt."
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "File the problem is in, relative to the project when it is a project\nfile (`chapters/intro.tex`), absolute for TeX Live files."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "The message, on one line."
+          },
+          "missing_file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A file TeX could not find, such as `tikz-cd.sty`, so the editor can\nsuggest a package."
+          },
+          "tool": {
+            "$ref": "#/components/schemas/Tool"
+          }
+        }
+      },
       "EntryContent": {
         "oneOf": [
           {
@@ -2046,6 +2435,14 @@
           "folder",
           "doc",
           "file"
+        ]
+      },
+      "Level": {
+        "type": "string",
+        "enum": [
+          "error",
+          "warning",
+          "typesetting"
         ]
       },
       "Me": {
@@ -2432,6 +2829,22 @@
           "owner"
         ]
       },
+      "StartCompile": {
+        "type": "object",
+        "properties": {
+          "auto": {
+            "type": "boolean",
+            "description": "Started by the editor on its own (auto-compile) rather than by the\nuser.",
+            "default": false
+          },
+          "clean": {
+            "type": "boolean",
+            "description": "Delete the worker's cached build files first.",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
       "StartUpload": {
         "type": "object",
         "required": [
@@ -2551,6 +2964,14 @@
             "$ref": "#/components/schemas/Scope"
           }
         }
+      },
+      "Tool": {
+        "type": "string",
+        "enum": [
+          "latex",
+          "bibtex",
+          "biber"
+        ]
       },
       "TransferProject": {
         "type": "object",
