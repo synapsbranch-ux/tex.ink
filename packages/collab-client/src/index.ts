@@ -1,4 +1,12 @@
 export {
+	type Anchor,
+	anchorRange,
+	type CommentMark,
+	commentExtension,
+	type CommentSource,
+	placeAnchor
+} from './comment-view';
+export {
 	clearOffline,
 	clearOfflineProject,
 	type OfflineBuffer,

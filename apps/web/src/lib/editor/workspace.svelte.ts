@@ -21,6 +21,7 @@ import { message, session } from '#lib/session.svelte.ts';
 
 import { AiAssist } from './ai.svelte.ts';
 import { Assistant } from './assistant.svelte.ts';
+import { Comments } from './comments.svelte.ts';
 import { type FileEntry, isTextName, pathIndex, pathOf } from './tree.ts';
 
 export type CompileInfo = Schema<'CompileInfo'>;
@@ -76,11 +77,21 @@ export class Workspace {
 	readonly ai: AiAssist;
 	/** The AI assistant (agent) conversations. */
 	readonly assistant: Assistant;
+	/** Review comments. */
+	readonly comments: Comments;
+	/** Set by the screen: a comment thread was selected (e.g. in the text). */
+	onCommentSelected: ((id: string) => void) | null = null;
 
 	constructor(id: string) {
 		this.id = id;
 		this.ai = new AiAssist(this);
 		this.assistant = new Assistant(this);
+		this.comments = new Comments(this);
+	}
+
+	/** Reviewers, editors and owners may comment. */
+	get canComment() {
+		return ['reviewer', 'editor', 'owner'].includes(this.role);
 	}
 
 	get role() {
@@ -190,12 +201,18 @@ export class Workspace {
 			provider.onSynced((s) => {
 				this.synced = s;
 				this.readOnly = provider.readOnly;
-				// Files may have changed while we were away.
-				if (s) void this.refreshFiles();
+				// Files and comments may have changed while we were away.
+				if (s) {
+					void this.refreshFiles();
+					void this.comments.load();
+				}
 			}),
 			provider.onEvent((ev) => {
 				this.readOnly = provider.readOnly;
 				if (ev.type === 'compile') void this.onCompileEvent(String(ev.compile_id));
+				if (ev.type === 'comment') {
+					void this.comments.onEvent(String(ev.thread_id), ev.deleted === true);
+				}
 			}),
 			onPeers(provider, (p) => (this.peers = p))
 		);

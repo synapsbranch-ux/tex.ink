@@ -6,6 +6,7 @@
 	import LinkIcon from '@lucide/svelte/icons/link';
 	import ListIcon from '@lucide/svelte/icons/list';
 	import ListOrderedIcon from '@lucide/svelte/icons/list-ordered';
+	import MessageSquarePlusIcon from '@lucide/svelte/icons/message-square-plus';
 	import PackageIcon from '@lucide/svelte/icons/package';
 	import QuoteIcon from '@lucide/svelte/icons/quote';
 	import RadicalIcon from '@lucide/svelte/icons/radical';
@@ -131,6 +132,17 @@
 		</div>
 	{/if}
 	<AiMenu {view} {workspace} />
+	{#if workspace.canComment}
+		<button
+			class="hover:bg-accent rounded p-1.5 disabled:opacity-40"
+			title="Comment on the selection (Ctrl+Alt+M)"
+			aria-label="Add comment"
+			disabled={!view || workspace.status !== 'connected'}
+			onclick={() => view && workspace.comments.startFromView(view)}
+		>
+			<MessageSquarePlusIcon class="size-4" />
+		</button>
+	{/if}
 	<Separator orientation="vertical" class="mx-1 h-5" />
 	{#each groups as group, gi (group)}
 		{#if gi > 0}<Separator orientation="vertical" class="mx-1 h-5" />{/if}

@@ -68,6 +68,7 @@ where
         .merge(routes::tex_packages::router())
         .merge(routes::ai::router())
         .merge(routes::agent::router())
+        .merge(routes::comments::router())
         .with_state(ctx)
 }
 
@@ -123,6 +124,15 @@ where
         routes::ai::ai_status,
         routes::ai::quick_action,
         routes::agent::run_agent,
+        routes::comments::list_members,
+        routes::comments::list_threads,
+        routes::comments::get_thread,
+        routes::comments::create_thread,
+        routes::comments::reply,
+        routes::comments::update_thread,
+        routes::comments::delete_thread,
+        routes::comments::edit_comment,
+        routes::comments::delete_comment,
         routes::me::get_dictionary,
         routes::me::add_dictionary_word,
         routes::me::remove_dictionary_word,
@@ -193,6 +203,12 @@ where
         routes::me::Dictionary,
         routes::me::DictionaryWord,
         routes::agent::ConversationDetail,
+        texink_db::projects::ProjectMember,
+        texink_db::comments::Comment,
+        texink_db::comments::CommentThread,
+        routes::comments::NewCommentThread,
+        routes::comments::CommentBody,
+        routes::comments::ThreadUpdate,
     )),
     modifiers(&BearerAuth)
 )]

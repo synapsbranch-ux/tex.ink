@@ -42,6 +42,7 @@ with step 2, which uploads edits made while offline.
 | `error` | `code`, `message` | A request was refused; the socket stays open. Viewers and reviewers get `forbidden` once when they try to edit text. |
 | `saved` | `id`, `ok` | Answer to the client's `save` with the same `id`. With `ok: true`, every edit this socket sent before `save` is stored. |
 | `compile` | `compile_id`, `state` | A compile of the project changed state: `queued`, `running`, `succeeded`, `failed`, `timed_out`, `stopped`, `errored` or `replaced`. Fetch `GET /api/v1/projects/{id}/compiles/{compile_id}` for results. |
+| `comment` | `thread_id`, `deleted` | A comment thread was created, replied to, edited, resolved, reopened or assigned (`deleted: false`: fetch `GET /api/v1/projects/{id}/comments/{thread_id}`), or deleted (`deleted: true`). |
 
 The client sends these events:
 
@@ -51,8 +52,7 @@ The client sends these events:
 | `suggest` | `suggestion` (object, below) | Reviewers: create or change one of one's own suggestions. The server checks it and writes it to the `suggestions` map; the update reaches every socket, the sender's included. A refused one answers `error` with code `bad_suggestion` (or `forbidden` for viewers). |
 | `unsuggest` | `id` | Reviewers: withdraw one of one's own suggestions. |
 
-Later items add chat, comment and notification events on the same
-tag.
+Later items add chat and notification events on the same tag.
 
 ## Suggestions
 

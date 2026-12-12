@@ -57,6 +57,7 @@
 
 	$effect(() => {
 		const ws = new Workspace(id);
+		ws.onCommentSelected = () => (sideTab = 'review');
 		workspace = ws;
 		void ws.start();
 		return () => ws.destroy();
@@ -83,6 +84,11 @@
 			});
 	});
 
+	// A new comment opens in the Review tab.
+	$effect(() => {
+		if (workspace?.comments.draft) sideTab = 'review';
+	});
+
 	const settings = $derived<EditorSettings>({ ...prefs, dark: mode.current === 'dark' });
 	const open = $derived(workspace?.openEntry ?? null);
 
@@ -91,6 +97,9 @@
 		if ((mod && event.key === 'Enter') || (mod && event.key.toLowerCase() === 's')) {
 			event.preventDefault();
 			void workspace?.startCompile();
+		} else if (mod && event.altKey && event.code === 'KeyM') {
+			event.preventDefault();
+			if (view) workspace?.comments.startFromView(view);
 		} else if ((mod && event.shiftKey && event.key.toLowerCase() === 'p') || event.key === 'F1') {
 			event.preventDefault();
 			paletteOpen = true;
@@ -113,7 +122,17 @@
 		{ id: 'screen.outline', label: 'Show outline', run: () => (sideTab = 'outline') },
 		{ id: 'screen.search', label: 'Search in all files', run: () => (sideTab = 'search') },
 		{ id: 'screen.assistant', label: 'Open the AI assistant', run: () => (assistantOpen = true) },
-		{ id: 'screen.review', label: 'Review suggestions', run: () => (sideTab = 'review') },
+		{
+			id: 'screen.review',
+			label: 'Review comments and suggestions',
+			run: () => (sideTab = 'review')
+		},
+		{
+			id: 'screen.comment',
+			label: 'Add a comment',
+			shortcut: 'Mod-Alt-m',
+			run: () => view && workspace?.comments.startFromView(view)
+		},
 		{
 			id: 'screen.suggest',
 			label: 'Suggest changes (track changes)',
@@ -200,11 +219,12 @@
 						<TabsTrigger value="outline">Outline</TabsTrigger>
 						<TabsTrigger value="search">Search</TabsTrigger>
 						<TabsTrigger value="review">
-							Review{#if ws.suggestionList.length > 0}<span
+							{@const pending = ws.suggestionList.length + ws.comments.open.length}
+							Review{#if pending > 0}<span
 									class="bg-primary text-primary-foreground ml-1 rounded-full px-1.5 text-[10px]"
 									data-testid="review-count"
 								>
-									{ws.suggestionList.length}
+									{pending}
 								</span>{/if}
 						</TabsTrigger>
 					</TabsList>

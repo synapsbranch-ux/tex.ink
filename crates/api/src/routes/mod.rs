@@ -2,6 +2,7 @@ pub mod agent;
 pub mod ai;
 pub mod client_config;
 pub mod collab;
+pub mod comments;
 pub mod compile;
 pub mod files;
 pub mod imports;

@@ -111,3 +111,12 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - The whole document is checked up to 400 000 characters (beyond that, only what is on screen), 350 ms after typing stops, with a per-session cache of known words.
 - The personal dictionary belongs to the account (`user_dictionary_words`), applies to every project and language, and holds at most 5 000 words of 1–64 characters without spaces or control characters; a full dictionary answers 402 `limit_reached`. "Ignore" lasts for the session only.
 - The menu opens on right-click, the context-menu key or Shift+F10, as a `role="menu"` tooltip with the suggestions, "Add to dictionary" and "Ignore".
+
+## Comments (R1)
+
+- Threads live in PostgreSQL (`comment_threads`, `comments`), not in the Yjs document: they need per-user permissions (edit your own, owner deletes any), assignment and mentions that later feed notifications, and they must not grow the document. Their anchors are the same base64 Yjs relative positions as suggestions, made by the editor and stored as opaque strings, so a highlight follows the text; the quoted text is kept for when the text is gone.
+- Reviewers, editors and owners comment, resolve, reopen and assign; viewers read. Only a comment's author edits it; its author or the project owner deletes it. Deleting the last comment deletes the thread; deleting a document deletes its threads.
+- Mentions and assignees must be project members (new `GET /projects/{id}/members`). Limits: 10,000 threads per project, 500 comments per thread, 10,000 characters per comment, 20 mentions.
+- Changes are announced with `pg_notify('texink_project_events', {project_id, event})`; every server forwards the event to its live rooms as a `comment` socket event, and editors refetch the thread. This channel is the general path for later project events (chat, notifications).
+- A thread can discuss a suggestion (`suggestion_id`), anchored where the suggestion is.
+- The comment button (and Ctrl+Alt+M) comments on the selection, or on the current line when nothing is selected; resolved threads are hidden, with their highlight, until "Show resolved".

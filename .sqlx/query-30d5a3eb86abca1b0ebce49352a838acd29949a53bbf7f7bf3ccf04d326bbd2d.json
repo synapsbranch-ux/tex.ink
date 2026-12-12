@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE comment_threads SET assignee_id = $3, updated_at = now()\n             WHERE project_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "30d5a3eb86abca1b0ebce49352a838acd29949a53bbf7f7bf3ccf04d326bbd2d"
+}

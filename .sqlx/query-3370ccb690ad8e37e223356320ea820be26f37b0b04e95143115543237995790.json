@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE comment_threads\n             SET resolved_at = CASE WHEN $3::uuid IS NULL THEN NULL ELSE now() END,\n                 resolved_by = $3, updated_at = now()\n             WHERE project_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3370ccb690ad8e37e223356320ea820be26f37b0b04e95143115543237995790"
+}

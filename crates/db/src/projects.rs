@@ -49,6 +49,14 @@ impl From<ProjectRole> for DbRole {
     }
 }
 
+/// A person with access to a project, as other members see them.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct ProjectMember {
+    pub user_id: Uuid,
+    pub name: String,
+    pub role: ProjectRole,
+}
+
 /// A project as one member sees it: their role and their own archive and
 /// trash state.
 #[derive(Debug, Clone)]
@@ -89,6 +97,27 @@ pub struct Projects<'a> {
 }
 
 impl Projects<'_> {
+    /// Everyone with access to the project, owner first, then by name.
+    pub async fn members(&self, project_id: Uuid) -> DbResult<Vec<ProjectMember>> {
+        let rows = sqlx::query!(
+            r#"SELECT m.user_id, u.display_name, m.role AS "role: DbRole"
+               FROM project_members m JOIN users u ON u.id = m.user_id
+               WHERE m.project_id = $1 AND u.deleted_at IS NULL
+               ORDER BY (m.role = 'owner') DESC, lower(u.display_name), m.user_id"#,
+            project_id
+        )
+        .fetch_all(self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| ProjectMember {
+                user_id: r.user_id,
+                name: r.display_name,
+                role: r.role.into(),
+            })
+            .collect())
+    }
+
     pub async fn create(&self, new: NewProject<'_>) -> DbResult<Uuid> {
         let id = new_id();
         let mut tx = self.pool.begin().await?;

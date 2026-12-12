@@ -17,7 +17,12 @@
 		keymap,
 		lineNumbers
 	} from '@codemirror/view';
-	import { collabExtension, suggestionExtension, yUndoManagerKeymap } from '@texink/collab-client';
+	import {
+		collabExtension,
+		commentExtension,
+		suggestionExtension,
+		yUndoManagerKeymap
+	} from '@texink/collab-client';
 	import {
 		actionKeymap,
 		type EditorSettings,
@@ -33,7 +38,7 @@
 		spellcheck as spellcheckExtension,
 		visualMode
 	} from '@texink/editor';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 
 	import { searchPackageCatalog } from './package-catalog.ts';
 	import { spellChecker } from './spell.ts';
@@ -141,6 +146,7 @@
 							suggesting: () => workspace.suggesting
 						})
 					: [],
+				commentExtension(workspace.comments, id),
 				mode.of(visual ? visualMode() : []),
 				spell.of(spellFor(spellcheck, workspace.project?.spellcheck_language)),
 				editable.of(EditorState.readOnly.of(!workspace.canType)),
@@ -164,7 +170,9 @@
 	$effect(() => {
 		// Remount when another file opens.
 		const id = fileId;
-		if (workspace.provider) mount(id);
+		// Only the file and the connection remount the editor: state read while
+		// building extensions (comments, suggestions) must not.
+		if (workspace.provider) untrack(() => mount(id));
 	});
 
 	$effect(() => {
