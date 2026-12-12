@@ -9,6 +9,7 @@ pub mod jobs;
 pub mod plans;
 pub mod preferences;
 pub mod projects;
+pub mod tex_packages;
 pub mod tokens;
 pub mod users;
 
@@ -109,6 +110,10 @@ impl Db {
 
     pub fn users(&self) -> users::Users<'_> {
         users::Users { pool: &self.pool }
+    }
+
+    pub fn tex_packages(&self) -> tex_packages::TexPackages<'_> {
+        tex_packages::TexPackages { pool: &self.pool }
     }
 
     pub fn preferences(&self) -> preferences::PreferencesRepo<'_> {

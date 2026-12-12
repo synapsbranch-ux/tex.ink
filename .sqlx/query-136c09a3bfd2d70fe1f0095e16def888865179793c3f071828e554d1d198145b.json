@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tex_package_files (file, package)\n             SELECT DISTINCT unnest(provides), name FROM tex_packages\n             ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "136c09a3bfd2d70fe1f0095e16def888865179793c3f071828e554d1d198145b"
+}

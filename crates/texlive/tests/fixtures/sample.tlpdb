@@ -1,0 +1,170 @@
+name tikz-cd
+category Package
+revision 77682
+shortdesc Create commutative diagrams with TikZ
+relocated 1
+longdesc The general-purpose drawing package TikZ can be used to typeset
+longdesc commutative diagrams and other kinds of mathematical pictures,
+longdesc generating high-quality results. The purpose of this package is
+longdesc to make the process of creation of such diagrams easier by
+longdesc providing a convenient set of macros and reasonable default
+longdesc settings. This package also includes an arrow tip library that
+longdesc match closely the arrows present in the Computer Modern
+longdesc typeface.
+containersize 6380
+containerchecksum 92d8569169725c6b1b51b8f051398e116c525bddea4679bf5df5270d31bd1bdf84287ca64f71c4501b2843b83ef48e535a4109e4061498270ae6f273279c60c1
+doccontainersize 279928
+doccontainerchecksum 860bfebea94341ac679b1c5770ed4b8a27a8cadecc79068731536b4240dd44923cf52a9ddabb4bb102beebb003bbd006fa739ffb86f3b8ffd4edd0b39e834d49
+docfiles size=81
+ RELOC/doc/latex/tikz-cd/README.md details="Readme"
+ RELOC/doc/latex/tikz-cd/tikz-cd-doc.pdf details="Package documentation"
+ RELOC/doc/latex/tikz-cd/tikz-cd-doc.tex
+runfiles size=7
+ RELOC/tex/generic/tikz-cd/tikzlibrarycd.code.tex
+ RELOC/tex/latex/tikz-cd/tikz-cd.sty
+catalogue-contact-repository https://github.com/astoff/tikz-cd/
+catalogue-ctan /graphics/pgf/contrib/tikz-cd
+catalogue-license lppl1.3
+catalogue-topics graphics graphics-in-tex pgf-tikz diagram-comm tagged-pdf-incompatible
+catalogue-version 1.0
+
+name amsmath
+category Package
+revision 80868
+catalogue latex-amsmath
+shortdesc AMS mathematical facilities for LaTeX
+relocated 1
+longdesc The package provides the principal packages in the AMS-LaTeX
+longdesc distribution. It adapts for use in LaTeX most of the
+longdesc mathematical features found in AMS-TeX; it is highly
+longdesc recommended as an adjunct to serious mathematical typesetting
+longdesc in LaTeX. When amsmath is loaded, AMS-LaTeX packages amsbsy
+longdesc (for bold symbols), amsopn (for operator names) and amstext
+longdesc (for text embedded in mathematics) are also loaded. amsmath is
+longdesc part of the LaTeX required distribution; however, several
+longdesc contributed packages add still further to its appeal; examples
+longdesc are empheq, which provides functions for decorating and
+longdesc highlighting mathematics, and ntheorem, for specifying theorem
+longdesc (and similar) definitions.
+containersize 31748
+containerchecksum e86ea09fbde28557ee62aa7efe9153850591bda991f94b2eb8544e15a61d1bc6f995323f621cc35a80eb300bc03c6b265fba0b76844c932a7d96109c8d7a7ae4
+doccontainersize 2388448
+doccontainerchecksum 7682b7cdb2eb5d9855375ba50df13fee868e2acbec12caf91305c12b3860c79166c2ece4fc7eef42bec07b600af10f968841834c66f2ce61511eed2cca74dbbd
+docfiles size=710
+ RELOC/doc/latex/amsmath/README.md details="General README" language="en"
+ RELOC/doc/latex/amsmath/ams-external.txt
+ RELOC/doc/latex/amsmath/ams-internal.txt
+ RELOC/doc/latex/amsmath/amsbsy.pdf
+ RELOC/doc/latex/amsmath/amscd.pdf
+ RELOC/doc/latex/amsmath/amsgen.pdf
+ RELOC/doc/latex/amsmath/amsldoc.pdf details="User guide (English)" language="en"
+ RELOC/doc/latex/amsmath/amsldoc.tex
+ RELOC/doc/latex/amsmath/amsmath.pdf
+ RELOC/doc/latex/amsmath/amsopn.pdf
+ RELOC/doc/latex/amsmath/amstext.pdf
+ RELOC/doc/latex/amsmath/amsxtra.pdf
+ RELOC/doc/latex/amsmath/changes.txt
+ RELOC/doc/latex/amsmath/diffs-m.txt details="Differences from previous versions" language="en"
+ RELOC/doc/latex/amsmath/manifest.txt
+ RELOC/doc/latex/amsmath/subeqn.pdf details="Sub-equation usage" language="en"
+ RELOC/doc/latex/amsmath/subeqn.tex
+ RELOC/doc/latex/amsmath/technote.pdf details="Technical details" language="en"
+ RELOC/doc/latex/amsmath/technote.tex
+ RELOC/doc/latex/amsmath/testmath.pdf details="Examples paper" language="en"
+ RELOC/doc/latex/amsmath/testmath.tex
+srccontainersize 67300
+srccontainerchecksum 7c33cc06e481aeea654bc02c160bb766671621cd04a9c74df8612192a06bc3e7f1838988cac554a29558fe52bf29424e18df05dd57c5cc023ea749456a8b5408
+srcfiles size=83
+ RELOC/source/latex/amsmath/amsbsy.dtx
+ RELOC/source/latex/amsmath/amsbsy.ins
+ RELOC/source/latex/amsmath/amscd.dtx
+ RELOC/source/latex/amsmath/amscd.ins
+ RELOC/source/latex/amsmath/amsgen.dtx
+ RELOC/source/latex/amsmath/amsgen.ins
+ RELOC/source/latex/amsmath/amsmath.dtx
+ RELOC/source/latex/amsmath/amsmath.ins
+ RELOC/source/latex/amsmath/amsopn.dtx
+ RELOC/source/latex/amsmath/amsopn.ins
+ RELOC/source/latex/amsmath/amstext.dtx
+ RELOC/source/latex/amsmath/amstext.ins
+ RELOC/source/latex/amsmath/amsxtra.dtx
+ RELOC/source/latex/amsmath/amsxtra.ins
+runfiles size=70
+ RELOC/tex/latex/amsmath/amsbsy.sty
+ RELOC/tex/latex/amsmath/amscd.sty
+ RELOC/tex/latex/amsmath/amsgen.sty
+ RELOC/tex/latex/amsmath/amsmath-2018-12-01.sty
+ RELOC/tex/latex/amsmath/amsmath.sty
+ RELOC/tex/latex/amsmath/amsopn.sty
+ RELOC/tex/latex/amsmath/amstex.sty
+ RELOC/tex/latex/amsmath/amstext.sty
+ RELOC/tex/latex/amsmath/amsxtra.sty
+catalogue-also nath mathtools
+catalogue-contact-home https://www.ams.org/tex/amslatex.html
+catalogue-ctan /macros/latex/required/amsmath
+catalogue-license lppl1.3c
+catalogue-topics maths tagged-pdf-partially
+
+name collection-basic
+category Collection
+revision 72890
+shortdesc Essential programs and files
+relocated 1
+longdesc These files are regarded as basic for any TeX system, covering
+longdesc plain TeX macros, Computer Modern fonts, and configuration for
+longdesc common drivers; no LaTeX.
+depend amsfonts
+depend bibtex
+depend cm
+depend colorprofiles
+
+name pdftex.x86_64-linux
+category TLCore
+revision 78082
+shortdesc x86_64-linux files of pdftex
+containersize 906656
+containerchecksum f1b7bde9fd2d91d440c8c838e826fc0953f1998fc708770b103aa056427f7cd17ae7a53558e2d653b1f0b29c9e2959ff6988e4f600bb57338cedc67af5ae70a9
+
+name geometry
+category Package
+revision 81301
+shortdesc Flexible and complete interface to document dimensions
+relocated 1
+longdesc The package provides an easy and flexible user interface to
+longdesc customize page layout, implementing auto-centering and
+longdesc auto-balancing mechanisms so that the users have only to give
+longdesc the least description for the page layout. For example, if you
+longdesc want to set each margin 2cm without header space, what you need
+longdesc is just \usepackage[margin=2cm,nohead]{geometry}. The package
+longdesc knows about all the standard paper sizes, so that the user need
+longdesc not know what the nominal real dimensions of the paper are,
+longdesc just its standard name (such as a4, letter, etc.). An important
+longdesc feature is the package's ability to communicate the paper size
+longdesc it's set up to the output (whether via DVI \specials or via
+longdesc direct interaction with pdf(La)TeX).
+depend graphics
+depend iftex
+containersize 9168
+containerchecksum 7d9738c04dd01584744ef3c66849bdeb857202bfccde3571d11a5c313262823acafdc7d144d3d7a8b2de492def6f4ff7ec9aa8957322849651d3e4f135d19c8a
+doccontainersize 533148
+doccontainerchecksum b8605333e9b19bcd1c006946444ae7b0921a2d02ee78e8e42a0f83e506d63fe878f2b48d00d9743c47630d1a948d1648d4ca2c3b084254f91134fe4cb41ec57d
+docfiles size=159
+ RELOC/doc/latex/geometry/README.md details="Package Readme"
+ RELOC/doc/latex/geometry/changes.txt
+ RELOC/doc/latex/geometry/geometry-samples.tex
+ RELOC/doc/latex/geometry/geometry.cfg
+ RELOC/doc/latex/geometry/geometry.pdf details="Package documentation"
+srccontainersize 33356
+srccontainerchecksum 99eabbb4a5749fa839ec561eb2c640d119cd239371a09cb09091c3bbb2e638ee2b30fde8d0e9f3fc636fbc267b5584fc65fa2b912013b675a427bf3bf2bf47b2
+srcfiles size=39
+ RELOC/source/latex/geometry/geometry.dtx
+runfiles size=12
+ RELOC/tex/latex/geometry/geometry.sty
+catalogue-also vmargin typearea geometry-de
+catalogue-contact-bugs https://github.com/LaTeX-Package-Repositories/geometry/issues
+catalogue-contact-repository https://github.com/LaTeX-Package-Repositories/geometry
+catalogue-ctan /macros/latex/contrib/geometry
+catalogue-license lppl1.3c
+catalogue-topics geometry tagged-pdf
+catalogue-version 6.3a
+

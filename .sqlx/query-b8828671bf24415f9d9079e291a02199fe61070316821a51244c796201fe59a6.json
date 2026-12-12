@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.name, p.title, p.description, p.topics, p.license, p.version, p.ctan, p.provides\n             FROM tex_package_files f JOIN tex_packages p ON p.name = f.package\n             WHERE f.file = $1 ORDER BY p.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "topics",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "topics"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "license",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "license"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ctan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "ctan"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "provides",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "provides"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "b8828671bf24415f9d9079e291a02199fe61070316821a51244c796201fe59a6"
+}

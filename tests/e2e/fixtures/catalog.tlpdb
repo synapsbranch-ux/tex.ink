@@ -1,0 +1,869 @@
+name amsmath
+category Package
+revision 80868
+catalogue latex-amsmath
+shortdesc AMS mathematical facilities for LaTeX
+relocated 1
+longdesc The package provides the principal packages in the AMS-LaTeX
+longdesc distribution. It adapts for use in LaTeX most of the
+longdesc mathematical features found in AMS-TeX; it is highly
+longdesc recommended as an adjunct to serious mathematical typesetting
+longdesc in LaTeX. When amsmath is loaded, AMS-LaTeX packages amsbsy
+longdesc (for bold symbols), amsopn (for operator names) and amstext
+longdesc (for text embedded in mathematics) are also loaded. amsmath is
+longdesc part of the LaTeX required distribution; however, several
+longdesc contributed packages add still further to its appeal; examples
+longdesc are empheq, which provides functions for decorating and
+longdesc highlighting mathematics, and ntheorem, for specifying theorem
+longdesc (and similar) definitions.
+runfiles size=70
+ RELOC/tex/latex/amsmath/amsbsy.sty
+ RELOC/tex/latex/amsmath/amscd.sty
+ RELOC/tex/latex/amsmath/amsgen.sty
+ RELOC/tex/latex/amsmath/amsmath-2018-12-01.sty
+ RELOC/tex/latex/amsmath/amsmath.sty
+ RELOC/tex/latex/amsmath/amsopn.sty
+ RELOC/tex/latex/amsmath/amstex.sty
+ RELOC/tex/latex/amsmath/amstext.sty
+ RELOC/tex/latex/amsmath/amsxtra.sty
+catalogue-also nath mathtools
+catalogue-contact-home https://www.ams.org/tex/amslatex.html
+catalogue-ctan /macros/latex/required/amsmath
+catalogue-license lppl1.3c
+catalogue-topics maths tagged-pdf-partially
+
+name booktabs
+category Package
+revision 77682
+shortdesc Publication quality tables in LaTeX
+relocated 1
+longdesc The package enhances the quality of tables in LaTeX, providing
+longdesc extra commands as well as behind-the-scenes optimisation.
+longdesc Guidelines are given as to what constitutes a good table in
+longdesc this context. From version 1.61, the package offers longtable
+longdesc compatibility.
+runfiles size=2
+ RELOC/tex/latex/booktabs/booktabs.sty
+catalogue-ctan /macros/latex/contrib/booktabs
+catalogue-license lppl1.3c
+catalogue-topics table table-rule tagged-pdf
+catalogue-version 1.61803398
+
+name geometry
+category Package
+revision 81301
+shortdesc Flexible and complete interface to document dimensions
+relocated 1
+longdesc The package provides an easy and flexible user interface to
+longdesc customize page layout, implementing auto-centering and
+longdesc auto-balancing mechanisms so that the users have only to give
+longdesc the least description for the page layout. For example, if you
+longdesc want to set each margin 2cm without header space, what you need
+longdesc is just \usepackage[margin=2cm,nohead]{geometry}. The package
+longdesc knows about all the standard paper sizes, so that the user need
+longdesc not know what the nominal real dimensions of the paper are,
+longdesc just its standard name (such as a4, letter, etc.). An important
+longdesc feature is the package's ability to communicate the paper size
+longdesc it's set up to the output (whether via DVI \specials or via
+longdesc direct interaction with pdf(La)TeX).
+depend graphics
+depend iftex
+runfiles size=12
+ RELOC/tex/latex/geometry/geometry.sty
+catalogue-also vmargin typearea geometry-de
+catalogue-contact-bugs https://github.com/LaTeX-Package-Repositories/geometry/issues
+catalogue-contact-repository https://github.com/LaTeX-Package-Repositories/geometry
+catalogue-ctan /macros/latex/contrib/geometry
+catalogue-license lppl1.3c
+catalogue-topics geometry tagged-pdf
+catalogue-version 6.3a
+
+name graphics
+category Package
+revision 80868
+catalogue latex-graphics
+shortdesc The LaTeX standard graphics bundle
+relocated 1
+longdesc This is a collection of LaTeX packages for: producing colour
+longdesc including graphics (eg PostScript) files rotation and scaling
+longdesc of text in LaTeX documents. It comprises the packages color,
+longdesc graphics, graphicx, trig, epsfig, keyval, and lscape.
+depend epstopdf-pkg
+depend graphics-cfg
+depend graphics-def
+runfiles size=36
+ RELOC/tex/latex/graphics/color.sty
+ RELOC/tex/latex/graphics/dvipdf.def
+ RELOC/tex/latex/graphics/dvipsnam.def
+ RELOC/tex/latex/graphics/dvipsone.def
+ RELOC/tex/latex/graphics/dviwin.def
+ RELOC/tex/latex/graphics/emtex.def
+ RELOC/tex/latex/graphics/epsfig.sty
+ RELOC/tex/latex/graphics/graphics-2017-06-25.sty
+ RELOC/tex/latex/graphics/graphics.sty
+ RELOC/tex/latex/graphics/graphicx.sty
+ RELOC/tex/latex/graphics/keyval.sty
+ RELOC/tex/latex/graphics/lscape.sty
+ RELOC/tex/latex/graphics/mathcolor.ltx
+ RELOC/tex/latex/graphics/pctex32.def
+ RELOC/tex/latex/graphics/pctexhp.def
+ RELOC/tex/latex/graphics/pctexps.def
+ RELOC/tex/latex/graphics/pctexwin.def
+ RELOC/tex/latex/graphics/rotating.sty
+ RELOC/tex/latex/graphics/tcidvi.def
+ RELOC/tex/latex/graphics/trig.sty
+ RELOC/tex/latex/graphics/truetex.def
+catalogue-contact-bugs https://www.latex-project.org/bugs/
+catalogue-contact-home https://www.latex-project.org/
+catalogue-ctan /macros/latex/required/graphics
+catalogue-license lppl1.3c
+catalogue-topics collection graphics
+
+name hyperref
+category Package
+revision 81394
+shortdesc Extensive support for hypertext in LaTeX
+relocated 1
+longdesc The hyperref package is used to handle cross-referencing
+longdesc commands in LaTeX to produce hypertext links in the document.
+longdesc The package provides backends for the \special set defined for
+longdesc HyperTeX DVI processors; for embedded pdfmark commands for
+longdesc processing by Acrobat Distiller (dvips and Y&Y's dvipsone); for
+longdesc Y&Y's dviwindo; for PDF control within pdfTeX and dvipdfm; for
+longdesc TeX4ht; and for VTeX's pdf and HTML backends. The package
+longdesc depends on the author's kvoptions, ltxcmds and refcount
+longdesc packages.
+depend atbegshi
+depend auxhook
+depend bitset
+depend bookmark
+depend etexcmds
+depend gettitlestring
+depend hycolor
+depend iftex
+depend infwarerr
+depend intcalc
+depend kvdefinekeys
+depend kvoptions
+depend kvsetkeys
+depend letltxmacro
+depend ltxcmds
+depend nameref
+depend pdfescape
+depend pdftexcmds
+depend refcount
+depend rerunfilecheck
+depend stringenc
+depend url
+depend zapfding
+runfiles size=193
+ RELOC/tex/latex/hyperref/hdvipdfm.def
+ RELOC/tex/latex/hyperref/hdvips.def
+ RELOC/tex/latex/hyperref/hdvipson.def
+ RELOC/tex/latex/hyperref/hdviwind.def
+ RELOC/tex/latex/hyperref/hluatex.def
+ RELOC/tex/latex/hyperref/hpdftex.def
+ RELOC/tex/latex/hyperref/htex4ht.cfg
+ RELOC/tex/latex/hyperref/htex4ht.def
+ RELOC/tex/latex/hyperref/htexture.def
+ RELOC/tex/latex/hyperref/hvtex.def
+ RELOC/tex/latex/hyperref/hvtexhtm.def
+ RELOC/tex/latex/hyperref/hvtexmrk.def
+ RELOC/tex/latex/hyperref/hxetex.def
+ RELOC/tex/latex/hyperref/hyperref-patches.sty
+ RELOC/tex/latex/hyperref/hyperref.sty
+ RELOC/tex/latex/hyperref/hypertex.def
+ RELOC/tex/latex/hyperref/minitoc-hyper.sty
+ RELOC/tex/latex/hyperref/nohyperref.sty
+ RELOC/tex/latex/hyperref/ntheorem-hyper.sty
+ RELOC/tex/latex/hyperref/pd1enc.def
+ RELOC/tex/latex/hyperref/pdfmark.def
+ RELOC/tex/latex/hyperref/psdextra.def
+ RELOC/tex/latex/hyperref/puarenc.def
+ RELOC/tex/latex/hyperref/puenc-extra.def
+ RELOC/tex/latex/hyperref/puenc.def
+ RELOC/tex/latex/hyperref/puvnenc.def
+ RELOC/tex/latex/hyperref/xr-hyper.sty
+catalogue-contact-bugs https://github.com/latex3/hyperref/issues
+catalogue-contact-home https://github.com/latex3/hyperref
+catalogue-ctan /macros/latex/contrib/hyperref
+catalogue-license lppl1.3
+catalogue-topics adobe-distiller etex form-fillin hyper pdf-feat tagged-pdf-partially
+catalogue-version 7.01u
+
+name pgf
+category Package
+revision 79866
+shortdesc Create PostScript and PDF graphics in TeX
+relocated 1
+longdesc PGF is a macro package for creating graphics. It is platform-
+longdesc and format-independent and works together with the most
+longdesc important TeX backend drivers, including pdfTeX and dvips. It
+longdesc comes with a user-friendly syntax layer called TikZ. Its usage
+longdesc is similar to pstricks and the standard picture environment.
+longdesc PGF works with plain (pdf-)TeX, (pdf-)LaTeX, and ConTeXt.
+longdesc Unlike pstricks, it can produce either PostScript or PDF
+longdesc output.
+depend atveryend
+depend fp
+depend graphics
+depend pdftexcmds
+depend xcolor
+runfiles size=1528
+ RELOC/tex/context/third/pgf/basiclayer/t-pgf.tex
+ RELOC/tex/context/third/pgf/basiclayer/t-pgfbim.tex
+ RELOC/tex/context/third/pgf/basiclayer/t-pgfbla.tex
+ RELOC/tex/context/third/pgf/basiclayer/t-pgfbma.tex
+ RELOC/tex/context/third/pgf/basiclayer/t-pgfbpl.tex
+ RELOC/tex/context/third/pgf/basiclayer/t-pgfbpt.tex
+ RELOC/tex/context/third/pgf/basiclayer/t-pgfbsh.tex
+ RELOC/tex/context/third/pgf/basiclayer/t-pgfbsn.tex
+ RELOC/tex/context/third/pgf/basiclayer/t-pgfcor.tex
+ RELOC/tex/context/third/pgf/frontendlayer/t-tikz.tex
+ RELOC/tex/context/third/pgf/math/t-pgfmat.tex
+ RELOC/tex/context/third/pgf/systemlayer/t-pgfsys.tex
+ RELOC/tex/context/third/pgf/utilities/t-pgfcal.tex
+ RELOC/tex/context/third/pgf/utilities/t-pgffor.tex
+ RELOC/tex/context/third/pgf/utilities/t-pgfkey.tex
+ RELOC/tex/context/third/pgf/utilities/t-pgfmod.tex
+ RELOC/tex/context/third/pgf/utilities/t-pgfrcs.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcore.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorearrows.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcoreexternal.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcoregraphicstate.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcoreimage.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorelayers.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcoreobjects.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorepathconstruct.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorepathprocessing.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorepathusage.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorepatterns.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorepoints.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorequick.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorerdf.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcorescopes.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcoreshade.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcoretransformations.code.tex
+ RELOC/tex/generic/pgf/basiclayer/pgfcoretransparency.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/circuits/tikzlibrarycircuits.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/circuits/tikzlibrarycircuits.ee.IEC.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/circuits/tikzlibrarycircuits.ee.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/circuits/tikzlibrarycircuits.logic.CDH.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/circuits/tikzlibrarycircuits.logic.IEC.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/circuits/tikzlibrarycircuits.logic.US.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/circuits/tikzlibrarycircuits.logic.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/tikzlibrarydatavisualization.3d.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/tikzlibrarydatavisualization.barcharts.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/tikzlibrarydatavisualization.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/tikzlibrarydatavisualization.formats.functions.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/tikzlibrarydatavisualization.polar.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/tikzlibrarydatavisualization.sparklines.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/graphs/tikzlibrarygraphs.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/graphs/tikzlibrarygraphs.standard.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzexternalshared.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrary3d.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryangles.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryanimations.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryarrows.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryautomata.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarybabel.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarybackgrounds.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarybending.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarycalendar.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarychains.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarydecorations.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarydecorations.footprints.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarydecorations.fractals.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarydecorations.markings.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarydecorations.pathmorphing.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarydecorations.pathreplacing.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarydecorations.shapes.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarydecorations.text.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryer.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryfadings.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryfit.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryfixedpointarithmetic.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryfolding.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryfpu.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarylindenmayersystems.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarymath.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarymatrix.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarymindmap.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarypatterns.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarypatterns.meta.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryperspective.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarypetri.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryplothandlers.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryplotmarks.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarypositioning.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryquotes.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryrdf.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryscopes.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshadings.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.arrows.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.callouts.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.gates.logic.IEC.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.gates.logic.US.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.geometric.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.misc.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.multipart.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryshapes.symbols.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarysnakes.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryspy.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarysvg.path.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarythrough.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibrarytrees.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryturtle.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/libraries/tikzlibraryviews.code.tex
+ RELOC/tex/generic/pgf/frontendlayer/tikz/tikz.code.tex
+ RELOC/tex/generic/pgf/graphdrawing/lua/LUA_CODING_STYLE
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/bindings.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/bindings/Binding.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/bindings/BindingToPGF.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/circular.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/circular/Tantau2012.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/circular/doc.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/circular/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/Anchoring.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/ComponentAlign.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/ComponentDirection.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/ComponentDistance.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/ComponentOrder.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/Components.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/Distances.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/FineTune.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/LayoutPipeline.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/NodeAnchors.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/Orientation.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/Sublayouts.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/doc.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/control/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/deprecated/Cluster.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/deprecated/Edge.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/deprecated/Graph.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/deprecated/Iterators.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/deprecated/Node.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/deprecated/Vector.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/FMMMLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/FastMultipoleEmbedder.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/GEMLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/MultilevelLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/SpringEmbedderFR.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/SpringEmbedderFRExact.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/SpringEmbedderKK.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/BarycenterPlacer.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/CirclePlacer.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/EdgeCoverMerger.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/IndependentSetMerger.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/LocalBiconnectedMerger.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/MatchingMerger.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/MedianPlacer.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/RandomMerger.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/RandomPlacer.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/SolarMerger.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/SolarPlacer.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/energybased/multilevelmixer/ZeroPlacer.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/BarycenterHeuristic.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/CoffmanGrahamRanking.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/DfsAcyclicSubgraph.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/FastHierarchyLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/FastSimpleHierarchyLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/GreedyCycleRemoval.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/GreedyInsertHeuristic.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/LongestPathRanking.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/MedianHeuristic.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/OptimalRanking.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/SiftingHeuristic.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/SplitHeuristic.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/layered/SugiyamaLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/misclayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/misclayout/BalloonLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/misclayout/CircularLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/module/AcyclicSubgraphModule.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/module/HierarchyLayoutModule.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/module/InitialPlacer.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/module/MultilevelBuilder.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/module/RankingModule.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/module/TwoLayerCrossMin.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/planarity.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/doc/ogdf/planarity/PlanarizationLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/examples.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/examples/ASCIIDisplayer.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/examples/BindingToASCII.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/examples/SimpleDemo.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/examples/SimpleEdgeDemo.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/examples/SimpleHuffman.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/examples/example_graph_for_ascii_displayer.txt
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/examples/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/GraphAnimationCoordination.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/GreedyTemporalCycleRemoval.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/Skambath2016.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/Supergraph.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/SupergraphVertexSplitOptimization.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/TimeSpec.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/doc.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/layered.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/experimental/evolving/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/CoarseGraph.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/ControlCoarsening.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/ControlDeclare.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/ControlElectric.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/ControlIteration.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/ControlSprings.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/ControlStart.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/QuadTree.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/SpringElectricalHu2006.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/SpringElectricalLayouts.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/SpringElectricalWalshaw2000.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/SpringHu2006.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/SpringLayouts.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/algorithms/FruchtermanReingold.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/algorithms/HuSpringElectricalFW.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/algorithms/SimpleSpring.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/algorithms/SocialGravityCloseness.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/algorithms/SocialGravityDegree.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/base/CoarseGraphFW.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/base/ForceController.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/base/ForceTemplate.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/base/InitialTemplate.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/base/PathLengthsFW.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/base/Preprocessing.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/doc.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/forcetypes/ForceAbsoluteValue.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/forcetypes/ForceCanvasDistance.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/forcetypes/ForceCanvasPosition.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/forcetypes/ForceGraphDistance.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/forcetypes/ForcePullToGrid.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/forcetypes/ForcePullToPoint.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/initialpositioning/CircularInitialPositioning.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/initialpositioning/GridInitialPositioning.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/initialpositioning/RandomInitialPositioning.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/jedi/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/force/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/interface.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/interface/InterfaceCore.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/interface/InterfaceToAlgorithms.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/interface/InterfaceToC.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/interface/InterfaceToDisplay.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/interface/Scope.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/CrossingMinimizationGansnerKNV1993.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/CycleRemovalBergerS1990a.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/CycleRemovalBergerS1990b.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/CycleRemovalEadesLS1993.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/CycleRemovalGansnerKNV1993.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/EdgeRoutingGansnerKNV1993.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/NetworkSimplex.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/NodePositioningGansnerKNV1993.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/NodeRankingGansnerKNV1993.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/NodeRankingMinimumHeight.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/Ranking.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/Sugiyama.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/crossing_minimization.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/cycle_removal.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/edge_routing.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/node_positioning.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/layered/node_ranking.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/Bezier.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/DepthFirstSearch.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/Direct.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/Event.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/LookupTable.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/PathLengths.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/PriorityQueue.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/Simplifiers.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/Stack.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/Storage.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/lib/Transform.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Arc.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Collection.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Coordinate.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Digraph.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Edge.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Hyperedge.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Path.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Path_arced.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/Vertex.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/model/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/ogdf.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/ogdf/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/pedigrees.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/pedigrees/Koerner2015.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/pedigrees/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics/AuthorDefinedPhylogeny.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics/BalancedMinimumEvolution.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics/BalancedNearestNeighbourInterchange.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics/DistanceMatrix.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics/Maeusle2012.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics/PhylogeneticTree.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics/SokalMichener1958.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/phylogenetics/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/BoyerMyrvold2004.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/Embedding.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/LinkedList.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/List.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/PDP.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/PlanarLayout.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/ShiftMethod.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/planar/parameters.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/routing.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/routing/Hints.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/routing/NecklaceRouting.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/routing/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/tools/make_gd_wrap.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/trees.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/trees/ChildSpec.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/trees/ReingoldTilford1981.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/trees/SpanningTreeComputation.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/trees/doc.lua
+ RELOC/tex/generic/pgf/graphdrawing/lua/pgf/gd/trees/library.lua
+ RELOC/tex/generic/pgf/graphdrawing/tex/experimental/tikzlibrarygraphdrawing.evolving.code.tex
+ RELOC/tex/generic/pgf/graphdrawing/tex/pgflibrarygraphdrawing.circular.code.tex
+ RELOC/tex/generic/pgf/graphdrawing/tex/pgflibrarygraphdrawing.code.tex
+ RELOC/tex/generic/pgf/graphdrawing/tex/pgflibrarygraphdrawing.examples.code.tex
+ RELOC/tex/generic/pgf/graphdrawing/tex/pgflibrarygraphdrawing.force.code.tex
+ RELOC/tex/generic/pgf/graphdrawing/tex/pgflibrarygraphdrawing.layered.code.tex
+ RELOC/tex/generic/pgf/graphdrawing/tex/pgflibrarygraphdrawing.trees.code.tex
+ RELOC/tex/generic/pgf/graphdrawing/tex/tikzlibrarygraphdrawing.code.tex
+ RELOC/tex/generic/pgf/libraries/datavisualization/pgflibrarydatavisualization.barcharts.code.tex
+ RELOC/tex/generic/pgf/libraries/datavisualization/pgflibrarydatavisualization.formats.functions.code.tex
+ RELOC/tex/generic/pgf/libraries/datavisualization/pgflibrarydatavisualization.polar.code.tex
+ RELOC/tex/generic/pgf/libraries/decorations/pgflibrarydecorations.footprints.code.tex
+ RELOC/tex/generic/pgf/libraries/decorations/pgflibrarydecorations.fractals.code.tex
+ RELOC/tex/generic/pgf/libraries/decorations/pgflibrarydecorations.markings.code.tex
+ RELOC/tex/generic/pgf/libraries/decorations/pgflibrarydecorations.pathmorphing.code.tex
+ RELOC/tex/generic/pgf/libraries/decorations/pgflibrarydecorations.pathreplacing.code.tex
+ RELOC/tex/generic/pgf/libraries/decorations/pgflibrarydecorations.shapes.code.tex
+ RELOC/tex/generic/pgf/libraries/decorations/pgflibrarydecorations.text.code.tex
+ RELOC/tex/generic/pgf/libraries/luamath/pgf/luamath/functions.lua
+ RELOC/tex/generic/pgf/libraries/luamath/pgf/luamath/parser.lua
+ RELOC/tex/generic/pgf/libraries/luamath/pgflibraryluamath.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryarrows.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryarrows.meta.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryarrows.spaced.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibrarycurvilinear.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryfadings.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryfixedpointarithmetic.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryfpu.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryintersections.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibrarylindenmayersystems.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibrarypatterns.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibrarypatterns.meta.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryplothandlers.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryplotmarks.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryprofiler.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibraryshadings.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibrarysnakes.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibrarysvg.path.code.tex
+ RELOC/tex/generic/pgf/libraries/pgflibrarytimelines.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/circuits/pgflibraryshapes.gates.ee.IEC.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/circuits/pgflibraryshapes.gates.ee.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/circuits/pgflibraryshapes.gates.logic.IEC.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/circuits/pgflibraryshapes.gates.logic.US.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/circuits/pgflibraryshapes.gates.logic.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/pgflibraryshapes.arrows.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/pgflibraryshapes.callouts.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/pgflibraryshapes.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/pgflibraryshapes.geometric.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/pgflibraryshapes.misc.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/pgflibraryshapes.multipart.code.tex
+ RELOC/tex/generic/pgf/libraries/shapes/pgflibraryshapes.symbols.code.tex
+ RELOC/tex/generic/pgf/lua/pgf/manual.lua
+ RELOC/tex/generic/pgf/lua/pgf/manual/DocumentParser.lua
+ RELOC/tex/generic/pgf/math/pgfint.code.tex
+ RELOC/tex/generic/pgf/math/pgfmath.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathcalc.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfloat.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.base.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.basic.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.comparison.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.integerarithmetics.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.misc.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.random.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.round.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathfunctions.trigonometric.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathode.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathparser.code.tex
+ RELOC/tex/generic/pgf/math/pgfmathutil.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmoduleanimations.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmodulebending.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmoduledatavisualization.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmoduledecorations.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmodulematrix.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmodulenonlineartransformations.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmoduleoo.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmoduleparser.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmoduleplot.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmoduleshapes.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmodulesnakes.code.tex
+ RELOC/tex/generic/pgf/modules/pgfmodulesorting.code.tex
+ RELOC/tex/generic/pgf/pgf.revision.tex
+ RELOC/tex/generic/pgf/systemlayer/pgf.cfg
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-common-pdf-via-dvi.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-common-pdf.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-common-postscript.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-common-svg.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-dvi.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-dvipdfm.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-dvipdfmx.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-dvips.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-dvisvgm.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-dvisvgm4ht.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-luatex.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-pdftex.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-tex4ht.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys-xetex.def
+ RELOC/tex/generic/pgf/systemlayer/pgfsys.code.tex
+ RELOC/tex/generic/pgf/systemlayer/pgfsysanimations.code.tex
+ RELOC/tex/generic/pgf/systemlayer/pgfsysprotocol.code.tex
+ RELOC/tex/generic/pgf/systemlayer/pgfsyssoftpath.code.tex
+ RELOC/tex/generic/pgf/utilities/pgfcalendar.code.tex
+ RELOC/tex/generic/pgf/utilities/pgfexternal.tex
+ RELOC/tex/generic/pgf/utilities/pgfexternalwithdepth.tex
+ RELOC/tex/generic/pgf/utilities/pgffor.code.tex
+ RELOC/tex/generic/pgf/utilities/pgfkeys.code.tex
+ RELOC/tex/generic/pgf/utilities/pgfkeyslibraryfiltered.code.tex
+ RELOC/tex/generic/pgf/utilities/pgfrcs.code.tex
+ RELOC/tex/generic/pgf/utilities/pgfutil-common.tex
+ RELOC/tex/generic/pgf/utilities/pgfutil-context.def
+ RELOC/tex/generic/pgf/utilities/pgfutil-latex.def
+ RELOC/tex/generic/pgf/utilities/pgfutil-plain.def
+ RELOC/tex/latex/pgf/basiclayer/pgf.sty
+ RELOC/tex/latex/pgf/basiclayer/pgfbaseimage.sty
+ RELOC/tex/latex/pgf/basiclayer/pgfbaselayers.sty
+ RELOC/tex/latex/pgf/basiclayer/pgfbasematrix.sty
+ RELOC/tex/latex/pgf/basiclayer/pgfbasepatterns.sty
+ RELOC/tex/latex/pgf/basiclayer/pgfbaseplot.sty
+ RELOC/tex/latex/pgf/basiclayer/pgfbaseshapes.sty
+ RELOC/tex/latex/pgf/basiclayer/pgfbasesnakes.sty
+ RELOC/tex/latex/pgf/basiclayer/pgfcore.sty
+ RELOC/tex/latex/pgf/compatibility/pgfarrows.sty
+ RELOC/tex/latex/pgf/compatibility/pgfautomata.sty
+ RELOC/tex/latex/pgf/compatibility/pgfcomp-version-0-65.sty
+ RELOC/tex/latex/pgf/compatibility/pgfcomp-version-1-18.sty
+ RELOC/tex/latex/pgf/compatibility/pgfheaps.sty
+ RELOC/tex/latex/pgf/compatibility/pgflibraryarrows.sty
+ RELOC/tex/latex/pgf/compatibility/pgflibraryautomata.sty
+ RELOC/tex/latex/pgf/compatibility/pgflibraryplothandlers.sty
+ RELOC/tex/latex/pgf/compatibility/pgflibraryplotmarks.sty
+ RELOC/tex/latex/pgf/compatibility/pgflibraryshapes.sty
+ RELOC/tex/latex/pgf/compatibility/pgflibrarysnakes.sty
+ RELOC/tex/latex/pgf/compatibility/pgflibrarytikzbackgrounds.sty
+ RELOC/tex/latex/pgf/compatibility/pgflibrarytikztrees.sty
+ RELOC/tex/latex/pgf/compatibility/pgfnodes.sty
+ RELOC/tex/latex/pgf/compatibility/pgfshade.sty
+ RELOC/tex/latex/pgf/doc/pgfmanual-en-macros.tex
+ RELOC/tex/latex/pgf/doc/pgfmanual.code.tex
+ RELOC/tex/latex/pgf/doc/pgfmanual.pdflinks.code.tex
+ RELOC/tex/latex/pgf/doc/pgfmanual.prettyprinter.code.tex
+ RELOC/tex/latex/pgf/doc/pgfmanual.sty
+ RELOC/tex/latex/pgf/frontendlayer/libraries/tikzlibraryexternal.code.tex
+ RELOC/tex/latex/pgf/frontendlayer/pgfpict2e.sty
+ RELOC/tex/latex/pgf/frontendlayer/tikz.sty
+ RELOC/tex/latex/pgf/math/pgfmath.sty
+ RELOC/tex/latex/pgf/systemlayer/pgfsys.sty
+ RELOC/tex/latex/pgf/utilities/pgfcalendar.sty
+ RELOC/tex/latex/pgf/utilities/pgffor.sty
+ RELOC/tex/latex/pgf/utilities/pgfkeys.sty
+ RELOC/tex/latex/pgf/utilities/pgfpages.sty
+ RELOC/tex/latex/pgf/utilities/pgfparser.sty
+ RELOC/tex/latex/pgf/utilities/pgfrcs.sty
+ RELOC/tex/latex/pgf/utilities/tikzexternal.sty
+ RELOC/tex/latex/pgf/utilities/xxcolor.sty
+ RELOC/tex/plain/pgf/basiclayer/pgf.tex
+ RELOC/tex/plain/pgf/basiclayer/pgfbaseimage.tex
+ RELOC/tex/plain/pgf/basiclayer/pgfbaselayers.tex
+ RELOC/tex/plain/pgf/basiclayer/pgfbasematrix.tex
+ RELOC/tex/plain/pgf/basiclayer/pgfbasepatterns.tex
+ RELOC/tex/plain/pgf/basiclayer/pgfbaseplot.tex
+ RELOC/tex/plain/pgf/basiclayer/pgfbaseshapes.tex
+ RELOC/tex/plain/pgf/basiclayer/pgfbasesnakes.tex
+ RELOC/tex/plain/pgf/basiclayer/pgfcore.tex
+ RELOC/tex/plain/pgf/frontendlayer/tikz.tex
+ RELOC/tex/plain/pgf/math/pgfmath.tex
+ RELOC/tex/plain/pgf/systemlayer/pgfsys.tex
+ RELOC/tex/plain/pgf/utilities/pgfcalendar.tex
+ RELOC/tex/plain/pgf/utilities/pgffor.tex
+ RELOC/tex/plain/pgf/utilities/pgfkeys.tex
+ RELOC/tex/plain/pgf/utilities/pgfrcs.tex
+catalogue-alias tikz
+catalogue-contact-bugs https://github.com/pgf-tikz/pgf/issues
+catalogue-contact-repository https://github.com/pgf-tikz/pgf
+catalogue-contact-support https://tug.org/mailman/listinfo/pgf-tikz
+catalogue-ctan /graphics/pgf/base
+catalogue-license lppl1.3c gpl2 fdl
+catalogue-topics graphics graphics-in-tex pgf-tikz tagged-pdf-partially
+catalogue-version 3.1.12
+
+name siunitx
+category Package
+revision 81391
+shortdesc A comprehensive (SI) units package
+relocated 1
+longdesc Physical quantities have both numbers and units, and each
+longdesc physical quantity should be expressed as the product of a
+longdesc number and a unit. Typesetting physical quantities requires
+longdesc care to ensure that the combined mathematical meaning of the
+longdesc number-unit combination is clear. In particular, the SI units
+longdesc system lays down a consistent set of units with rules on how
+longdesc these are to be used. However, different countries and
+longdesc publishers have differing conventions on the exact appearance
+longdesc of numbers (and units). The siunitx package provides a set of
+longdesc tools for authors to typeset quantities in a consistent way.
+longdesc The package has an extended set of configuration options which
+longdesc make it possible to follow varying typographic conventions with
+longdesc the same input syntax. The package includes automated
+longdesc processing of numbers and units, and the ability to control
+longdesc tabular alignment of numbers.
+runfiles size=168
+ RELOC/tex/latex/siunitx/siunitx-abbreviations.cfg
+ RELOC/tex/latex/siunitx/siunitx-binary.cfg
+ RELOC/tex/latex/siunitx/siunitx-v2.sty
+ RELOC/tex/latex/siunitx/siunitx-version-1.cfg
+ RELOC/tex/latex/siunitx/siunitx.sty
+catalogue-contact-bugs https://github.com/josephwright/siunitx/issues
+catalogue-contact-home https://www.texdev.net
+catalogue-contact-repository https://github.com/josephwright/siunitx
+catalogue-ctan /macros/latex/contrib/siunitx
+catalogue-license lppl1.3c
+catalogue-topics scientific-docs tagged-pdf units
+catalogue-version 3.6.8
+
+name tikz-cd
+category Package
+revision 77682
+shortdesc Create commutative diagrams with TikZ
+relocated 1
+longdesc The general-purpose drawing package TikZ can be used to typeset
+longdesc commutative diagrams and other kinds of mathematical pictures,
+longdesc generating high-quality results. The purpose of this package is
+longdesc to make the process of creation of such diagrams easier by
+longdesc providing a convenient set of macros and reasonable default
+longdesc settings. This package also includes an arrow tip library that
+longdesc match closely the arrows present in the Computer Modern
+longdesc typeface.
+runfiles size=7
+ RELOC/tex/generic/tikz-cd/tikzlibrarycd.code.tex
+ RELOC/tex/latex/tikz-cd/tikz-cd.sty
+catalogue-contact-repository https://github.com/astoff/tikz-cd/
+catalogue-ctan /graphics/pgf/contrib/tikz-cd
+catalogue-license lppl1.3
+catalogue-topics graphics graphics-in-tex pgf-tikz diagram-comm tagged-pdf-incompatible
+catalogue-version 1.0
+
+name tools
+category Package
+revision 80868
+catalogue latex-tools
+shortdesc The LaTeX standard tools bundle
+relocated 1
+longdesc A collection of (variously) simple tools provided as part of
+longdesc the LaTeX required tools distribution, comprising the packages:
+longdesc afterpage, array, bm, calc, dcolumn, delarray, enumerate,
+longdesc fileerr, fontsmpl, ftnright, hhline, indentfirst, layout,
+longdesc longtable, multicol, rawfonts, shellesc, showkeys, somedefs,
+longdesc tabularx, theorem, trace, varioref, verbatim, xr, and xspace.
+runfiles size=155
+ RELOC/tex/latex/tools/.tex
+ RELOC/tex/latex/tools/afterpage.sty
+ RELOC/tex/latex/tools/array-2016-10-06.sty
+ RELOC/tex/latex/tools/array-2020-02-10.sty
+ RELOC/tex/latex/tools/array-2023-11-01.sty
+ RELOC/tex/latex/tools/array-2024-06-01.sty
+ RELOC/tex/latex/tools/array.sty
+ RELOC/tex/latex/tools/bm.sty
+ RELOC/tex/latex/tools/calc.sty
+ RELOC/tex/latex/tools/dcolumn.sty
+ RELOC/tex/latex/tools/delarray.sty
+ RELOC/tex/latex/tools/e.tex
+ RELOC/tex/latex/tools/enumerate.sty
+ RELOC/tex/latex/tools/fontsmpl.sty
+ RELOC/tex/latex/tools/fontsmpl.tex
+ RELOC/tex/latex/tools/ftnright.sty
+ RELOC/tex/latex/tools/h.tex
+ RELOC/tex/latex/tools/hhline.sty
+ RELOC/tex/latex/tools/indentfirst.sty
+ RELOC/tex/latex/tools/l3sys-query.sty
+ RELOC/tex/latex/tools/layout.sty
+ RELOC/tex/latex/tools/longtable-2020-01-07.sty
+ RELOC/tex/latex/tools/longtable.sty
+ RELOC/tex/latex/tools/multicol-2017-04-11.sty
+ RELOC/tex/latex/tools/multicol-2019-10-01.sty
+ RELOC/tex/latex/tools/multicol-2024-05-23.sty
+ RELOC/tex/latex/tools/multicol.sty
+ RELOC/tex/latex/tools/q.tex
+ RELOC/tex/latex/tools/r.tex
+ RELOC/tex/latex/tools/rawfonts.sty
+ RELOC/tex/latex/tools/s.tex
+ RELOC/tex/latex/tools/shellesc.sty
+ RELOC/tex/latex/tools/showkeys-2014-10-28.sty
+ RELOC/tex/latex/tools/showkeys.sty
+ RELOC/tex/latex/tools/somedefs.sty
+ RELOC/tex/latex/tools/tabularx.sty
+ RELOC/tex/latex/tools/thb.sty
+ RELOC/tex/latex/tools/thc.sty
+ RELOC/tex/latex/tools/thcb.sty
+ RELOC/tex/latex/tools/theorem.sty
+ RELOC/tex/latex/tools/thm.sty
+ RELOC/tex/latex/tools/thmb.sty
+ RELOC/tex/latex/tools/thp.sty
+ RELOC/tex/latex/tools/trace.sty
+ RELOC/tex/latex/tools/varioref-2016-02-16.sty
+ RELOC/tex/latex/tools/varioref-2019-10-01.sty
+ RELOC/tex/latex/tools/varioref.sty
+ RELOC/tex/latex/tools/verbatim.sty
+ RELOC/tex/latex/tools/verbtest.tex
+ RELOC/tex/latex/tools/x.tex
+ RELOC/tex/latex/tools/xr-2023-07-04.sty
+ RELOC/tex/latex/tools/xr.sty
+ RELOC/tex/latex/tools/xspace.sty
+catalogue-ctan /macros/latex/required/tools
+catalogue-license lppl1.3c
+catalogue-topics collection
+
+name xcolor
+category Package
+revision 77682
+shortdesc Driver-independent color extensions for LaTeX and pdfLaTeX
+relocated 1
+longdesc The package starts from the basic facilities of the color
+longdesc package, and provides easy driver-independent access to several
+longdesc kinds of color tints, shades, tones, and mixes of arbitrary
+longdesc colors. It allows a user to select a document-wide target color
+longdesc model and offers complete tools for conversion between eight
+longdesc color models. Additionally, there is a command for alternating
+longdesc row colors plus repeated non-aligned material (like horizontal
+longdesc lines) in tables. Colors can be mixed like
+longdesc \color{red!30!green!40!blue}.
+runfiles size=34
+ RELOC/dvips/xcolor/xcolor.pro
+ RELOC/tex/latex/xcolor/svgnam.def
+ RELOC/tex/latex/xcolor/x11nam.def
+ RELOC/tex/latex/xcolor/xcolor-2022-06-12.sty
+ RELOC/tex/latex/xcolor/xcolor.sty
+catalogue-contact-bugs https://github.com/latex3/xcolor/issues
+catalogue-contact-home https://github.com/latex3/xcolor
+catalogue-ctan /macros/latex/contrib/xcolor
+catalogue-license lppl1.3c
+catalogue-topics colour tagged-pdf
+catalogue-version 3.02
+

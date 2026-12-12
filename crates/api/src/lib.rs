@@ -64,6 +64,7 @@ where
         .merge(routes::plans::router())
         .merge(routes::projects::router())
         .merge(routes::tokens::router())
+        .merge(routes::tex_packages::router())
         .with_state(ctx)
 }
 
@@ -113,6 +114,9 @@ where
         routes::tokens::list_tokens,
         routes::tokens::create_token,
         routes::tokens::revoke_token,
+        routes::tex_packages::search_packages,
+        routes::tex_packages::providing,
+        routes::tex_packages::get_package,
     ),
     components(schemas(
         routes::client_config::ClientConfig,
@@ -162,6 +166,7 @@ where
         routes::tokens::Scope,
         texink_entitlements::Entitlements,
         texink_entitlements::PlanSource,
+        texink_db::tex_packages::TexPackageInfo,
     )),
     modifiers(&BearerAuth)
 )]

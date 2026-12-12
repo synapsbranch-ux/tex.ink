@@ -64,7 +64,7 @@ jobs:
       - name: Install TeX and bubblewrap (compile worker tests)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends latexmk texlive-latex-base bubblewrap
+          sudo apt-get install -y -qq --no-install-recommends latexmk texlive-latex-base texlive-latex-recommended bubblewrap
           # Ubuntu blocks unprivileged user namespaces by default; the
           # namespace sandbox needs them.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
@@ -98,11 +98,12 @@ jobs:
           diff -u packages/api-client/openapi.json /tmp/openapi.json
       - name: Browser tests (web app against this server, a compile worker and a fake OIDC provider)
         run: |
-          cargo build --quiet --locked -p texink-server -p texink-compiler
+          cargo build --quiet --locked -p texink-server -p texink-compiler -p texink-cli
           pnpm --filter @texink/web build
           pnpm --filter @texink/e2e exec playwright install --with-deps chromium
           E2E_SERVER_BIN="$GITHUB_WORKSPACE/target/debug/texink-server" \
           E2E_COMPILER_BIN="$GITHUB_WORKSPACE/target/debug/texink-compiler" \
+          E2E_CLI_BIN="$GITHUB_WORKSPACE/target/debug/texink-cli" \
             pnpm --filter @texink/e2e e2e
 
   web:

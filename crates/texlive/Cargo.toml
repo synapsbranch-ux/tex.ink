@@ -1,0 +1,13 @@
+[package]
+name = "texink-texlive"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Reads the TeX Live package database (texlive.tlpdb) into a package catalog: names, descriptions, topics and the .sty/.cls files each package provides."
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+utoipa.workspace = true

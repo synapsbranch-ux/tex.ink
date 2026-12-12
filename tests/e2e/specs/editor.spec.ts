@@ -124,7 +124,7 @@ test('write, sync, compile and jump between source and PDF', async ({ page, cont
 });
 
 test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
-	test.setTimeout(90_000);
+	test.setTimeout(150_000);
 	const problems = watchConsole(page);
 	await signIn(page, someone('dee'));
 	await newProject(page, 'Notes');
@@ -186,7 +186,37 @@ test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
 	await expect.poll(() => source(page)).toContain('\\usepackage{booktabs}');
 	await page.getByRole('button', { name: 'Packages' }).click();
 	await expect(page.getByTestId('package-list')).toContainText('booktabs');
+
+	// TeX Live search: describe what you need, add the package it suggests.
+	await page.getByLabel('Package name').fill('commutative diagrams');
+	const results = page.getByTestId('package-search');
+	await expect(results).toContainText('tikz-cd');
+	await results.getByRole('button', { name: 'Add tikz-cd' }).click();
+	await expect.poll(() => source(page)).toContain('\\usepackage{tikz-cd}');
+	await expect(results.getByRole('button', { name: 'tikz-cd loaded' })).toBeDisabled();
+	await page
+		.getByTestId('package-list')
+		.getByRole('listitem')
+		.filter({ hasText: 'tikz-cd' })
+		.getByRole('button', { name: 'Remove' })
+		.click();
+	await expect.poll(() => source(page)).not.toContain('tikz-cd');
+
+	// A misspelt package: the compile log names the right one and fixes it in one click.
+	await page.getByLabel('Package name').fill('geometri');
+	await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+	await expect.poll(() => source(page)).toContain('\\usepackage{geometri}');
 	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Compile', exact: true }).click();
+	const hint = page.getByTestId('missing-file-hint').first();
+	await expect(hint).toContainText('No TeX Live package provides geometri.sty', {
+		timeout: 60_000
+	});
+	await hint.getByRole('button', { name: 'Use geometry' }).click();
+	await expect.poll(() => source(page)).toContain('\\usepackage{geometry}');
+	expect(await source(page)).not.toContain('geometri}');
+	await page.getByRole('button', { name: 'Compile', exact: true }).click();
+	await expect(page.getByTestId('compile-status')).toHaveText('Compiled', { timeout: 60_000 });
 
 	// Markdown converts as you type.
 	await page.getByRole('button', { name: 'Paste Markdown as LaTeX' }).click();

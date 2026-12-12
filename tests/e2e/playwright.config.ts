@@ -7,6 +7,7 @@ const workerKey = 'e2e-worker-key-that-is-long-enough-123';
 
 export default defineConfig({
 	testDir: './specs',
+	globalSetup: './global-setup.ts',
 	fullyParallel: false,
 	workers: 1,
 	retries: 0,

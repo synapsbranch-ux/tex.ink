@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, title, description, topics, license, version, ctan, provides\n             FROM tex_packages WHERE name = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "topics",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "topics"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "license",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "license"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ctan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "ctan"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "provides",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "tex_packages",
+            "name": "provides"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "a1e55fa5a73fb15f5a106a218942ec98956a9ac757fc645dbeefc2388bd3dc18"
+}

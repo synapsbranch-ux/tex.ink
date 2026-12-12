@@ -2091,6 +2091,138 @@
         ]
       }
     },
+    "/api/v1/tex-packages": {
+      "get": {
+        "tags": [
+          "packages"
+        ],
+        "summary": "Search the TeX Live packages available to compiles.",
+        "operationId": "search_packages",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Words to look for in names and descriptions, or a `\\usepackage` name.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "At most this many results (1 to 100, default 20).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TexPackageInfo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tex-packages/providing": {
+      "get": {
+        "tags": [
+          "packages"
+        ],
+        "summary": "Packages that provide a file, such as the `.sty` a compile could not find.",
+        "operationId": "providing",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "query",
+            "description": "A file TeX looked for, such as `tikz-cd.sty`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TexPackageInfo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tex-packages/{name}": {
+      "get": {
+        "tags": [
+          "packages"
+        ],
+        "summary": "One package with its description.",
+        "operationId": "get_package",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TexPackageInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces": {
       "get": {
         "tags": [
@@ -3418,6 +3550,61 @@
             "type": "integer",
             "format": "int64",
             "description": "Bytes used by every project of the workspace."
+          }
+        }
+      },
+      "TexPackageInfo": {
+        "type": "object",
+        "description": "A package as the editor shows it.",
+        "required": [
+          "name",
+          "title",
+          "description",
+          "topics",
+          "provides"
+        ],
+        "properties": {
+          "ctan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "CTAN path; the page is `https://ctan.org/pkg/<name>`."
+          },
+          "description": {
+            "type": "string"
+          },
+          "license": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "TeX Live name, such as `tikz-cd`."
+          },
+          "provides": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`.sty` and `.cls` files; `\\usepackage{x}` loads `x.sty`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

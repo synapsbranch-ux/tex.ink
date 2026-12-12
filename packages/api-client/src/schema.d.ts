@@ -575,6 +575,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tex-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the TeX Live packages available to compiles. */
+        get: operations["search_packages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tex-packages/providing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Packages that provide a file, such as the `.sty` a compile could not find. */
+        get: operations["providing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tex-packages/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One package with its description. */
+        get: operations["get_package"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces": {
         parameters: {
             query?: never;
@@ -1088,6 +1139,20 @@ export interface components {
              * @description Bytes used by every project of the workspace.
              */
             used_bytes: number;
+        };
+        /** @description A package as the editor shows it. */
+        TexPackageInfo: {
+            /** @description CTAN path; the page is `https://ctan.org/pkg/<name>`. */
+            ctan?: string | null;
+            description: string;
+            license?: string | null;
+            /** @description TeX Live name, such as `tikz-cd`. */
+            name: string;
+            /** @description `.sty` and `.cls` files; `\usepackage{x}` loads `x.sty`. */
+            provides: string[];
+            title: string;
+            topics: string[];
+            version?: string | null;
         };
         TokenInfo: {
             /** Format: date-time */
@@ -2533,6 +2598,81 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    search_packages: {
+        parameters: {
+            query: {
+                /** @description Words to look for in names and descriptions, or a `\usepackage` name. */
+                q: string;
+                /** @description At most this many results (1 to 100, default 20). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TexPackageInfo"][];
+                };
+            };
+        };
+    };
+    providing: {
+        parameters: {
+            query: {
+                /** @description A file TeX looked for, such as `tikz-cd.sty`. */
+                file: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TexPackageInfo"][];
+                };
+            };
+        };
+    };
+    get_package: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TexPackageInfo"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

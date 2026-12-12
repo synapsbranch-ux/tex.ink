@@ -32,6 +32,26 @@ enum Command {
     MigrateStatus,
     /// Create development accounts. Refused in production mode.
     Seed,
+    /// The TeX Live package catalog used by package search and missing-package hints.
+    #[command(subcommand)]
+    Packages(PackagesCommand),
+}
+
+#[derive(Debug, Subcommand)]
+enum PackagesCommand {
+    /// Load the catalog from a `texlive.tlpdb` (plain or `.xz`), a file path or an
+    /// https URL such as
+    /// https://mirror.ctan.org/systems/texlive/tlnet/tlpkg/texlive.tlpdb.xz.
+    /// Replaces the current catalog.
+    Import {
+        source: String,
+        /// Refuse a database with fewer packages than this (guards against
+        /// importing the wrong file). Tests lower it to load a small extract.
+        #[arg(long, default_value_t = 1000)]
+        min_packages: usize,
+    },
+    /// Show how many packages the catalog holds.
+    Status,
 }
 
 #[tokio::main]
@@ -84,9 +104,59 @@ async fn main() -> anyhow::Result<()> {
                 println!("seeded {name} ({})", user.id);
             }
         }
+        Command::Packages(PackagesCommand::Import {
+            source,
+            min_packages,
+        }) => {
+            let bytes = read_source(&source).await?;
+            let bytes = if bytes.starts_with(&[0xFD, b'7', b'z', b'X', b'Z', 0]) {
+                let mut out = Vec::new();
+                lzma_rs::xz_decompress(&mut bytes.as_slice(), &mut out)
+                    .context("decompressing the .xz database")?;
+                out
+            } else {
+                bytes
+            };
+            let packages = texink_texlive::parse_tlpdb(bytes.as_slice())?;
+            anyhow::ensure!(
+                packages.len() >= min_packages,
+                "only {} packages found: is this a texlive.tlpdb?",
+                packages.len()
+            );
+            let rows: Vec<_> = packages
+                .iter()
+                .map(|p| texink_db::tex_packages::NewTexPackage {
+                    name: &p.name,
+                    title: &p.title,
+                    description: &p.description,
+                    topics: &p.topics,
+                    license: p.license.as_deref(),
+                    version: p.version.as_deref(),
+                    ctan: p.ctan.as_deref(),
+                    provides: &p.provides,
+                })
+                .collect();
+            let count = db.tex_packages().replace_all(&rows).await?;
+            println!("imported {count} TeX Live packages");
+        }
+        Command::Packages(PackagesCommand::Status) => {
+            println!(
+                "{} TeX Live packages in the catalog",
+                db.tex_packages().count().await?
+            );
+        }
     }
     telemetry.shutdown();
     Ok(())
+}
+
+/// Reads a local file or downloads an https URL.
+async fn read_source(source: &str) -> anyhow::Result<Vec<u8>> {
+    if source.starts_with("https://") {
+        let response = reqwest::get(source).await?.error_for_status()?;
+        return Ok(response.bytes().await?.to_vec());
+    }
+    std::fs::read(source).with_context(|| format!("reading {source}"))
 }
 
 async fn sqlx_applied(db: &Db) -> Result<Vec<i64>, texink_db::DbError> {

@@ -18,6 +18,7 @@ dbg_macro = "deny"
 
 [workspace.dependencies]
 anyhow = "1"
+lzma-rs = "0.3"
 yrs = "0.28"
 base64 = "0.23"
 getrandom = "0.3"
@@ -79,6 +80,7 @@ texink-contracts = { path = "crates/contracts" }
 texink-entitlements = { path = "crates/entitlements" }
 texink-config = { path = "crates/config" }
 texink-latex-log = { path = "crates/latex-log" }
+texink-texlive = { path = "crates/texlive" }
 texink-synctex = { path = "crates/synctex" }
 
 [profile.release]

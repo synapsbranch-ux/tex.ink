@@ -32,6 +32,9 @@
 	} from '@texink/ui';
 	import 'mathlive/fonts.css';
 
+	import type { Schema } from '@texink/api-client';
+
+	import { session } from '#lib/session.svelte.ts';
 	import Select from '#lib/ui/select.svelte';
 
 	import type { Workspace } from './workspace.svelte.ts';
@@ -153,16 +156,55 @@
 		return listPackages(workspace.provider.text(mainId).toString());
 	});
 
-	function addNew() {
-		const name = newPackage.trim();
+	function addNamed(name: string) {
 		packageError = null;
 		if (!validPackageName(name)) {
 			packageError = 'Use letters, digits, dots, dashes or underscores.';
 			return;
 		}
 		if (!changeMain((t) => addPackage(t, name))) packageError = `${name} is already loaded.`;
-		newPackage = '';
 		packagesVersion++;
+	}
+
+	function addNew() {
+		const name = newPackage.trim();
+		// An exact catalog hit, or a name typed by hand.
+		addNamed(name);
+		newPackage = '';
+	}
+
+	/** TeX Live catalog search, debounced. */
+	let found = $state<Schema<'TexPackageInfo'>[]>([]);
+	let searching = $state(false);
+	$effect(() => {
+		const q = newPackage.trim();
+		if (tool !== 'packages' || q.length < 2) {
+			found = [];
+			return;
+		}
+		const timer = setTimeout(async () => {
+			searching = true;
+			try {
+				const { data } = await session.api.GET('/api/v1/tex-packages', {
+					params: { query: { q, limit: 12 } }
+				});
+				if (newPackage.trim() === q) found = data ?? [];
+			} catch {
+				found = [];
+			} finally {
+				searching = false;
+			}
+		}, 250);
+		return () => clearTimeout(timer);
+	});
+
+	const loaded = $derived(new Set(packages.map((p) => p.name)));
+
+	/** The `\usepackage` names a catalog entry offers, its own name first. */
+	function styNames(p: Schema<'TexPackageInfo'>): string[] {
+		const names = p.provides.filter((f) => f.endsWith('.sty')).map((f) => f.slice(0, -4));
+		const own = names.includes(p.name) ? [p.name] : [];
+		return [...own, ...names.filter((n) => n !== p.name)].slice(0, 4);
 	}
 
 	const canEdit = $derived(workspace.canEdit);
@@ -276,10 +318,12 @@
 </Dialog>
 
 <Dialog bind:open={() => tool === 'packages', (v) => !v && close()}>
-	<DialogContent class="sm:max-w-md">
+	<DialogContent class="sm:max-w-lg">
 		<DialogHeader>
 			<DialogTitle>Packages</DialogTitle>
-			<DialogDescription>Packages loaded by the main document.</DialogDescription>
+			<DialogDescription>
+				Packages loaded by the main document. Every TeX Live package is available to compiles.
+			</DialogDescription>
 		</DialogHeader>
 		{#if !workspace.project?.main_document_id}
 			<p class="text-muted-foreground text-sm">
@@ -312,13 +356,47 @@
 			{#if canEdit}
 				<form class="flex gap-2" onsubmit={(e) => (e.preventDefault(), addNew())}>
 					<Input
-						placeholder="Package name, such as amsmath"
+						placeholder="Search TeX Live, or type a package name"
 						bind:value={newPackage}
 						aria-label="Package name"
 					/>
 					<Button type="submit">Add</Button>
 				</form>
 				{#if packageError}<p class="text-destructive text-sm">{packageError}</p>{/if}
+				{#if found.length}
+					<ul class="max-h-72 divide-y overflow-auto text-sm" data-testid="package-search">
+						{#each found as p (p.name)}
+							<li class="py-2">
+								<div class="flex items-baseline gap-2">
+									<a
+										class="font-mono font-medium hover:underline"
+										href={`https://ctan.org/pkg/${p.name}`}
+										target="_blank"
+										rel="noreferrer"
+									>
+										{p.name}
+									</a>
+									<span class="text-muted-foreground truncate">{p.title}</span>
+								</div>
+								<p class="text-muted-foreground line-clamp-2 text-xs">{p.description}</p>
+								<div class="mt-1 flex flex-wrap gap-1">
+									{#each styNames(p) as sty (sty)}
+										<Button
+											size="sm"
+											variant="outline"
+											disabled={loaded.has(sty)}
+											onclick={() => addNamed(sty)}
+										>
+											{loaded.has(sty) ? `${sty} loaded` : `Add ${sty}`}
+										</Button>
+									{/each}
+								</div>
+							</li>
+						{/each}
+					</ul>
+				{:else if searching}
+					<p class="text-muted-foreground text-xs">Searching…</p>
+				{/if}
 			{/if}
 		{/if}
 	</DialogContent>

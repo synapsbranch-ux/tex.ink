@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tex_packages (name, title, description, topics, license, version, ctan, provides)\n                   SELECT n, t, d, coalesce(string_to_array(nullif(tp, ''), ' '), '{}'), l, v, c,\n                          coalesce(string_to_array(nullif(pr, ''), ' '), '{}')\n                   FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[],\n                               $7::text[], $8::text[]) AS x(n, t, d, tp, l, v, c, pr)\n                   ON CONFLICT (name) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4d7eb48a00628946b21af9183caa800c15d48ac6b12d6e5838f820579ae7b580"
+}

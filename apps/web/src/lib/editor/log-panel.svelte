@@ -4,6 +4,7 @@
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { Badge, Button } from '@texink/ui';
 
+	import MissingFileHint from './missing-file-hint.svelte';
 	import type { CompileInfo, Workspace } from './workspace.svelte.ts';
 
 	let { workspace }: { workspace: Workspace } = $props();
@@ -112,17 +113,17 @@
 										{entry.file}{entry.line != null ? `, line ${entry.line}` : ''}
 									</span>
 								{/if}
-								{#if entry.missing_file}
-									<span class="text-muted-foreground block text-xs">
-										Missing file {entry.missing_file}: check the package name or add the file.
-									</span>
-								{/if}
 								{#if entry.context}
 									<pre
 										class="text-muted-foreground mt-1 font-mono text-xs whitespace-pre-wrap">{entry.context}</pre>
 								{/if}
 							</span>
 						</button>
+						{#if entry.missing_file}
+							<div class="px-8 pb-2">
+								<MissingFileHint {workspace} file={entry.missing_file} />
+							</div>
+						{/if}
 					</li>
 				{/each}
 			</ul>
