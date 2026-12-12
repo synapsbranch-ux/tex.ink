@@ -20,7 +20,7 @@ ARG TL_REPOSITORIES="https://mirrors.mit.edu/CTAN/systems/texlive/tlnet https://
 ARG TL_SCHEME=full
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl perl xz-utils \
+ && apt-get install -y --no-install-recommends ca-certificates curl libfontconfig1 perl xz-utils \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /tmp/install-tl
