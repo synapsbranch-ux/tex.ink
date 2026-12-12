@@ -23,7 +23,9 @@
 		"@codemirror/view": "6.44.3",
 		"@lezer/common": "1.5.7",
 		"@lezer/highlight": "1.2.5",
-		"@lezer/lr": "1.4.13"
+		"@lezer/lr": "1.4.13",
+		"@replit/codemirror-emacs": "6.1.0",
+		"@replit/codemirror-vim": "6.4.0"
 	},
 	"devDependencies": {
 		"@lezer/generator": "1.8.1",
