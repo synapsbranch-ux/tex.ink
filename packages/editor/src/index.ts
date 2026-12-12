@@ -36,3 +36,24 @@ export {
 	type Keymap,
 	type SyntaxTheme
 } from './settings';
+export { markdownToLatex, type MarkdownResult } from './tools/markdown';
+export {
+	addPackage,
+	applyChange,
+	listPackages,
+	removePackage,
+	type TextChange,
+	type UsedPackage,
+	validPackageName
+} from './tools/packages';
+export {
+	type Align,
+	type Borders,
+	emptyTable,
+	escapeLatex,
+	parseTabular,
+	tableFromDelimited,
+	tablePackages,
+	type TableModel,
+	tableToLatex
+} from './tools/table';
