@@ -30,6 +30,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **W3. Editor package.** CodeMirror 6 LaTeX language, folding, matching, outline, autocompletion sources, action registry with toolbar, palette and shortcuts, visual mode, formula editor (MathLive), table generator, Markdown to LaTeX, package manager, preferences. Depends on: W1.
 - [x] **W4. Editor screen.** Three resizable columns, file tree with drag and drop, search, PDF panel with pdf.js, log panel, side panel frame. Depends on: W2, W3, A4.
 - [x] **W5. Spellcheck.** Hunspell WASM in a worker, en and fr dictionaries, LaTeX-aware extraction, personal dictionary. Depends on: W3.
+- [ ] **W6. Responsive layout.** (sami, 2026-12-12) Phone and tablet layouts, every panel (files, editor, PDF, review, assistant) collapsible and reopenable, touch-friendly targets. Depends on: W4.
+- [ ] **W7. Icons.** (sami) No generic AI sparkle icons: a specific icon for the assistant and each AI action. Depends on: W1.
 
 ## Phase 3. Collaboration
 
@@ -68,6 +70,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 - [x] **I1. AI core.** `ai` crate: OpenRouter streaming client, model routing from config, credit ledger debited in the same transaction as usage, rate limits, account and team AI switch, OpenRouter fake for tests. Depends on: A2.
 - [ ] **I2. Assistant and agent.** Conversations, project tools, quick actions, edits as suggestions, compile-fix loop, figures with sandbox preview, image generation with quota. Depends on: I1, R2, K3. Done: assistant panel, conversations, agent with list/read/search/edit/write/compile/find_package tools, trial compiles, compile-fix loop, edits as suggestions. Left: figures with sandbox preview, image generation.
+- [ ] **I2b. Agent panel like Claude in VS Code.** (sami, 2026-12-12) Chat built on an established Svelte AI library (AI SDK `@ai-sdk/svelte` Chat over the UI message stream protocol), prompt box with file and selection chips, @-mentions of files, mode picker (Ask, Agent live, Suggest), tool steps as compact rows with diffs, history list, stop and queue. Agent mode writes live into the document while the user watches, each turn undoable in one step (sami chose this over suggestions). Depends on: I2.
 - [ ] **I3. MCP.** Streamable HTTP MCP server with every tool and file resources, token scopes and per-token rate limits. Depends on: A1, R2, K3.
 - [ ] **I4. GitHub.** GitHub App, link repo and branch, push, pull with version, changes view, file-by-file conflict resolution, webhook marking behind, encrypted tokens. Depends on: R4.
 - [ ] **I5. Zotero.** OAuth, library and collection pick, `.bib` sync with stable keys, scheduled refresh with backoff, citation search. Depends on: A4, W3.
