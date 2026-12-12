@@ -10,10 +10,12 @@
 FROM debian:trixie-slim AS install
 
 ARG TL_YEAR=2026
-# A CTAN mirror's tlnet for the release year. While TL_YEAR is the current
-# release this is tlnet; after the next release use the historic archive, e.g.
+# CTAN mirrors' tlnet for the release year, tried in order (a single mirror
+# can be slow or down; mirror.ctan.org redirects to a random one). While
+# TL_YEAR is the current release this is tlnet; after the next release use
+# the historic archive, e.g.
 # https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2026/tlnet-final
-ARG TL_REPOSITORY=https://mirror.ctan.org/systems/texlive/tlnet
+ARG TL_REPOSITORIES="https://mirrors.mit.edu/CTAN/systems/texlive/tlnet https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet https://ctan.math.illinois.edu/systems/texlive/tlnet https://mirror.ctan.org/systems/texlive/tlnet"
 # full for production; tests may build a smaller scheme (e.g. basic).
 ARG TL_SCHEME=full
 
@@ -22,9 +24,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /tmp/install-tl
-RUN curl -fsSL "$TL_REPOSITORY/install-tl-unx.tar.gz" | tar -xz --strip-components=1 \
- && head -1 release-texlive.txt | grep -q "version $TL_YEAR\$"
-
 RUN printf '%s\n' \
       "selected_scheme scheme-$TL_SCHEME" \
       "TEXDIR /opt/texlive/$TL_YEAR" \
@@ -40,9 +39,18 @@ RUN printf '%s\n' \
       "tlpdbopt_install_docfiles 0" \
       "tlpdbopt_install_srcfiles 0" \
       > texlive.profile \
- && TEXLIVE_INSTALL_ENV_NOCHECK=1 ./install-tl --no-interaction \
-      --profile=texlive.profile --repository="$TL_REPOSITORY" \
- && rm -rf /tmp/install-tl
+ && for repo in $TL_REPOSITORIES; do \
+      echo "trying $repo"; \
+      rm -rf /opt/texlive bin tlpkg; \
+      curl -fsSL --retry 3 --max-time 300 "$repo/install-tl-unx.tar.gz" \
+        | tar -xz --strip-components=1 \
+      && head -1 release-texlive.txt | grep -q "version $TL_YEAR\$" \
+      && TEXLIVE_INSTALL_ENV_NOCHECK=1 ./install-tl --no-interaction \
+           --profile=texlive.profile --repository="$repo" \
+      && touch /tmp/installed && break; \
+    done \
+ && test -f /tmp/installed \
+ && rm -rf /tmp/install-tl /tmp/installed
 
 COPY texmf-hardening.cnf /tmp/texmf-hardening.cnf
 # LuaLaTeX's font database is built into TEXMFSYSVAR (read by every build;
