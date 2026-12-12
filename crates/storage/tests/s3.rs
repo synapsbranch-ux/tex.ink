@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 //! Presigned uploads against a real S3-compatible service. CI starts
-//! SeaweedFS and sets `TEXINK_TEST_S3_ENDPOINT`; see `.github/workflows/ci.yml`.
+//! SeaweedFS and sets `TEST_S3_ENDPOINT`; see `.github/workflows/ci.yml`.
 
 use std::time::Duration;
 
@@ -9,17 +9,16 @@ use texink_config::{S3Config, StorageBackend, StorageConfig};
 use texink_storage::{BlobHash, Storage};
 
 fn storage() -> Option<Storage> {
-    let endpoint = std::env::var("TEXINK_TEST_S3_ENDPOINT").ok()?;
+    let endpoint = std::env::var("TEST_S3_ENDPOINT").ok()?;
     let config = StorageConfig {
         backend: StorageBackend::S3,
         local_path: Default::default(),
         s3: S3Config {
-            bucket: std::env::var("TEXINK_TEST_S3_BUCKET").unwrap_or_else(|_| "texink".into()),
+            bucket: std::env::var("TEST_S3_BUCKET").unwrap_or_else(|_| "texink".into()),
             region: "us-east-1".into(),
             endpoint: Some(endpoint),
-            access_key_id: std::env::var("TEXINK_TEST_S3_KEY")
-                .unwrap_or_else(|_| "texinkkey".into()),
-            secret_access_key: std::env::var("TEXINK_TEST_S3_SECRET")
+            access_key_id: std::env::var("TEST_S3_KEY").unwrap_or_else(|_| "texinkkey".into()),
+            secret_access_key: std::env::var("TEST_S3_SECRET")
                 .unwrap_or_else(|_| "texinksecret123".into()),
             force_path_style: true,
         },
@@ -30,7 +29,7 @@ fn storage() -> Option<Storage> {
 #[tokio::test]
 async fn presigned_put_accepts_only_the_signed_content() {
     let Some(storage) = storage() else {
-        eprintln!("TEXINK_TEST_S3_ENDPOINT is not set; the S3 suite runs in CI");
+        eprintln!("TEST_S3_ENDPOINT is not set; the S3 suite runs in CI");
         return;
     };
     let client = reqwest::Client::new();

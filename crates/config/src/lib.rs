@@ -240,6 +240,9 @@ pub enum ConfigError {
     Invalid { key: &'static str, reason: String },
 }
 
+/// `TEXINK_*` variables read by the command line, not configuration keys.
+const CLI_VARIABLES: &[&str] = &["config", "migrate"];
+
 impl Config {
     /// Loads defaults, then the TOML file if it exists, then `TEXINK_*`
     /// environment variables, and validates the result.
@@ -250,7 +253,7 @@ impl Config {
         Self::from_figment(
             Figment::from(Serialized::defaults(Config::default()))
                 .merge(Toml::file(path))
-                .merge(Env::prefixed("TEXINK_").split("__")),
+                .merge(Env::prefixed("TEXINK_").ignore(CLI_VARIABLES).split("__")),
         )
     }
 
@@ -335,6 +338,8 @@ mod tests {
                 "[database]\nurl = \"postgres://file\"\nmax_connections = 5\n",
             )?;
             jail.set_env("TEXINK_DATABASE__URL", "postgres://env");
+            jail.set_env("TEXINK_CONFIG", "texink.toml");
+            jail.set_env("TEXINK_MIGRATE", "true");
             let config = Config::load(None).map_err(|e| e.to_string())?;
             assert_eq!(config.database.url, "postgres://env");
             assert_eq!(config.database.max_connections, 5);
