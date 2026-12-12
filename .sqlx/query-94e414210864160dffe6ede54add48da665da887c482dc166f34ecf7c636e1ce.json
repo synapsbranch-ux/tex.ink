@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_dictionary_words (user_id, word)\n             SELECT $1, $2\n             WHERE (SELECT count(*) FROM user_dictionary_words WHERE user_id = $1) < $3\n             ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "94e414210864160dffe6ede54add48da665da887c482dc166f34ecf7c636e1ce"
+}

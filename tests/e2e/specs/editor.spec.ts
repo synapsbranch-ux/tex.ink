@@ -180,6 +180,8 @@ test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
 	await page.keyboard.type('\\usepackage{tikz-c');
 	const completions = page.locator('.cm-tooltip-autocomplete');
 	await expect(completions.getByRole('option', { name: /tikz-cd/ })).toBeVisible();
+	// CodeMirror ignores Enter for 75 ms after the list opens (interactionDelay).
+	await page.waitForTimeout(150);
 	await page.keyboard.press('Enter');
 	await expect.poll(() => source(page)).toContain('\\usepackage{tikz-cd}\n\\usepackage{geometry}');
 

@@ -223,6 +223,119 @@
         ]
       }
     },
+    "/api/v1/me/dictionary": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "The caller's personal spellcheck dictionary.",
+        "operationId": "get_dictionary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dictionary"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Adds a word to the caller's personal dictionary (up to 5000 words).",
+        "operationId": "add_dictionary_word",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DictionaryWord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/dictionary/{word}": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Removes a word from the caller's personal dictionary.",
+        "operationId": "remove_dictionary_word",
+        "parameters": [
+          {
+            "name": "word",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/entitlements": {
       "get": {
         "tags": [
@@ -3394,6 +3507,33 @@
             "description": "The account's email address, typed again to confirm."
           }
         }
+      },
+      "Dictionary": {
+        "type": "object",
+        "required": [
+          "words"
+        ],
+        "properties": {
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Words the spellchecker accepts for this user, sorted."
+          }
+        }
+      },
+      "DictionaryWord": {
+        "type": "object",
+        "required": [
+          "word"
+        ],
+        "properties": {
+          "word": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "Entitlements": {
         "type": "object",

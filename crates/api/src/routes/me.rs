@@ -1,6 +1,6 @@
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::routing::get;
+use axum::routing::{delete, get};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -19,6 +19,11 @@ pub fn router() -> Router<ApiContext> {
         .route("/me/entitlements", get(get_entitlements))
         .route("/me/usage", get(get_usage))
         .route("/me/preferences", get(get_preferences).put(put_preferences))
+        .route(
+            "/me/dictionary",
+            get(get_dictionary).post(add_dictionary_word),
+        )
+        .route("/me/dictionary/{word}", delete(remove_dictionary_word))
 }
 
 /// The signed-in user's own profile.
@@ -99,6 +104,91 @@ pub async fn get_usage(
         storage_bytes,
         personal_access_tokens: i64::try_from(tokens.len()).unwrap_or(i64::MAX),
     }))
+}
+
+/// Most words a personal dictionary holds.
+const MAX_DICTIONARY_WORDS: i64 = 5000;
+
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct Dictionary {
+    /// Words the spellchecker accepts for this user, sorted.
+    pub words: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DictionaryWord {
+    pub word: String,
+}
+
+fn dictionary_word(word: &str) -> Result<String, ApiError> {
+    let word = word.trim();
+    let n = word.chars().count();
+    if n == 0 || n > 64 || word.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(ApiError::new(
+            ErrorCode::BadRequest,
+            "a dictionary word is 1 to 64 characters without spaces",
+        ));
+    }
+    Ok(word.to_owned())
+}
+
+/// The caller's personal spellcheck dictionary.
+#[utoipa::path(get, path = "/api/v1/me/dictionary", tag = "account",
+    security(("bearer" = [])),
+    responses((status = 200, body = Dictionary), (status = 401, body = texink_contracts::ErrorBody)))]
+pub async fn get_dictionary(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+) -> Result<Json<Dictionary>, ApiError> {
+    Ok(Json(Dictionary {
+        words: ctx.db.preferences().dictionary(principal.user_id()).await?,
+    }))
+}
+
+/// Adds a word to the caller's personal dictionary (up to 5000 words).
+#[utoipa::path(post, path = "/api/v1/me/dictionary", tag = "account",
+    security(("bearer" = [])), request_body = DictionaryWord,
+    responses((status = 204), (status = 400, body = texink_contracts::ErrorBody),
+        (status = 402, body = texink_contracts::ErrorBody)))]
+pub async fn add_dictionary_word(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+    Json(body): Json<DictionaryWord>,
+) -> Result<StatusCode, ApiError> {
+    principal.require_write()?;
+    let word = dictionary_word(&body.word)?;
+    if !ctx
+        .db
+        .preferences()
+        .add_word(principal.user_id(), &word, MAX_DICTIONARY_WORDS)
+        .await?
+    {
+        return Err(ApiError::limit(
+            ErrorCode::LimitReached,
+            "dictionary_words",
+            "the personal dictionary is full (5000 words)",
+        ));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Removes a word from the caller's personal dictionary.
+#[utoipa::path(delete, path = "/api/v1/me/dictionary/{word}", tag = "account",
+    security(("bearer" = [])), params(("word" = String, Path)),
+    responses((status = 204), (status = 400, body = texink_contracts::ErrorBody)))]
+pub async fn remove_dictionary_word(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+    Path(word): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    principal.require_write()?;
+    let word = dictionary_word(&word)?;
+    ctx.db
+        .preferences()
+        .remove_word(principal.user_id(), &word)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// The caller's editor and appearance preferences.

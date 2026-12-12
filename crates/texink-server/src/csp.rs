@@ -4,7 +4,8 @@
 //! scripts of `index.html`, allowed by their SHA-256 hash, computed when
 //! the server starts. The policy also names the identity provider (token
 //! calls) and the object store (presigned uploads), which come from
-//! configuration rather than the build.
+//! configuration rather than the build. `'wasm-unsafe-eval'` lets the
+//! spellchecker compile its WebAssembly module; it does not allow `eval`.
 
 use base64::Engine as _;
 use sha2::{Digest, Sha256};
@@ -12,7 +13,7 @@ use texink_config::{Config, StorageBackend};
 
 /// Builds the policy for pages served from `index_html`.
 pub fn web_policy(config: &Config, index_html: &str) -> String {
-    let mut scripts = vec!["'self'".to_owned()];
+    let mut scripts = vec!["'self'".to_owned(), "'wasm-unsafe-eval'".to_owned()];
     for body in inline_scripts(index_html) {
         let hash = Sha256::digest(body.as_bytes());
         scripts.push(format!(
@@ -106,13 +107,15 @@ mod tests {
         let expected = base64::engine::general_purpose::STANDARD
             .encode(Sha256::digest(b"\n\t\t\t\tboot();\n\t\t\t"));
         assert!(
-            policy.contains(&format!("script-src 'self' 'sha256-{expected}';")),
+            policy.contains(&format!(
+                "script-src 'self' 'wasm-unsafe-eval' 'sha256-{expected}';"
+            )),
             "{policy}"
         );
         assert!(
             policy.contains("connect-src 'self' https://auth.example.com wss://tex.example.com")
         );
         assert!(policy.contains("frame-ancestors 'none'"));
-        assert!(!policy.contains("unsafe-eval"));
+        assert!(!policy.contains("'unsafe-eval'"));
     }
 }

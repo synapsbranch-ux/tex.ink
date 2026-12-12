@@ -346,3 +346,33 @@ async fn deleting_the_account_removes_it_for_good(pool: PgPool) {
         "{list} {me}"
     );
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn the_personal_dictionary_keeps_words(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let ada = app.login("ada");
+    for word in ["Zitadel", "TexInk", "Zitadel"] {
+        let (status, body) = app
+            .post("/api/v1/me/dictionary", Some(&ada), json!({"word": word}))
+            .await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    }
+    let (status, _) = app
+        .post(
+            "/api/v1/me/dictionary",
+            Some(&ada),
+            json!({"word": "two words"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (_, dict) = app.get("/api/v1/me/dictionary", Some(&ada)).await;
+    assert_eq!(dict["words"], json!(["TexInk", "Zitadel"]));
+    let (status, _) = app.delete("/api/v1/me/dictionary/TexInk", Some(&ada)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, dict) = app.get("/api/v1/me/dictionary", Some(&ada)).await;
+    assert_eq!(dict["words"], json!(["Zitadel"]));
+    // Each user has their own.
+    let bob = app.login("bob");
+    let (_, dict) = app.get("/api/v1/me/dictionary", Some(&bob)).await;
+    assert_eq!(dict["words"], json!([]));
+}

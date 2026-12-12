@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM user_dictionary_words WHERE user_id = $1 AND word = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "679380f84d03712de3f5aa2109d25711f8d93e2465e574efea547ee07f56783e"
+}

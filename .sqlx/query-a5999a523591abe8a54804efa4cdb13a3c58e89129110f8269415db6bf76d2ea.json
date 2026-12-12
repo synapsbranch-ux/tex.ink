@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT word FROM user_dictionary_words WHERE user_id = $1 ORDER BY word",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "word",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_dictionary_words",
+            "name": "word"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a5999a523591abe8a54804efa4cdb13a3c58e89129110f8269415db6bf76d2ea"
+}

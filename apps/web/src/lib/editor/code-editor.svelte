@@ -30,11 +30,13 @@
 		type ProjectIndex,
 		scanBib,
 		scanLatex,
+		spellcheck as spellcheckExtension,
 		visualMode
 	} from '@texink/editor';
 	import { onDestroy } from 'svelte';
 
 	import { searchPackageCatalog } from './package-catalog.ts';
+	import { spellChecker } from './spell.ts';
 	import type { Workspace } from './workspace.svelte.ts';
 
 	interface Props {
@@ -42,17 +44,25 @@
 		fileId: string;
 		settings: EditorSettings;
 		visual: boolean;
+		/** The member's spellcheck preference. */
+		spellcheck?: boolean;
 		/** Receives the view so toolbars and dialogs can run actions on it. */
 		onview?: (view: EditorView | null) => void;
 	}
 
-	let { workspace, fileId, settings, visual, onview }: Props = $props();
+	let { workspace, fileId, settings, visual, spellcheck = true, onview }: Props = $props();
 
 	let host: HTMLDivElement;
 	let view: EditorView | null = null;
 	const controller = new EditorSettingsController();
 	const mode = new Compartment();
 	const editable = new Compartment();
+	const spell = new Compartment();
+
+	/** Spellchecking for the project's language, unless turned off. */
+	function spellFor(on: boolean, lang: string | undefined) {
+		return on && lang && lang !== 'none' ? spellcheckExtension(spellChecker(lang)) : [];
+	}
 
 	/** Labels, citations and macros from every document, for completion. */
 	function buildIndex(): ProjectIndex {
@@ -132,6 +142,7 @@
 						})
 					: [],
 				mode.of(visual ? visualMode() : []),
+				spell.of(spellFor(spellcheck, workspace.project?.spellcheck_language)),
 				editable.of(EditorState.readOnly.of(!workspace.canType)),
 				EditorView.domEventHandlers({
 					// Ctrl/Cmd+click or double-click with Alt: show this line in the PDF.
@@ -159,6 +170,11 @@
 	$effect(() => {
 		const s = settings;
 		if (view) controller.update(view, s);
+	});
+
+	$effect(() => {
+		const ext = spellFor(spellcheck, workspace.project?.spellcheck_language);
+		view?.dispatch({ effects: spell.reconfigure(ext) });
 	});
 
 	$effect(() => {

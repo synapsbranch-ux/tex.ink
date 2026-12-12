@@ -53,6 +53,7 @@
 	let sideTab = $state('files');
 	let assistantOpen = $state(false);
 	let prefs = $state<Omit<EditorSettings, 'dark'>>(DEFAULT_SETTINGS);
+	let spellcheck = $state(true);
 
 	$effect(() => {
 		const ws = new Workspace(id);
@@ -75,6 +76,7 @@
 					line_wrapping: data.line_wrapping
 				};
 				visual = data.default_mode === 'visual';
+				spellcheck = data.spellcheck;
 			})
 			.catch(() => {
 				// Defaults are fine.
@@ -239,6 +241,7 @@
 									fileId={open.id}
 									{settings}
 									{visual}
+									{spellcheck}
 									onview={(v) => (view = v)}
 								/>
 							{/key}

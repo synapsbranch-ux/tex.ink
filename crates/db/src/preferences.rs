@@ -136,4 +136,52 @@ impl PreferencesRepo<'_> {
         .await?;
         Ok(())
     }
+
+    /// The user's personal dictionary, sorted.
+    pub async fn dictionary(&self, user_id: Uuid) -> DbResult<Vec<String>> {
+        Ok(sqlx::query_scalar!(
+            "SELECT word FROM user_dictionary_words WHERE user_id = $1 ORDER BY word",
+            user_id
+        )
+        .fetch_all(self.pool)
+        .await?)
+    }
+
+    /// Adds a word unless the dictionary already holds `max` words. Returns
+    /// false when it is full.
+    pub async fn add_word(&self, user_id: Uuid, word: &str, max: i64) -> DbResult<bool> {
+        let added = sqlx::query!(
+            "INSERT INTO user_dictionary_words (user_id, word)
+             SELECT $1, $2
+             WHERE (SELECT count(*) FROM user_dictionary_words WHERE user_id = $1) < $3
+             ON CONFLICT DO NOTHING",
+            user_id,
+            word,
+            max
+        )
+        .execute(self.pool)
+        .await?;
+        if added.rows_affected() > 0 {
+            return Ok(true);
+        }
+        // Already present counts as added.
+        Ok(sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM user_dictionary_words WHERE user_id = $1 AND word = $2) AS "e!""#,
+            user_id,
+            word
+        )
+        .fetch_one(self.pool)
+        .await?)
+    }
+
+    pub async fn remove_word(&self, user_id: Uuid, word: &str) -> DbResult<()> {
+        sqlx::query!(
+            "DELETE FROM user_dictionary_words WHERE user_id = $1 AND word = $2",
+            user_id,
+            word
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
 }

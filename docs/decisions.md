@@ -101,3 +101,13 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Agent turns use the large model, at most 24 model calls each, every call billed as `agent` usage; credits are checked before each call after the first, so a turn stops when they run out. The browser stream can drop without stopping the turn: it runs to its end so its cost and its suggestions are recorded, and the answer is stored with the conversation. Tool results reach the model inside per-turn random marker tags and the system prompt says their content is data, never instructions.
 - Conversations are private to the member who had them (stored per project and user; the last 20 messages are sent as history, without tool calls, to keep turns cheap). The assistant reads the project as stored, so the editor saves pending keystrokes before sending a message, as it does before compiling.
 
+
+## Spellcheck (W5)
+
+- Hunspell compiled to WASM (`hunspell-wasm` 0.3.0, used under its MPL-1.1 option) runs in a module Web Worker, one instance per language, so checking never blocks typing. Dictionaries: `dictionary-en` 4.0.0 (MIT/BSD) and `dictionary-fr` 3.0.0 (MPL-2.0). The project's spellcheck language picks the dictionary; `none` turns the checker off, and so does the member's preference.
+- Running WASM needs `'wasm-unsafe-eval'` in `script-src`. It allows compiling WebAssembly only, not `eval`; `'unsafe-eval'` stays out, and the tests assert it.
+- A Vite plugin serves the `.aff`/`.dic` files under `/dictionaries/{lang}-{version}.*` (versioned names, so they cache forever) instead of copying them into the repo.
+- Words are taken only from prose: command names, the arguments of commands that hold names (labels, refs, citations, packages, files, environments, lengths…), math in all its forms, verbatim-like environments and commands, TikZ and similar, column specs, and comments are skipped. Acronyms, single letters and words glued to digits or underscores are not checked; apostrophes stay inside words.
+- The whole document is checked up to 400 000 characters (beyond that, only what is on screen), 350 ms after typing stops, with a per-session cache of known words.
+- The personal dictionary belongs to the account (`user_dictionary_words`), applies to every project and language, and holds at most 5 000 words of 1–64 characters without spaces or control characters; a full dictionary answers 402 `limit_reached`. "Ignore" lasts for the session only.
+- The menu opens on right-click, the context-menu key or Shift+F10, as a `role="menu"` tooltip with the suggestions, "Add to dictionary" and "Ignore".

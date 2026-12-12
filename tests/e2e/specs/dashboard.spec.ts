@@ -35,8 +35,9 @@ test('the app is served with a strict content security policy', async ({ request
 	const response = await request.get('/projects');
 	expect(response.status()).toBe(200);
 	const policy = response.headers()['content-security-policy'] ?? '';
-	expect(policy).toMatch(/script-src 'self' 'sha256-[A-Za-z0-9+/=]+'/);
-	expect(policy).not.toContain('unsafe-eval');
+	expect(policy).toMatch(/script-src 'self' 'wasm-unsafe-eval' 'sha256-[A-Za-z0-9+/=]+'/);
+	// WebAssembly for the spellchecker, but never eval.
+	expect(policy).not.toMatch(/'unsafe-eval'/);
 	expect(policy).toContain("frame-ancestors 'none'");
 });
 

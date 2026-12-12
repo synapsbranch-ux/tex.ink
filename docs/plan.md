@@ -29,7 +29,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **W2. Web app shell and dashboard.** Sign-in flow, dashboard with every project action, invitations list, account pages (profile, security link-out to Zitadel, preferences, tokens, plan and usage, deletion). Depends on: W1, A3.
 - [x] **W3. Editor package.** CodeMirror 6 LaTeX language, folding, matching, outline, autocompletion sources, action registry with toolbar, palette and shortcuts, visual mode, formula editor (MathLive), table generator, Markdown to LaTeX, package manager, preferences. Depends on: W1.
 - [x] **W4. Editor screen.** Three resizable columns, file tree with drag and drop, search, PDF panel with pdf.js, log panel, side panel frame. Depends on: W2, W3, A4.
-- [ ] **W5. Spellcheck.** Hunspell WASM in a worker, en and fr dictionaries, LaTeX-aware extraction, personal dictionary. Depends on: W3.
+- [x] **W5. Spellcheck.** Hunspell WASM in a worker, en and fr dictionaries, LaTeX-aware extraction, personal dictionary. Depends on: W3.
 
 ## Phase 3. Collaboration
 

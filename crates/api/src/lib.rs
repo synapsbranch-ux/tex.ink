@@ -123,6 +123,9 @@ where
         routes::ai::ai_status,
         routes::ai::quick_action,
         routes::agent::run_agent,
+        routes::me::get_dictionary,
+        routes::me::add_dictionary_word,
+        routes::me::remove_dictionary_word,
         routes::agent::list_conversations,
         routes::agent::get_conversation,
         routes::agent::delete_conversation,
@@ -187,6 +190,8 @@ where
         texink_db::ai::Conversation,
         texink_db::ai::ChatMessage,
         routes::agent::AgentRequest,
+        routes::me::Dictionary,
+        routes::me::DictionaryWord,
         routes::agent::ConversationDetail,
     )),
     modifiers(&BearerAuth)

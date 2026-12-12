@@ -69,3 +69,4 @@ export {
 	mountFormulaField
 } from './formula';
 export { visualMode } from './visual';
+export { extractWords, spellErrors, spellcheck, type SpellChecker, type Word } from './spell';
