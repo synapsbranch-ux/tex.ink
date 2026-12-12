@@ -3,6 +3,7 @@
 
 pub mod billing;
 pub mod plans;
+pub mod projects;
 pub mod tokens;
 pub mod users;
 
@@ -105,6 +106,14 @@ impl Db {
 
     pub fn billing(&self) -> billing::Billing<'_> {
         billing::Billing { pool: &self.pool }
+    }
+
+    pub fn projects(&self) -> projects::Projects<'_> {
+        projects::Projects { pool: &self.pool }
+    }
+
+    pub fn workspaces(&self) -> projects::Workspaces<'_> {
+        projects::Workspaces { pool: &self.pool }
     }
 
     pub fn plans(&self) -> plans::Plans<'_> {

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE projects SET\n                 name = COALESCE($2, name),\n                 compiler = COALESCE($3, compiler),\n                 spellcheck_language = COALESCE($4, spellcheck_language),\n                 main_document_id = CASE WHEN $5 THEN $6 ELSE main_document_id END,\n                 updated_at = now()\n               WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "compiler",
+            "kind": {
+              "Enum": [
+                "pdflatex",
+                "xelatex",
+                "lualatex",
+                "latex"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fa450fb8d373f1722fe21275f7239f2dbf55e6ad17e559614b99bfceb5320b1d"
+}

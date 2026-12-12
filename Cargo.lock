@@ -2989,6 +2989,7 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "utoipa",
+ "uuid",
 ]
 
 [[package]]

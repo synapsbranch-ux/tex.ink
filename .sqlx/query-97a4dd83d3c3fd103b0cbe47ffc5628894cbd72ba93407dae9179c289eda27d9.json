@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO projects (id, workspace_id, owner_id, name, compiler)\n             VALUES ($1, $2, $3, $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "compiler",
+            "kind": {
+              "Enum": [
+                "pdflatex",
+                "xelatex",
+                "lualatex",
+                "latex"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "97a4dd83d3c3fd103b0cbe47ffc5628894cbd72ba93407dae9179c289eda27d9"
+}

@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.id AS \"id!\", w.name AS \"name!\", true AS \"personal!\", true AS \"admin!\"\n               FROM workspaces w WHERE w.owner_id = $1 AND w.kind = 'personal'\n               UNION ALL\n               SELECT w.id, w.name, false, m.role = 'admin'\n               FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id\n               WHERE m.user_id = $1\n               ORDER BY 3 DESC, 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "personal!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "admin!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "064aa7e5e448772f0036c3f49b5d2d77ee6c0e46012ce68df4d38e7e2740db66"
+}

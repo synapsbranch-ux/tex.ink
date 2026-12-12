@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE project_members\n             SET trashed_at = CASE WHEN $3 THEN now() ELSE NULL END\n             WHERE project_id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "67cc3b1e91600fd11c4ed40fcdf1a1b0a930cca7fc41a5286d22a0b8708a703e"
+}

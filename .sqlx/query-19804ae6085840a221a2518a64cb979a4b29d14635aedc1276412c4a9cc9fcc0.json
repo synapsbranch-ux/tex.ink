@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE project_members SET role = 'editor'\n             WHERE project_id = $1 AND user_id = $2 AND role = 'owner'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "19804ae6085840a221a2518a64cb979a4b29d14635aedc1276412c4a9cc9fcc0"
+}

@@ -17,3 +17,7 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - A past-due subscription keeps its rights until `grace_until` (set by the billing module); a cancelled one keeps them until `current_period_end`.
 - Personal access tokens can be created only from a browser session, never by another token, so a leaked token cannot spawn more.
 - Burst limits are per-replica token buckets keyed by (bucket, account/token/IP), bounded to 100k keys with full buckets dropped first; with N replicas the effective burst is at most N times the limit, which is acceptable for abuse protection.
+- Archive and trash are per member (each collaborator tidies their own dashboard). Permanent deletion is the owner's, only from their trash; other members leave instead.
+- Project settings (name, compiler, spellcheck language) are owner-only, following the role matrix in the build prompt.
+- Project lists are filtered and sorted in the server after one indexed query per user: lists are per-member and small, and this keeps the SQL static and checked at build time.
+- Strangers get `not_found` (not `forbidden`) for projects they are not members of, so ids do not reveal that a project exists.

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE project_members\n             SET archived_at = CASE WHEN $3 THEN now() ELSE NULL END\n             WHERE project_id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ce72793a598dd3fdf7675a17591dc3312a4d1d0c187830bac6e36efe950f6abc"
+}

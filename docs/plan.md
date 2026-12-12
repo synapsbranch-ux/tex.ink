@@ -19,7 +19,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 - [x] **A1. Auth.** `auth` crate: Zitadel JWT validation against cached JWKS, user row creation on first request, ban check, personal access token auth (hashed), admin role + second-factor check from token claims. Local fake OIDC issuer for tests. Depends on: F4, F6.
 - [x] **A2. Plans and entitlements.** `plan_limits` table seeded from the spec table, subscriptions and manual grants, one `resolve_entitlements` function, stable limit error codes, quota counters, in-process token buckets. Depends on: A1.
-- [ ] **A3. Workspaces and projects.** Personal workspace, projects CRUD, views (all, owned, shared, archived, trash), search, sort, rename, archive, trash, restore, delete, copy, transfer, move between workspaces. Role matrix (owner, editor, reviewer, viewer) enforced in one place. Depends on: A2.
+- [~] **A3. Workspaces and projects.** Personal workspace, projects CRUD, views (all, owned, shared, archived, trash), search, sort, rename, archive, trash, restore, delete, copy, transfer, move between workspaces. Role matrix (owner, editor, reviewer, viewer) enforced in one place. Depends on: A2.
 - [ ] **A4. File tree.** Folders, docs, binary files, name rules (unique, 255 bytes), move, rename, delete, uploads by presigned URL with server checks, previews, storage accounting. Depends on: A3, F5.
 - [ ] **A5. Ingest.** Zip import with all validation limits and main-document detection, Markdown import through pandoc in the sandbox, zip download of project and of a version. Depends on: A4, C3.
 
@@ -91,6 +91,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - The v1 repositories (`texink-platform`, `texink-texlive-images`, `texink-templates`, `texink-infra`, `texlinklandingpage`) are not readable from the build environment. Until they are, the editor package, log parser fixtures, sandbox cases, templates and TeX Live image hardening are written from this document alone, and the log parser fixtures are new.
 
 ## Notes on open items
+
+- A3: list with views, workspace filter, search and sort; create blank; settings; per-member archive and trash; delete; leave; transfer; move; workspace list are done. Copy and download need files (A4/A5), create from template needs S4, and the dashboard invitations list comes with S1.
 
 - A1: closed. The fake OIDC issuer for browser tests comes with X4; banned users on open sockets are closed by C1.
 - A2: closed. Usage counters land with the features they count (storage A4, compiles K3, credits I1); each feature applies its own rate-limit bucket.

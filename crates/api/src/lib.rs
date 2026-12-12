@@ -42,6 +42,7 @@ where
     Router::new()
         .merge(routes::me::router())
         .merge(routes::plans::router())
+        .merge(routes::projects::router())
         .merge(routes::tokens::router())
         .with_state(ctx)
 }
@@ -52,6 +53,19 @@ where
         routes::me::get_me,
         routes::me::get_entitlements,
         routes::plans::list_plans,
+        routes::projects::list_projects,
+        routes::projects::create_project,
+        routes::projects::get_project,
+        routes::projects::update_project,
+        routes::projects::delete_project,
+        routes::projects::archive_project,
+        routes::projects::unarchive_project,
+        routes::projects::trash_project,
+        routes::projects::restore_project,
+        routes::projects::leave_project,
+        routes::projects::transfer_project,
+        routes::projects::move_project,
+        routes::projects::list_workspaces,
         routes::tokens::list_tokens,
         routes::tokens::create_token,
         routes::tokens::revoke_token,
@@ -59,6 +73,17 @@ where
     components(schemas(
         routes::me::Me,
         routes::plans::PlanInfo,
+        routes::projects::Project,
+        routes::projects::UserRef,
+        routes::projects::CompilerName,
+        routes::projects::View,
+        routes::projects::Sort,
+        routes::projects::Order,
+        routes::projects::CreateProject,
+        routes::projects::UpdateProject,
+        routes::projects::TransferProject,
+        routes::projects::MoveProject,
+        routes::projects::Workspace,
         routes::tokens::TokenInfo,
         routes::tokens::CreateToken,
         routes::tokens::CreatedToken,
