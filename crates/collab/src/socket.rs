@@ -14,10 +14,15 @@ use texink_contracts::{ApiError, ErrorCode, ProjectRole};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-use crate::hub::{Hub, JoinError};
+use crate::hub::{Hub, JoinError, Route};
 use crate::protocol::{self, close};
 use crate::room::{Command, Outgoing};
 use crate::token::CollabTokens;
+
+/// Header a server sets when it relays a socket to the lease owner. A
+/// server that receives a relayed socket for a document it does not own
+/// refuses it, so relays never chain.
+pub const RELAY_HEADER: &str = "x-texink-relay";
 
 /// A socket that sends nothing (not even a pong) for this long is closed.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(75);
@@ -82,17 +87,55 @@ async fn open(
             }
             Err(error) => return ApiError::from(error).into_response(),
         };
-    let hub = state.hub.clone();
+    let relayed = headers.contains_key(RELAY_HEADER);
+    let session = Session {
+        hub: state.hub.clone(),
+        tokens: state.tokens.clone(),
+        project_id: claims.project_id,
+        user_id: claims.user_id,
+        role,
+        relayed,
+    };
     ws.max_message_size(protocol::MAX_FRAME_BYTES)
         .max_frame_size(protocol::MAX_FRAME_BYTES)
-        .on_upgrade(move |socket| serve(socket, hub, claims.project_id, claims.user_id, role))
+        .on_upgrade(move |socket| serve(socket, session))
 }
 
-async fn serve(socket: WebSocket, hub: Hub, project_id: Uuid, user_id: Uuid, role: ProjectRole) {
+struct Session {
+    hub: Hub,
+    tokens: CollabTokens,
+    project_id: Uuid,
+    user_id: Uuid,
+    role: ProjectRole,
+    relayed: bool,
+}
+
+async fn serve(socket: WebSocket, session: Session) {
+    let Session {
+        hub,
+        tokens,
+        project_id,
+        user_id,
+        role,
+        relayed,
+    } = session;
     let (mut sink, mut stream) = socket.split();
     let (outbox_tx, mut outbox) = mpsc::channel(hub.options().outbox_capacity);
     let (conn, room) = match hub.join(project_id, user_id, role, outbox_tx).await {
-        Ok(joined) => joined,
+        Ok(Route::Local(conn, room)) => (conn, room),
+        Ok(Route::Remote(address)) => {
+            if relayed {
+                let _ = sink
+                    .send(close_frame(close::TRY_AGAIN, "document moved"))
+                    .await;
+                return;
+            }
+            metrics::gauge!(texink_telemetry::names::OPEN_SOCKETS).increment(1.0);
+            let (token, _) = tokens.issue(user_id, project_id, role);
+            relay(sink, stream, &address, &token).await;
+            metrics::gauge!(texink_telemetry::names::OPEN_SOCKETS).decrement(1.0);
+            return;
+        }
         Err(error) => {
             let code = match error {
                 JoinError::ShuttingDown => close::RESTART,
@@ -150,6 +193,103 @@ async fn serve(socket: WebSocket, hub: Hub, project_id: Uuid, user_id: Uuid, rol
     }
     let _ = room.send(Command::Leave { conn }).await;
     metrics::gauge!(texink_telemetry::names::OPEN_SOCKETS).decrement(1.0);
+}
+
+type BrowserSink = futures_util::stream::SplitSink<WebSocket, WsMessage>;
+type BrowserStream = futures_util::stream::SplitStream<WebSocket>;
+
+/// Pipes a browser socket to the server that owns the document. Access is
+/// checked again there, and its close codes are passed through.
+async fn relay(mut sink: BrowserSink, mut stream: BrowserStream, address: &str, token: &str) {
+    use tokio_tungstenite::tungstenite::Message as Upstream;
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+
+    let base = address
+        .replacen("https://", "wss://", 1)
+        .replacen("http://", "ws://", 1);
+    let request = format!("{base}/collab?token={token}")
+        .into_client_request()
+        .map(|mut request| {
+            request
+                .headers_mut()
+                .insert(RELAY_HEADER, axum::http::HeaderValue::from_static("1"));
+            request
+        });
+    let connected = match request {
+        Ok(request) => {
+            tokio::time::timeout(
+                Duration::from_secs(5),
+                tokio_tungstenite::connect_async(request),
+            )
+            .await
+        }
+        Err(error) => {
+            tracing::error!(%error, %address, "bad relay address");
+            let _ = sink
+                .send(close_frame(close::TRY_AGAIN, "document unavailable"))
+                .await;
+            return;
+        }
+    };
+    let Ok(Ok((upstream, _))) = connected else {
+        tracing::warn!(%address, "could not reach the server holding the document");
+        let _ = sink
+            .send(close_frame(close::TRY_AGAIN, "document unavailable"))
+            .await;
+        return;
+    };
+    let (mut up_sink, mut up_stream) = upstream.split();
+    let mut ping = tokio::time::interval(PING_EVERY);
+    ping.reset();
+    let mut last_seen = Instant::now();
+    loop {
+        tokio::select! {
+            frame = stream.next() => match frame {
+                Some(Ok(WsMessage::Binary(data))) => {
+                    last_seen = Instant::now();
+                    if up_sink.send(Upstream::Binary(data)).await.is_err() {
+                        let _ = sink.send(close_frame(close::TRY_AGAIN, "document unavailable")).await;
+                        break;
+                    }
+                }
+                Some(Ok(WsMessage::Ping(_) | WsMessage::Pong(_))) => last_seen = Instant::now(),
+                Some(Ok(WsMessage::Text(_))) => {
+                    let _ = sink.send(close_frame(close::BAD_MESSAGE, "binary frames only")).await;
+                    break;
+                }
+                Some(Ok(WsMessage::Close(_)) | Err(_)) | None => break,
+            },
+            frame = up_stream.next() => match frame {
+                Some(Ok(Upstream::Binary(data))) => {
+                    if sink.send(WsMessage::Binary(data)).await.is_err() {
+                        break;
+                    }
+                }
+                Some(Ok(Upstream::Close(frame))) => {
+                    let (code, reason) = frame.map_or((close::TRY_AGAIN, String::new()), |f| {
+                        (u16::from(f.code), f.reason.to_string())
+                    });
+                    let _ = sink
+                        .send(WsMessage::Close(Some(CloseFrame { code, reason: reason.into() })))
+                        .await;
+                    break;
+                }
+                Some(Ok(_)) => {}
+                Some(Err(_)) | None => {
+                    let _ = sink.send(close_frame(close::TRY_AGAIN, "document moved")).await;
+                    break;
+                }
+            },
+            _ = ping.tick() => {
+                if last_seen.elapsed() > IDLE_TIMEOUT
+                    || sink.send(WsMessage::Ping(Default::default())).await.is_err()
+                {
+                    break;
+                }
+            }
+        }
+    }
+    let _ = up_sink.close().await;
 }
 
 fn close_frame(code: u16, reason: &'static str) -> WsMessage {

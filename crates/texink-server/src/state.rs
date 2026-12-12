@@ -65,7 +65,7 @@ impl AppState {
         metrics: PrometheusHandle,
         room_options: texink_collab::RoomOptions,
     ) -> Self {
-        let hub = texink_collab::Hub::new(db.clone(), room_options);
+        let hub = texink_collab::Hub::new(db.clone(), room_options, config.server.internal_url());
         Self {
             inner: Arc::new(Inner {
                 config,

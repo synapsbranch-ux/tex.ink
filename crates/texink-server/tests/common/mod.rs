@@ -2,6 +2,8 @@
 //! Shared helpers for server integration tests: the full router on a fresh
 //! database, with a test token issuer.
 
+pub mod collab_client;
+
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
@@ -24,6 +26,7 @@ pub fn room_options() -> texink_collab::RoomOptions {
         idle_unload: std::time::Duration::from_millis(300),
         resync_interval: std::time::Duration::from_millis(500),
         outbox_capacity: 512,
+        lease_ttl: std::time::Duration::from_millis(900),
     }
 }
 

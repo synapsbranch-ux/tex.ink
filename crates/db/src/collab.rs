@@ -152,6 +152,86 @@ impl Collab<'_> {
         Ok(true)
     }
 
+    /// Takes the lease on a project's live document for `owner`, unless
+    /// another owner holds an unexpired one. Returns `None` when `owner`
+    /// now holds it, or the current owner's address.
+    pub async fn acquire_lease(
+        &self,
+        project_id: Uuid,
+        owner: &str,
+        address: &str,
+        ttl_secs: f64,
+    ) -> DbResult<Option<String>> {
+        // The lease can be released between the two statements; try again
+        // then.
+        for _ in 0..3 {
+            let taken = sqlx::query_scalar!(
+                "INSERT INTO collab_leases (project_id, owner, address, expires_at)
+                 VALUES ($1, $2, $3, now() + make_interval(secs => $4))
+                 ON CONFLICT (project_id) DO UPDATE
+                   SET owner = EXCLUDED.owner, address = EXCLUDED.address,
+                       expires_at = EXCLUDED.expires_at
+                   WHERE collab_leases.owner = EXCLUDED.owner
+                      OR collab_leases.expires_at < now()
+                      -- Only one live server answers at an address, so a
+                      -- lease left there by an earlier process is stale.
+                      OR collab_leases.address = EXCLUDED.address
+                 RETURNING owner",
+                project_id,
+                owner,
+                address,
+                ttl_secs
+            )
+            .fetch_optional(self.pool)
+            .await?;
+            if taken.is_some() {
+                return Ok(None);
+            }
+            let current = sqlx::query_scalar!(
+                "SELECT address FROM collab_leases WHERE project_id = $1",
+                project_id
+            )
+            .fetch_optional(self.pool)
+            .await?;
+            if let Some(address) = current {
+                return Ok(Some(address));
+            }
+        }
+        Err(crate::DbError::Conflict(
+            "the live document lease keeps changing",
+        ))
+    }
+
+    /// Extends a lease `owner` holds. Returns false when it no longer does.
+    pub async fn renew_lease(
+        &self,
+        project_id: Uuid,
+        owner: &str,
+        ttl_secs: f64,
+    ) -> DbResult<bool> {
+        let result = sqlx::query!(
+            "UPDATE collab_leases SET expires_at = now() + make_interval(secs => $3)
+             WHERE project_id = $1 AND owner = $2",
+            project_id,
+            owner,
+            ttl_secs
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(result.rows_affected() == 1)
+    }
+
+    pub async fn release_lease(&self, project_id: Uuid, owner: &str) -> DbResult<()> {
+        sqlx::query!(
+            "DELETE FROM collab_leases WHERE project_id = $1 AND owner = $2",
+            project_id,
+            owner
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
+
     /// Number of updates waiting to be compacted, per project, for projects
     /// with at least `min` of them.
     pub async fn backlog(&self, min: i64, limit: i64) -> DbResult<Vec<(Uuid, i64)>> {

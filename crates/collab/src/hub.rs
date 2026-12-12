@@ -31,10 +31,20 @@ struct RoomHandle {
     tx: mpsc::Sender<Command>,
 }
 
+/// Where a socket is served.
+pub(crate) enum Route {
+    /// By a room on this server.
+    Local(ConnId, mpsc::Sender<Command>),
+    /// By the server at this address, which holds the lease.
+    Remote(String),
+}
+
 pub(crate) struct HubShared {
     pub(crate) db: Db,
-    /// Origin written on this server's log rows.
+    /// Origin written on this server's log rows, and lease owner name.
     pub(crate) origin: String,
+    /// URL other servers use to reach this one.
+    address: String,
     pub(crate) options: RoomOptions,
     rooms: Mutex<HashMap<Uuid, RoomHandle>>,
     generations: AtomicU64,
@@ -61,6 +71,18 @@ impl HubShared {
             rooms.remove(&project_id);
         }
     }
+
+    /// Gives up this server's lease on a project.
+    pub(crate) async fn release(&self, project_id: Uuid) {
+        if let Err(error) = self
+            .db
+            .collab()
+            .release_lease(project_id, &self.origin)
+            .await
+        {
+            tracing::warn!(%error, %project_id, "could not release the lease");
+        }
+    }
 }
 
 /// Live documents on this server.
@@ -78,11 +100,13 @@ impl std::fmt::Debug for Hub {
 }
 
 impl Hub {
-    pub fn new(db: Db, options: RoomOptions) -> Self {
+    /// `address` is the URL other servers use to reach this one.
+    pub fn new(db: Db, options: RoomOptions, address: String) -> Self {
         Self {
             shared: Arc::new(HubShared {
                 db,
                 origin: format!("collab:{}", Uuid::now_v7()),
+                address,
                 options,
                 rooms: Mutex::new(HashMap::new()),
                 generations: AtomicU64::new(0),
@@ -143,14 +167,15 @@ impl Hub {
         self.shared.rooms().values().map(|r| r.tx.clone()).collect()
     }
 
-    /// Adds a socket to a project's room, loading the document if needed.
+    /// Adds a socket to a project's room, loading the document if this
+    /// server can take the lease, or names the server that holds it.
     pub(crate) async fn join(
         &self,
         project_id: Uuid,
         user_id: Uuid,
         role: ProjectRole,
         outbox: mpsc::Sender<Outgoing>,
-    ) -> Result<(ConnId, mpsc::Sender<Command>), JoinError> {
+    ) -> Result<Route, JoinError> {
         let conn = self.shared.conns.fetch_add(1, Ordering::Relaxed);
         // A room that is unloading answers "retry"; the next attempt makes
         // a fresh one.
@@ -158,7 +183,30 @@ impl Hub {
             if self.is_closing() {
                 return Err(JoinError::ShuttingDown);
             }
-            let room = self.room(project_id);
+            let room = match self.existing(project_id) {
+                Some(room) if !room.is_closed() => room,
+                _ => {
+                    let lease = self
+                        .shared
+                        .db
+                        .collab()
+                        .acquire_lease(
+                            project_id,
+                            &self.shared.origin,
+                            &self.shared.address,
+                            self.shared.options.lease_ttl.as_secs_f64(),
+                        )
+                        .await;
+                    match lease {
+                        Ok(None) => self.room(project_id),
+                        Ok(Some(address)) => return Ok(Route::Remote(address)),
+                        Err(error) => {
+                            tracing::warn!(%error, %project_id, "could not take the lease");
+                            return Err(JoinError::Unavailable);
+                        }
+                    }
+                }
+            };
             let (reply, answer) = oneshot::channel();
             let command = Command::Join {
                 conn,
@@ -171,7 +219,7 @@ impl Hub {
                 continue;
             }
             if answer.await == Ok(true) {
-                return Ok((conn, room));
+                return Ok(Route::Local(conn, room));
             }
         }
         Err(JoinError::Unavailable)

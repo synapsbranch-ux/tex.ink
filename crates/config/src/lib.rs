@@ -41,6 +41,10 @@ pub struct ServerConfig {
     pub bind: SocketAddr,
     /// Public origin of the installation, such as `https://tex.ink`.
     pub public_url: String,
+    /// URL other servers use to reach this one directly, such as
+    /// `http://10.0.0.5:8080`. Collaboration sockets are relayed here when
+    /// this server owns a live document. Empty means `http://<bind>`.
+    pub internal_url: Option<String>,
     /// Directory holding the built web app, served at `/`. Empty disables it.
     pub web_dir: Option<PathBuf>,
     /// Seconds a request may take before it is cancelled.
@@ -166,11 +170,22 @@ impl Default for Config {
     }
 }
 
+impl ServerConfig {
+    /// The URL other servers use to reach this one.
+    pub fn internal_url(&self) -> String {
+        match &self.internal_url {
+            Some(url) if !url.trim().is_empty() => url.trim().trim_end_matches('/').to_owned(),
+            _ => format!("http://{}", self.bind),
+        }
+    }
+}
+
 impl Default for ServerConfig {
     fn default() -> Self {
         Self {
             bind: SocketAddr::from(([127, 0, 0, 1], 8080)),
             public_url: "http://localhost:8080".into(),
+            internal_url: None,
             web_dir: None,
             request_timeout_secs: 30,
             shutdown_grace_secs: 20,

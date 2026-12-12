@@ -34,7 +34,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 ## Phase 3. Collaboration
 
 - [x] **C1. Collab server.** `collab` crate: `yrs` document per project, y-sync + awareness over one socket per tab, TexInk event channel, short-lived collab tokens bound to user, project and role, update log batching, snapshots, compaction, eviction. Depends on: A3, F7.
-- [ ] **C2. Multi-replica.** Document lease rows, socket relay to the owner replica, lease expiry and rebuild, live role change and removal. Yjs (Node) <-> `yrs` cross-implementation test with reconnect and concurrent edits. Depends on: C1.
+- [x] **C2. Multi-replica.** Document lease rows, socket relay to the owner replica, lease expiry and rebuild, live role change and removal. Yjs (Node) <-> `yrs` cross-implementation test with reconnect and concurrent edits. Depends on: C1.
 - [ ] **C3. Collab client.** `collab-client` package: provider, reconnect with backoff, offline buffer, presence, follow mode, connection banner. Depends on: C1, W3.
 
 ## Phase 4. Compilation

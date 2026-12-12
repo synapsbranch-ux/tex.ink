@@ -79,6 +79,9 @@ pub struct RoomOptions {
     pub resync_interval: Duration,
     /// Messages queued for one socket before it is dropped as too slow.
     pub outbox_capacity: usize,
+    /// How long a live document's lease lasts without renewal. It is
+    /// renewed every third of this.
+    pub lease_ttl: Duration,
 }
 
 impl Default for RoomOptions {
@@ -89,6 +92,7 @@ impl Default for RoomOptions {
             idle_unload: Duration::from_secs(30),
             resync_interval: Duration::from_secs(15),
             outbox_capacity: 512,
+            lease_ttl: Duration::from_secs(15),
         }
     }
 }
@@ -128,6 +132,7 @@ pub(crate) struct Room {
     /// Highest log id seen.
     cursor: i64,
     empty_since: Option<Instant>,
+    lease_renewed: Instant,
 }
 
 impl Room {
@@ -145,6 +150,7 @@ impl Room {
             Err(error) => {
                 tracing::error!(%project_id, %error, "could not load the live document");
                 hub.forget(project_id, generation);
+                hub.release(project_id).await;
                 drain(&mut rx).await;
                 return;
             }
@@ -162,6 +168,7 @@ impl Room {
             in_log: ids.into_iter().collect(),
             cursor,
             empty_since: Some(Instant::now()),
+            lease_renewed: Instant::now(),
         };
         metrics::gauge!(texink_telemetry::names::OPEN_DOCUMENTS).increment(1.0);
         room.serve(&mut rx).await;
@@ -174,7 +181,10 @@ impl Room {
         flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let mut resync = tokio::time::interval(options.resync_interval);
         resync.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        let housekeeping_every = options.idle_unload.min(Duration::from_secs(1));
+        let housekeeping_every = options
+            .idle_unload
+            .min(Duration::from_secs(1))
+            .min(options.lease_ttl / 3);
         let mut housekeeping = tokio::time::interval(housekeeping_every);
         loop {
             tokio::select! {
@@ -184,6 +194,7 @@ impl Room {
                         self.close_all(close::RESTART, "server restarting");
                         self.persist_all().await;
                         self.hub.forget(self.project_id, self.generation);
+                        self.hub.release(self.project_id).await;
                         let _ = done.send(());
                         drain(rx).await;
                         return;
@@ -204,10 +215,48 @@ impl Room {
                     if idle {
                         self.persist_all().await;
                         self.hub.forget(self.project_id, self.generation);
+                        self.hub.release(self.project_id).await;
+                        drain(rx).await;
+                        return;
+                    }
+                    if !self.keep_lease().await {
+                        // Another server took the document over: send
+                        // everyone there.
+                        tracing::warn!(project_id = %self.project_id, "lost the live document lease");
+                        self.close_all(close::TRY_AGAIN, "document moved");
+                        self.persist_all().await;
+                        self.hub.forget(self.project_id, self.generation);
                         drain(rx).await;
                         return;
                     }
                 }
+            }
+        }
+    }
+
+    /// Renews the lease when due. Returns false once it is lost, or once
+    /// renewal has failed for long enough that another server may have
+    /// taken over.
+    async fn keep_lease(&mut self) -> bool {
+        let ttl = self.hub.options.lease_ttl;
+        if self.lease_renewed.elapsed() < ttl / 3 {
+            return true;
+        }
+        match self
+            .hub
+            .db
+            .collab()
+            .renew_lease(self.project_id, &self.hub.origin, ttl.as_secs_f64())
+            .await
+        {
+            Ok(true) => {
+                self.lease_renewed = Instant::now();
+                true
+            }
+            Ok(false) => false,
+            Err(error) => {
+                tracing::warn!(%error, project_id = %self.project_id, "could not renew the lease");
+                self.lease_renewed.elapsed() < ttl * 2 / 3
             }
         }
     }

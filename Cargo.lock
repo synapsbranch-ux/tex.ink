@@ -3181,6 +3181,7 @@ dependencies = [
  "thiserror",
  "time",
  "tokio",
+ "tokio-tungstenite",
  "tracing",
  "uuid",
  "yrs",

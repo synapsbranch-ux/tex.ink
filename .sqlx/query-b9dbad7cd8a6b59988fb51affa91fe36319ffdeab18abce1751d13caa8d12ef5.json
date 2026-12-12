@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE collab_leases SET expires_at = now() + make_interval(secs => $3)\n             WHERE project_id = $1 AND owner = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b9dbad7cd8a6b59988fb51affa91fe36319ffdeab18abce1751d13caa8d12ef5"
+}

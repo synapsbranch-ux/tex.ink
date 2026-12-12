@@ -53,6 +53,14 @@ jobs:
           echo "TEST_S3_ENDPOINT=http://127.0.0.1:8333" >> "$GITHUB_ENV"
         env:
           SEAWEEDFS_SHA256: e20d33496bb982551add00186127794731c61933f49d50e3c37ffbc80853cee9
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install JavaScript dependencies (Yjs interoperability test)
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          echo "TEST_YJS_CLIENT=$GITHUB_WORKSPACE/tests/interop/yjs-client.mjs" >> "$GITHUB_ENV"
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy

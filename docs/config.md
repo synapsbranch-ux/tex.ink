@@ -7,6 +7,7 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `mode` | `development` | | `development` or `production` |
 | `server.bind` | `127.0.0.1:8080` | | Listen address |
 | `server.public_url` | `http://localhost:8080` | | Public origin of the installation |
+| `server.internal_url` | `http://<bind>` | | URL other servers use to reach this one; collaboration sockets are relayed to the server that owns a live document |
 | `server.web_dir` | none | | Directory of the built web app served at `/` |
 | `server.request_timeout_secs` | `30` | | Request timeout |
 | `server.shutdown_grace_secs` | `20` | | Time allowed to drain on shutdown |

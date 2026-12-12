@@ -51,6 +51,13 @@ everyone else and removes them when the socket closes. A socket may claim up
 to 4 client ids, cannot overwrite ids another socket owns, and each state is
 at most 16 KiB. Put a display name in presence, never an email address.
 
+## Several servers
+
+Any server can accept the socket. If another server owns the live
+document, the socket is relayed there transparently; the client sees no
+difference. When the owner restarts or hands the document over, sockets
+close with 1012 or 1013 and the next connection reaches the new owner.
+
 ## Close codes
 
 | Code | Meaning | Client action |

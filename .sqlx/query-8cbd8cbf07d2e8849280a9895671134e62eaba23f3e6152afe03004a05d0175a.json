@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO collab_leases (project_id, owner, address, expires_at)\n                 VALUES ($1, $2, $3, now() + make_interval(secs => $4))\n                 ON CONFLICT (project_id) DO UPDATE\n                   SET owner = EXCLUDED.owner, address = EXCLUDED.address,\n                       expires_at = EXCLUDED.expires_at\n                   WHERE collab_leases.owner = EXCLUDED.owner\n                      OR collab_leases.expires_at < now()\n                      -- Only one live server answers at an address, so a\n                      -- lease left there by an earlier process is stale.\n                      OR collab_leases.address = EXCLUDED.address\n                 RETURNING owner",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "owner",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "collab_leases",
+            "name": "owner"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8cbd8cbf07d2e8849280a9895671134e62eaba23f3e6152afe03004a05d0175a"
+}
