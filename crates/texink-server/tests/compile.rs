@@ -403,3 +403,92 @@ async fn running_compiles_can_be_stopped_and_survive_a_lost_worker(pool: PgPool)
         .await;
     wait_finished(&app, &token, project).await;
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn synctex_jumps_between_source_and_pdf(pool: PgPool) {
+    if !tex_available() {
+        return;
+    }
+    let (app, addr) = server(pool).await;
+    let w1 = worker(addr, "w1").await;
+    let token = app.login("alice");
+    let project = new_project(&app, &token).await;
+    let (_, folder) = app
+        .post(
+            &format!("/api/v1/projects/{project}/files"),
+            Some(&token),
+            json!({"kind": "folder", "name": "chap"}),
+        )
+        .await;
+    new_doc(
+        &app,
+        &token,
+        project,
+        "main.tex",
+        "\\documentclass{article}\n\\begin{document}\nHello world.\n\n\\input{chap/one}\n\\newpage\nSecond page text.\n\\end{document}\n",
+    )
+    .await;
+    let (status, _) = app
+        .post(
+            &format!("/api/v1/projects/{project}/files"),
+            Some(&token),
+            json!({"kind": "doc", "name": "one.tex", "parent_id": folder["id"],
+                   "content": "Chapter one text here.\n\nMore text.\n"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    app.post(
+        &format!("/api/v1/projects/{project}/compile"),
+        Some(&token),
+        json!({}),
+    )
+    .await;
+    let done = wait_finished(&app, &token, project).await;
+    assert_eq!(done["status"], "succeeded", "{done}");
+    let base = format!(
+        "/api/v1/projects/{project}/compiles/{}/synctex",
+        done["id"].as_str().unwrap()
+    );
+
+    let (status, found) = app
+        .get(
+            &format!("{base}/forward?file=chap/one.tex&line=1"),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{found}");
+    let rect = &found["rects"][0];
+    assert_eq!(rect["page"], 1);
+    assert!((rect["x"].as_f64().unwrap() - 133.77).abs() < 0.1, "{rect}");
+    let (_, second) = app
+        .get(
+            &format!("{base}/forward?file=main.tex&line=7"),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(second["rects"][0]["page"], 2);
+    let (_, none) = app
+        .get(
+            &format!("{base}/forward?file=nope.tex&line=1"),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(none["rects"], json!([]));
+
+    let (status, source) = app
+        .get(&format!("{base}/inverse?page=1&x=150&y=149"), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{source}");
+    assert_eq!(source, json!({"file": "chap/one.tex", "line": 1}));
+    let (_, source) = app
+        .get(&format!("{base}/inverse?page=2&x=150&y=137"), Some(&token))
+        .await;
+    assert_eq!(source, json!({"file": "main.tex", "line": 7}));
+
+    let mallory = app.login("mallory");
+    let (status, _) = app
+        .get(&format!("{base}/inverse?page=1&x=1&y=1"), Some(&mallory))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    w1.stop.cancel();
+}

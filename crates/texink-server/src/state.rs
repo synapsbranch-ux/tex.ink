@@ -26,6 +26,7 @@ struct Inner {
     collab_tokens: texink_collab::CollabTokens,
     hub: texink_collab::Hub,
     scheduler: texink_compile::Scheduler,
+    synctex: texink_api::routes::synctex::SynctexCache,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -85,6 +86,7 @@ impl AppState {
                 collab_tokens: texink_collab::CollabTokens::new(secret),
                 hub,
                 scheduler,
+                synctex: Default::default(),
                 roles,
                 metrics,
                 shutting_down: AtomicBool::new(false),
@@ -125,6 +127,10 @@ impl AppState {
     /// Compile scheduler; it runs only with the compile role.
     pub fn scheduler(&self) -> &texink_compile::Scheduler {
         &self.inner.scheduler
+    }
+
+    pub fn synctex(&self) -> &texink_api::routes::synctex::SynctexCache {
+        &self.inner.synctex
     }
 
     pub fn roles(&self) -> &BTreeSet<Role> {

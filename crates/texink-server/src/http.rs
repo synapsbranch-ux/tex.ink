@@ -28,6 +28,7 @@ pub fn build_router(state: AppState) -> Router {
         limits: state.limits().clone(),
         storage: state.storage().clone(),
         collab_tokens: state.collab_tokens().clone(),
+        synctex: state.synctex().clone(),
     })
     .route(
         "/openapi.json",

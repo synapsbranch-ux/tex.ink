@@ -17,6 +17,7 @@ texink-entitlements.workspace = true
 texink-storage.workspace = true
 texink-ingest.workspace = true
 texink-latex-log.workspace = true
+texink-synctex.workspace = true
 tempfile.workspace = true
 tokio.workspace = true
 texink-collab.workspace = true

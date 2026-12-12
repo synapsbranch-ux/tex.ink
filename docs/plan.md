@@ -42,7 +42,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **K1. Log parser.** `latex-log` crate: port of the v1 parser with fixtures (LaTeX, BibTeX, Biber). Depends on: F1.
 - [~] **K2. Compiler worker.** `texink-compiler`: dial-out connection with worker key, slots, manifest fetch by hash, per-project cache, latexmk run, sandbox tier detection and drivers (gVisor, bwrap, plain), presigned upload, stop and cache clear. TeX Live 2026 image hardening. Depends on: F5.
 - [x] **K3. Scheduler.** `compile` crate: queue table, deficit round robin by account weight, concurrency per plan, replace-waiting rule, one compile per project, warm-worker affinity, freshness flush before compile, results pushed to editors, output expiry. Depends on: K1, K2, C1, A2.
-- [ ] **K4. SyncTeX.** `synctex` crate and both jump directions in the editor. Depends on: K3, W4.
+- [~] **K4. SyncTeX.** `synctex` crate and both jump directions in the editor. Depends on: K3, W4.
 - [ ] **K5. Sandbox suite.** `tests/sandbox/` malicious documents run in CI against the compiler image; texcount, pandoc and figure previews through the same sandbox. Depends on: K2.
 
 ## Phase 5. Review and history
@@ -91,6 +91,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - The v1 repositories (`texink-platform`, `texink-texlive-images`, `texink-templates`, `texink-infra`, `texlinklandingpage`) are not readable from the build environment. Until they are, the editor package, log parser fixtures, sandbox cases, templates and TeX Live image hardening are written from this document alone, and the log parser fixtures are new.
 
 ## Notes on open items
+
+- K4: the `synctex` crate (checked against the `synctex` command-line tool on a real pdfTeX file) and the forward and inverse API routes are done; the editor and PDF viewer side lands with W4.
 
 - K2: the worker, protocol, per-project cache, namespace and plain sandbox tiers, time limit and stop are done and tested with real latexmk. The gVisor tier moves to K5 with the sandbox suite; hardening the TeX Live 2026 image comes with the compiler image in D1.
 

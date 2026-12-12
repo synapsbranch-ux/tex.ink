@@ -22,6 +22,7 @@ pub struct ApiContext {
     pub limits: RateLimiter,
     pub storage: texink_storage::Storage,
     pub collab_tokens: texink_collab::CollabTokens,
+    pub synctex: routes::synctex::SynctexCache,
 }
 
 impl FromRef<ApiContext> for Authenticator {
@@ -44,6 +45,7 @@ where
     Router::new()
         .merge(routes::collab::router())
         .merge(routes::compile::router())
+        .merge(routes::synctex::router())
         .merge(routes::me::router())
         .merge(routes::files::router())
         .merge(routes::imports::router())
@@ -61,6 +63,8 @@ where
         routes::compile::latest_compile,
         routes::compile::get_compile,
         routes::compile::stop_compile,
+        routes::synctex::forward,
+        routes::synctex::inverse,
         routes::me::get_me,
         routes::me::get_entitlements,
         routes::plans::list_plans,
@@ -99,6 +103,9 @@ where
         routes::compile::CompileStatus,
         routes::compile::CompileOutputs,
         routes::compile::CompileInfo,
+        routes::synctex::ForwardResult,
+        routes::synctex::SourcePosition,
+        texink_synctex::Rect,
         texink_latex_log::Entry,
         texink_latex_log::Level,
         texink_latex_log::Tool,

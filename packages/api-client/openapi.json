@@ -982,6 +982,165 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/compiles/{compile}/synctex/forward": {
+      "get": {
+        "tags": [
+          "compile"
+        ],
+        "summary": "Where a source line appears in the compile's PDF.",
+        "operationId": "forward",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "compile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "description": "Project path of the source file, such as `chapters/intro.tex`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "line",
+            "in": "path",
+            "description": "1-based line.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForwardResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/compiles/{compile}/synctex/inverse": {
+      "get": {
+        "tags": [
+          "compile"
+        ],
+        "summary": "The source line behind a point of the compile's PDF.",
+        "operationId": "inverse",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "compile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "description": "1-based page.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "description": "PDF points from the left edge.",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "description": "PDF points from the top edge.",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcePosition"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/copy": {
       "post": {
         "tags": [
@@ -2414,6 +2573,21 @@
           }
         }
       },
+      "ForwardResult": {
+        "type": "object",
+        "required": [
+          "rects"
+        ],
+        "properties": {
+          "rects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rect"
+            },
+            "description": "Boxes of the typeset line, in PDF points from each page's top-left\ncorner. Empty when the line produced nothing."
+          }
+        }
+      },
       "HealthStatus": {
         "type": "object",
         "required": [
@@ -2813,6 +2987,40 @@
           "owner"
         ]
       },
+      "Rect": {
+        "type": "object",
+        "description": "A rectangle on a page, in PDF points from the page's top-left corner.",
+        "required": [
+          "page",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "height": {
+            "type": "number",
+            "format": "double"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "width": {
+            "type": "number",
+            "format": "double"
+          },
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Scope": {
         "type": "string",
         "enum": [
@@ -2828,6 +3036,25 @@
           "created",
           "owner"
         ]
+      },
+      "SourcePosition": {
+        "type": "object",
+        "required": [
+          "file",
+          "line"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Project path of the source file."
+          },
+          "line": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1-based line.",
+            "minimum": 0
+          }
+        }
       },
       "StartCompile": {
         "type": "object",
