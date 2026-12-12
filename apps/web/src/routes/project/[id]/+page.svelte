@@ -36,6 +36,7 @@
 	import { Pane, PaneGroup, PaneResizer } from 'paneforge';
 
 	import AiDialog from '#lib/editor/ai-dialog.svelte';
+	import FigureDialog from '#lib/editor/figure-dialog.svelte';
 	import AssistantPanel from '#lib/editor/assistant-panel.svelte';
 	import CodeEditor from '#lib/editor/code-editor.svelte';
 	import AccountMenu from '#lib/account-menu.svelte';
@@ -216,6 +217,16 @@
 		{ id: 'screen.visual', label: 'Switch to visual mode', run: () => (visual = true) },
 		{ id: 'screen.code', label: 'Switch to code mode', run: () => (visual = false) },
 		{ id: 'screen.table', label: 'Insert a table', run: () => (tool = 'table') },
+		{
+			id: 'screen.figure',
+			label: 'Draw a figure with AI',
+			run: () => workspace?.figures.start('figure', view)
+		},
+		{
+			id: 'screen.image',
+			label: 'Generate an image with AI',
+			run: () => workspace?.figures.start('image', view)
+		},
 		{ id: 'screen.formula', label: 'Formula editor', run: () => (tool = 'formula') },
 		{ id: 'screen.markdown', label: 'Paste Markdown as LaTeX', run: () => (tool = 'markdown') },
 		{ id: 'screen.packages', label: 'Packages', run: () => (tool = 'packages') },
@@ -612,6 +623,7 @@
 	</div>
 	<ToolDialogs bind:tool {view} workspace={ws} />
 	<AiDialog workspace={ws} />
+	<FigureDialog workspace={ws} />
 	<CommandPalette bind:open={paletteOpen} {view} extra={screenCommands} />
 	<SettingsDialog bind:open={settingsOpen} workspace={ws} />
 {/if}

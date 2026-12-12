@@ -2,6 +2,7 @@
 //! actions, and billing of every call against the workspace's credits.
 
 pub mod agent;
+pub mod figure;
 pub mod openrouter;
 pub mod quick;
 
@@ -20,6 +21,10 @@ use crate::openrouter::{ChatRequest, OpenRouter, OpenRouterError, StreamEvent};
 use crate::quick::QuickRequest;
 
 const QUICK_TIMEOUT: Duration = Duration::from_secs(120);
+const FIGURE_TIMEOUT: Duration = Duration::from_secs(120);
+const IMAGE_TIMEOUT: Duration = Duration::from_secs(180);
+/// Operation name of generated images in the usage records.
+pub const IMAGE_OPERATION: &str = "image";
 
 /// Why AI cannot be used right now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -79,6 +84,8 @@ pub struct Access {
     pub payer: Payer,
     /// The plan's monthly allowance, in millicredits.
     pub monthly: i64,
+    /// Images the paying workspace may generate each month.
+    pub images_monthly: i64,
 }
 
 /// An event of a streaming quick action.
@@ -133,7 +140,7 @@ impl AiService {
         user_id: Uuid,
         project_workspace: Uuid,
     ) -> Result<AiStatus, ApiError> {
-        let (payer, monthly) = self.payer(user_id, project_workspace).await?;
+        let (payer, monthly, _) = self.payer(user_id, project_workspace).await?;
         let credits = self.db.ai().balance(payer.workspace_id, monthly).await?;
         let reason = self.blocker(user_id, payer, &credits).await?;
         Ok(AiStatus {
@@ -150,7 +157,7 @@ impl AiService {
         user_id: Uuid,
         project_workspace: Uuid,
     ) -> Result<Access, ApiError> {
-        let (payer, monthly) = self.payer(user_id, project_workspace).await?;
+        let (payer, monthly, images_monthly) = self.payer(user_id, project_workspace).await?;
         let credits = self.db.ai().balance(payer.workspace_id, monthly).await?;
         if let Some(reason) = self.blocker(user_id, payer, &credits).await? {
             return Err(reason.error());
@@ -159,6 +166,7 @@ impl AiService {
             user_id,
             payer,
             monthly,
+            images_monthly,
         })
     }
 
@@ -166,11 +174,15 @@ impl AiService {
         &self,
         user_id: Uuid,
         project_workspace: Uuid,
-    ) -> Result<(Payer, i64), ApiError> {
+    ) -> Result<(Payer, i64, i64), ApiError> {
         let payer = self.db.ai().payer(user_id, project_workspace).await?;
         let entitlements =
             texink_entitlements::resolve_for_workspace(&self.db, payer.workspace_id).await?;
-        Ok((payer, entitlements.ai_credits_monthly.saturating_mul(1000)))
+        Ok((
+            payer,
+            entitlements.ai_credits_monthly.saturating_mul(1000),
+            entitlements.images_monthly,
+        ))
     }
 
     async fn blocker(
@@ -267,6 +279,106 @@ impl AiService {
             }
         });
         Ok(rx)
+    }
+
+    /// One call of the strong model for a figure (see [`figure`]). Billed
+    /// even when it fails part way. Returns the answer and its cost.
+    pub async fn figure_call(
+        &self,
+        access: &Access,
+        project_id: Uuid,
+        messages: Vec<openrouter::Message>,
+    ) -> Result<(String, i64, CreditBalance), ApiError> {
+        let chat = ChatRequest {
+            model: self.config.large_model.clone(),
+            messages,
+            tools: Vec::new(),
+            max_tokens: Some(figure::MAX_TOKENS),
+            temperature: Some(0.2),
+            stream: true,
+        };
+        let mut upstream = self
+            .client
+            .stream(chat, FIGURE_TIMEOUT)
+            .await
+            .map_err(provider_error)?;
+        while let Some(event) = upstream.recv().await {
+            if let StreamEvent::Finished(completion) = event {
+                let (millicredits, credits) = self
+                    .bill(
+                        access,
+                        Some(project_id),
+                        "figure",
+                        completion
+                            .model
+                            .as_deref()
+                            .or(Some(&self.config.large_model)),
+                        completion.usage,
+                    )
+                    .await?;
+                if let Some(message) = completion.error {
+                    return Err(ApiError::new(
+                        ErrorCode::Unavailable,
+                        format!("the AI model stopped: {message}"),
+                    ));
+                }
+                return Ok((completion.text, millicredits, credits));
+            }
+        }
+        Err(ApiError::new(
+            ErrorCode::Unavailable,
+            "the AI provider is not answering",
+        ))
+    }
+
+    /// Images the paying workspace has left this month.
+    pub async fn images_left(&self, access: &Access) -> Result<i64, ApiError> {
+        let used = self
+            .db
+            .ai()
+            .calls_this_month(access.payer.workspace_id, IMAGE_OPERATION)
+            .await?;
+        Ok((access.images_monthly - used).max(0))
+    }
+
+    /// Generates an image within the monthly quota, and bills it.
+    pub async fn image(
+        &self,
+        access: &Access,
+        project_id: Uuid,
+        prompt: &str,
+        aspect_ratio: &str,
+    ) -> Result<(openrouter::Image, i64, CreditBalance), ApiError> {
+        if self.images_left(access).await? == 0 {
+            return Err(ApiError::limit(
+                ErrorCode::LimitReached,
+                "images_monthly",
+                format!(
+                    "you have generated the {} images your plan allows this month",
+                    access.images_monthly
+                ),
+            ));
+        }
+        let image = self
+            .client
+            .image(
+                &self.config.image_model,
+                prompt,
+                aspect_ratio,
+                IMAGE_TIMEOUT,
+            )
+            .await
+            .map_err(provider_error)?;
+        let (millicredits, credits) = self
+            .bill(
+                access,
+                Some(project_id),
+                IMAGE_OPERATION,
+                Some(&self.config.image_model),
+                Some(image.usage),
+            )
+            .await?;
+        Ok((image, millicredits, credits))
     }
 
     /// Records a finished call and debits its cost. A call without usage

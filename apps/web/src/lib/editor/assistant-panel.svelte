@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { EditorView } from '@codemirror/view';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+	import AtSignIcon from '@lucide/svelte/icons/at-sign';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import EyeIcon from '@lucide/svelte/icons/eye';
@@ -53,6 +54,74 @@
 	let box: HTMLTextAreaElement | undefined = $state();
 	let selectedLines = $state(0);
 	let excludeSelection = $state(false);
+	/** Files pointed at with `@`, shown as chips. */
+	let mentions = $state<string[]>([]);
+	/** The `@word` being typed before the caret, while the file list is open. */
+	let mention = $state<{ query: string; start: number } | null>(null);
+	let mentionIndex = $state(0);
+
+	const MAX_MENTIONS = 10;
+	const allPaths = $derived(
+		workspace.files
+			.filter((f) => f.kind !== 'folder')
+			.map((f) => workspace.pathOf(f.id))
+			.filter((p): p is string => !!p)
+	);
+	const matches = $derived.by(() => {
+		if (!mention) return [];
+		const q = mention.query.toLowerCase();
+		return allPaths
+			.filter((p) => !mentions.includes(p) && p.toLowerCase().includes(q))
+			.sort((a, b) => {
+				const an = a.toLowerCase().split('/').pop()!.startsWith(q) ? 0 : 1;
+				const bn = b.toLowerCase().split('/').pop()!.startsWith(q) ? 0 : 1;
+				return an - bn || a.localeCompare(b);
+			})
+			.slice(0, 8);
+	});
+
+	/** Opens the file list when the caret follows `@word`. */
+	function trackMention() {
+		if (!box) return;
+		const caret = box.selectionStart ?? draft.length;
+		const m = /(^|\s)@([^\s@]*)$/.exec(draft.slice(0, caret));
+		if (m && mentions.length < MAX_MENTIONS) {
+			const start = caret - m[2]!.length - 1;
+			if (mention?.query !== m[2]) mentionIndex = 0;
+			mention = { query: m[2]!, start };
+		} else {
+			mention = null;
+		}
+	}
+
+	function pick(path: string) {
+		if (!mention || !box) return;
+		const caret = box.selectionStart ?? draft.length;
+		const before = draft.slice(0, mention.start);
+		const after = draft.slice(caret);
+		draft = `${before}@${path} ${after.replace(/^ /, '')}`;
+		if (!mentions.includes(path)) mentions = [...mentions, path];
+		mention = null;
+		const at = before.length + path.length + 2;
+		requestAnimationFrame(() => {
+			box?.focus();
+			box?.setSelectionRange(at, at);
+		});
+	}
+
+	/** The @ button: starts a mention at the caret. */
+	function startMention() {
+		if (!box) return;
+		const caret = box.selectionStart ?? draft.length;
+		const needsSpace = caret > 0 && !/\s/.test(draft[caret - 1] ?? '');
+		draft = `${draft.slice(0, caret)}${needsSpace ? ' ' : ''}@${draft.slice(caret)}`;
+		const at = caret + (needsSpace ? 2 : 1);
+		requestAnimationFrame(() => {
+			box?.focus();
+			box?.setSelectionRange(at, at);
+			trackMention();
+		});
+	}
 
 	const MODES: { id: AssistantMode; label: string; hint: string; icon: Component }[] = [
 		{
@@ -132,18 +201,39 @@
 				lines = selectedLines;
 			}
 		}
-		return { file: openFile, selection, lines };
+		return { file: openFile, selection, lines, files: [...mentions] };
 	}
 
 	function send() {
 		const text = draft.trim();
 		if (!text || !workspace.ai.available) return;
+		const ctx = context();
 		draft = '';
+		mentions = [];
+		mention = null;
 		showHistory = false;
-		void assistant.send(text, context());
+		void assistant.send(text, ctx);
 	}
 
 	function keydown(event: KeyboardEvent) {
+		if (mention && matches.length) {
+			if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+				event.preventDefault();
+				const step = event.key === 'ArrowDown' ? 1 : -1;
+				mentionIndex = (mentionIndex + step + matches.length) % matches.length;
+				return;
+			}
+			if ((event.key === 'Enter' || event.key === 'Tab') && !event.isComposing) {
+				event.preventDefault();
+				pick(matches[mentionIndex] ?? matches[0]!);
+				return;
+			}
+		}
+		if (mention && event.key === 'Escape') {
+			event.preventDefault();
+			mention = null;
+			return;
+		}
 		if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
 			event.preventDefault();
 			send();
@@ -379,8 +469,35 @@
 		}}
 	>
 		<div
-			class="bg-background focus-within:border-ring focus-within:ring-ring/30 rounded-lg border shadow-xs focus-within:ring-2"
+			class="bg-background focus-within:border-ring focus-within:ring-ring/30 relative rounded-lg border shadow-xs focus-within:ring-2"
 		>
+			{#if mention && matches.length}
+				<ul
+					class="bg-popover text-popover-foreground absolute right-0 bottom-full left-0 z-20 mb-1 max-h-56 overflow-auto rounded-md border p-1 shadow-md"
+					role="listbox"
+					aria-label="Files"
+					data-testid="mention-list"
+				>
+					{#each matches as path, i (path)}
+						<li role="option" aria-selected={i === mentionIndex}>
+							<button
+								type="button"
+								class={[
+									'flex w-full min-w-0 items-center gap-1.5 rounded px-2 py-1 text-left text-[12px]',
+									i === mentionIndex ? 'bg-accent text-accent-foreground' : 'hover:bg-accent'
+								]}
+								onmousedown={(e) => {
+									e.preventDefault();
+									pick(path);
+								}}
+							>
+								<FileTextIcon class="text-muted-foreground size-3.5 shrink-0" />
+								<span class="truncate">{path}</span>
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 			<textarea
 				bind:this={box}
 				bind:value={draft}
@@ -389,6 +506,9 @@
 				placeholder={assistant.running ? 'Queue another message…' : 'Ask or describe a change…'}
 				aria-label="Message to the assistant"
 				onkeydown={keydown}
+				oninput={trackMention}
+				onclick={trackMention}
+				onblur={() => (mention = null)}
 				disabled={!workspace.ai.available}></textarea>
 			<div class="flex min-w-0 items-center gap-1 px-1.5 pb-1.5">
 				{#if openFile}
@@ -401,6 +521,25 @@
 						</span>
 					</span>
 				{/if}
+				{#each mentions as path (path)}
+					<span
+						class="bg-muted text-muted-foreground inline-flex h-6 max-w-32 min-w-0 items-center gap-1 rounded-md pr-0.5 pl-1.5 text-[11px] whitespace-nowrap"
+						title={path}
+						data-testid="assistant-mention"
+					>
+						<AtSignIcon class="size-3 shrink-0" /><span class="truncate">
+							{path.split('/').pop()}
+						</span>
+						<button
+							type="button"
+							class="hover:text-foreground grid size-4 shrink-0 place-items-center rounded"
+							aria-label="Leave {path} out"
+							onclick={() => (mentions = mentions.filter((p) => p !== path))}
+						>
+							<XIcon class="size-3" />
+						</button>
+					</span>
+				{/each}
 				{#if selectedLines > 0 && !excludeSelection}
 					<span
 						class="bg-muted text-muted-foreground inline-flex h-6 shrink-0 items-center gap-1 rounded-md pr-0.5 pl-1.5 text-[11px] whitespace-nowrap"
@@ -418,6 +557,16 @@
 					</span>
 				{/if}
 				<span class="flex-1"></span>
+				<button
+					type="button"
+					class="text-muted-foreground hover:bg-accent hover:text-foreground grid size-6 shrink-0 place-items-center rounded-md disabled:opacity-50"
+					aria-label="Point at a file"
+					title="Point at a file (@)"
+					disabled={!workspace.ai.available || mentions.length >= MAX_MENTIONS}
+					onclick={startMention}
+				>
+					<AtSignIcon class="size-3.5" />
+				</button>
 				<DropdownMenu>
 					<DropdownMenuTrigger>
 						{#snippet child({ props })}

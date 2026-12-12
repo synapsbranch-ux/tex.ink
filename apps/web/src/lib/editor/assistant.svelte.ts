@@ -51,6 +51,8 @@ export interface EditorContext {
 	selection: string | null;
 	/** Lines the selection covers, for the chip in the prompt box. */
 	lines: number;
+	/** Files pointed at with `@`; their text goes along. */
+	files?: string[];
 }
 
 /**
@@ -93,6 +95,7 @@ export class Assistant {
 							message: text,
 							file: context?.file ?? null,
 							selection: context?.selection || null,
+							files: context?.files ?? [],
 							mode: this.pending?.mode ?? this.mode
 						}
 					};

@@ -383,3 +383,39 @@ async fn agent_mode_writes_live_and_the_turn_can_be_undone(pool: PgPool) {
         .await;
     assert_eq!(detail["messages"][1]["undone"], true);
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn files_pointed_at_go_with_the_message(pool: PgPool) {
+    let (app, seen, token, id, _) = setup(pool).await;
+    let (status, body) = app
+        .post(
+            &format!("/api/v1/projects/{id}/ai/agent"),
+            Some(&token),
+            json!({"message": "What does @main.tex say?", "mode": "ask", "files": ["main.tex", "logo.png"]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let requests = seen.lock().unwrap().clone();
+    let messages = requests[0]["messages"].as_array().unwrap();
+    let user = messages.last().unwrap()["content"].as_str().unwrap();
+    assert!(user.starts_with("What does @main.tex say?"), "{user}");
+    assert!(
+        user.contains("The file main.tex, which I pointed at"),
+        "{user}"
+    );
+    assert!(user.contains("\\undefinedcommand"), "{user}");
+    assert!(
+        user.contains("(I pointed at logo.png; it is not a text document"),
+        "{user}"
+    );
+
+    let too_many: Vec<String> = (0..11).map(|n| format!("f{n}.tex")).collect();
+    let (status, _) = app
+        .post(
+            &format!("/api/v1/projects/{id}/ai/agent"),
+            Some(&token),
+            json!({"message": "Hi", "files": too_many}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}

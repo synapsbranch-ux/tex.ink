@@ -1517,6 +1517,206 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/ai/figure": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Draws a figure from a description (or changes the given code), checks\nit with sandboxed preview compiles, and streams the result.",
+        "operationId": "generate_figure",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/FigureResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/ai/image": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Generates an image, stores it in the project's `images` folder and\nstreams where it is.",
+        "operationId": "generate_image",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/ai/quick": {
       "post": {
         "tags": [
@@ -6014,6 +6214,83 @@
           }
         }
       },
+      "FigureRequest": {
+        "type": "object",
+        "description": "A figure to draw, or a figure to change.",
+        "required": [
+          "description"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The current code, when the user asks for changes to it."
+          },
+          "description": {
+            "type": "string",
+            "description": "What to draw, in the user's words."
+          }
+        },
+        "additionalProperties": false
+      },
+      "FigureResult": {
+        "type": "object",
+        "description": "The figure, once drawn (sent as the `done` event).",
+        "required": [
+          "preamble",
+          "body",
+          "ok",
+          "errors",
+          "attempts",
+          "millicredits",
+          "credits"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "integer",
+            "description": "Model calls made, fixes included.",
+            "minimum": 0
+          },
+          "body": {
+            "type": "string",
+            "description": "The `tikzpicture` environment."
+          },
+          "credits": {
+            "$ref": "#/components/schemas/CreditBalance"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Errors of the last preview, when it did not build."
+          },
+          "millicredits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "The preview built without errors."
+          },
+          "pdf_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Signed URL of the preview PDF (15 minutes)."
+          },
+          "preamble": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Preamble lines the figure needs (`\\usepackage`, `\\usetikzlibrary`, ...)."
+          }
+        }
+      },
       "FileChange": {
         "type": "object",
         "required": [
@@ -6182,6 +6459,64 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "ImageRequest": {
+        "type": "object",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "aspect_ratio": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One of 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16. Default 4:3."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "What the image shows."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ImageResult": {
+        "type": "object",
+        "description": "The stored image (sent as the `done` event).",
+        "required": [
+          "file_id",
+          "path",
+          "size",
+          "millicredits",
+          "credits",
+          "images_left"
+        ],
+        "properties": {
+          "credits": {
+            "$ref": "#/components/schemas/CreditBalance"
+          },
+          "file_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "images_left": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Images the paying workspace has left this month."
+          },
+          "millicredits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "path": {
+            "type": "string",
+            "description": "Path from the project root, for `\\includegraphics`."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

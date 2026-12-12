@@ -72,6 +72,7 @@ where
         .merge(routes::tex_packages::router())
         .merge(routes::ai::router())
         .merge(routes::agent::router())
+        .merge(routes::figures::router())
         .merge(routes::comments::router())
         .merge(routes::history::router())
         .merge(routes::github::router())
@@ -130,6 +131,8 @@ where
         routes::ai::ai_status,
         routes::ai::quick_action,
         routes::agent::run_agent,
+        routes::figures::generate_figure,
+        routes::figures::generate_image,
         routes::comments::list_members,
         routes::comments::list_threads,
         routes::comments::get_thread,
@@ -224,6 +227,10 @@ where
         texink_ai::Unavailable,
         texink_ai::quick::QuickAction,
         texink_ai::quick::QuickRequest,
+        texink_ai::figure::FigureRequest,
+        routes::figures::FigureResult,
+        routes::figures::ImageRequest,
+        routes::figures::ImageResult,
         texink_ai::quick::LogError,
         texink_ai::agent::AgentEvent,
         texink_ai::agent::Step,

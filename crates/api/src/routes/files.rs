@@ -338,7 +338,7 @@ async fn maybe_set_main(
 
 /// Refuses with `limit_reached` (`storage`) when `adding` bytes would pass
 /// the workspace's storage limit.
-async fn check_storage(
+pub(crate) async fn check_storage(
     ctx: &ApiContext,
     project: &MemberProject,
     adding: i64,

@@ -4,6 +4,7 @@ pub mod client_config;
 pub mod collab;
 pub mod comments;
 pub mod compile;
+pub mod figures;
 pub mod files;
 pub mod github;
 pub mod history;

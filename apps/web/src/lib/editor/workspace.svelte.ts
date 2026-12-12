@@ -22,6 +22,7 @@ import { message, session } from '#lib/session.svelte.ts';
 import { AiAssist } from './ai.svelte.ts';
 import { Assistant } from './assistant.svelte.ts';
 import { Comments } from './comments.svelte.ts';
+import { Figures } from './figures.svelte.ts';
 import { Git } from './git.svelte.ts';
 import { History } from './history.svelte.ts';
 import { type FileEntry, isTextName, pathIndex, pathOf } from './tree.ts';
@@ -84,6 +85,8 @@ export class Workspace {
 	/** Versions and the activity feed. */
 	readonly history: History;
 	readonly git: Git;
+	/** AI figures and images. */
+	readonly figures: Figures;
 	/** Set by the screen: a comment thread was selected (e.g. in the text). */
 	onCommentSelected: ((id: string) => void) | null = null;
 
@@ -94,6 +97,7 @@ export class Workspace {
 		this.comments = new Comments(this);
 		this.history = new History(this);
 		this.git = new Git(this);
+		this.figures = new Figures(this);
 	}
 
 	/** Reviewers, editors and owners may comment. */

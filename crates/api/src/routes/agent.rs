@@ -37,6 +37,10 @@ const MAX_COMPILES: u32 = 6;
 const READ_LINES: usize = 400;
 const READ_BYTES: usize = 60_000;
 const SEARCH_HITS: usize = 50;
+/// Files a message may point at, and how much of their text goes along.
+const MAX_ATTACHED: usize = 10;
+const ATTACHED_CHARS: usize = 30_000;
+const ATTACHED_TOTAL_CHARS: usize = 80_000;
 const MAX_FILE_BYTES: usize = 2 * 1024 * 1024;
 /// Pause between the pieces of a live edit, so people see it typed.
 const TYPING_PAUSE: Duration = Duration::from_millis(35);
@@ -68,6 +72,10 @@ pub struct AgentRequest {
     /// Text selected in the editor.
     #[serde(default)]
     pub selection: Option<String>,
+    /// Paths the user pointed at with `@` (at most 10). Their text goes to
+    /// the agent with the message.
+    #[serde(default)]
+    pub files: Vec<String>,
     /// `agent` (default): write into the document live; `suggest`: changes
     /// become suggestions; `ask`: read only. Members who cannot edit get
     /// `suggest` (reviewers) or `ask` (viewers).
@@ -186,6 +194,12 @@ pub async fn run_agent(
             "the selection is too long for the assistant",
         ));
     }
+    if request.files.len() > MAX_ATTACHED {
+        return Err(ApiError::new(
+            ErrorCode::BadRequest,
+            format!("point at {MAX_ATTACHED} files at most"),
+        ));
+    }
     let role = ProjectRole::from(project.role);
     let mode = match request.mode {
         _ if !principal.can_write() || !role.can_suggest() => Mode::Ask,
@@ -226,10 +240,12 @@ pub async fn run_agent(
     let mut bench =
         ProjectBench::load(&ctx, project, user, author_name, can_edit, live, tx.clone()).await?;
 
+    let attached = bench.attachments(&request.files);
     let turn = Turn {
         message,
         file: request.file,
         selection: request.selection,
+        attached,
         history,
         can_edit,
         live,
@@ -644,6 +660,33 @@ impl ProjectBench {
             others,
             compiles: 0,
         })
+    }
+
+    /// The text of the files a message points at, within the size limits;
+    /// `None` for binary files and unknown paths.
+    fn attachments(&self, paths: &[String]) -> Vec<(String, Option<String>)> {
+        let mut budget = ATTACHED_TOTAL_CHARS;
+        let mut out: Vec<(String, Option<String>)> = Vec::new();
+        for path in paths {
+            let path = path.trim().trim_start_matches("./").to_owned();
+            if path.is_empty() || out.iter().any(|(p, _)| *p == path) {
+                continue;
+            }
+            let text = self.doc(&path).map(|d| {
+                let limit = ATTACHED_CHARS.min(budget);
+                let count = d.work.chars().count();
+                let mut text: String = d.work.chars().take(limit).collect();
+                if count > limit {
+                    text.push_str(&format!(
+                        "\n(cut after {limit} of {count} characters; read_file shows the rest)"
+                    ));
+                }
+                budget = budget.saturating_sub(count.min(limit));
+                text
+            });
+            out.push((path, text));
+        }
+        out
     }
 
     fn doc_mut(&mut self, path: &str) -> Option<&mut Doc> {

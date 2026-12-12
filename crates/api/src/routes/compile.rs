@@ -348,6 +348,62 @@ pub(crate) async fn queue_compile(
     Ok(compile)
 }
 
+/// Queues a trial compile of one standalone document (a figure preview),
+/// not of the project. It runs in the same sandbox with the project's
+/// engine and limits, and editors do not show it as the project's PDF.
+pub(crate) async fn queue_preview(
+    ctx: &ApiContext,
+    project: &MemberProject,
+    user_id: Uuid,
+    path: &str,
+    text: &str,
+) -> Result<Compile, ApiError> {
+    let entitlements =
+        texink_entitlements::resolve_for_workspace(&ctx.db, project.workspace_id).await?;
+    let data = Bytes::from(text.as_bytes().to_vec());
+    let hash = BlobHash::of(&data);
+    let size = data.len() as i64;
+    if ctx.db.files().blob_known(hash.as_str()).await?.is_none() {
+        ctx.storage.put(data).await.map_err(ApiError::internal)?;
+    }
+    ctx.db.files().register_orphan(hash.as_str(), size).await?;
+    let manifest = vec![ManifestEntry {
+        path: path.to_owned(),
+        hash: hash.as_str().to_owned(),
+        size,
+    }];
+    Ok(ctx
+        .db
+        .compiles()
+        .enqueue(NewCompile {
+            project_id: project.id,
+            workspace_id: project.workspace_id,
+            requested_by: user_id,
+            auto: false,
+            clean: true,
+            engine: engine_name(project.compiler),
+            main_file: path,
+            timeout_secs: entitlements.compile_timeout_secs,
+            weight: entitlements.compile_weight,
+            max_running: entitlements.concurrent_compiles,
+            manifest: serde_json::to_value(&manifest).map_err(ApiError::internal)?,
+            trial: true,
+        })
+        .await?)
+}
+
+/// A signed URL of one output of a compile, valid for 15 minutes.
+pub(crate) async fn output_url(
+    ctx: &ApiContext,
+    compile: Uuid,
+    kind: OutputKind,
+) -> Result<String, ApiError> {
+    ctx.storage
+        .presign_output_get(compile, kind, OUTPUT_URL_TTL)
+        .await
+        .map_err(ApiError::internal)
+}
+
 /// The project's most recent compile; `204` when the project was never compiled.
 #[utoipa::path(get, path = "/api/v1/projects/{id}/compile", tag = "compile",
     security(("bearer" = [])), params(("id" = Uuid, Path)),

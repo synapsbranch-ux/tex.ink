@@ -143,6 +143,21 @@ impl Ai<'_> {
         Ok(())
     }
 
+    /// Calls of `operation` the workspace made this UTC month (generated
+    /// images count against a monthly quota).
+    pub async fn calls_this_month(&self, workspace_id: Uuid, operation: &str) -> DbResult<i64> {
+        let since = month_start(OffsetDateTime::now_utc());
+        Ok(sqlx::query_scalar!(
+            r#"SELECT count(*) AS "count!" FROM ai_usage
+               WHERE workspace_id = $1 AND operation = $2 AND created_at >= $3"#,
+            workspace_id,
+            operation,
+            since
+        )
+        .fetch_one(self.pool)
+        .await?)
+    }
+
     /// The balance now, for a plan granting `monthly` millicredits.
     pub async fn balance(&self, workspace_id: Uuid, monthly: i64) -> DbResult<CreditBalance> {
         let now = OffsetDateTime::now_utc();

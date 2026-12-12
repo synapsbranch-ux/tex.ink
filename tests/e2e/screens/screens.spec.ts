@@ -261,3 +261,46 @@ test('mcp screenshots', async ({ page, request }) => {
 	await page.waitForTimeout(500);
 	await shot(page, '19-mcp-suggestion');
 });
+
+test('figure and image screenshots', async ({ page }) => {
+	await signIn(page, someone('sami'));
+	await newProject(page, 'Thesis draft');
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText('\\section{Results}\nOur method improves accuracy.\n\n');
+	const menu = page.getByRole('button', { name: 'AI', exact: true });
+	await menu.click();
+	await page.getByRole('menuitem', { name: 'Draw a figure…' }).click();
+	const dialog = page.getByTestId('figure-dialog');
+	await dialog
+		.getByLabel('Describe the figure')
+		.fill('A bar chart of accuracy: baseline 71, ours 84, ours with augmentation 91.');
+	await dialog.getByRole('button', { name: 'Draw' }).click();
+	await expect(dialog.getByTestId('figure-preview')).toBeVisible({ timeout: 90_000 });
+	await page.waitForTimeout(800);
+	await shot(page, '20-figure-preview');
+	await dialog.getByRole('button', { name: 'Insert' }).click();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('button', { name: 'Compile', exact: true }).click();
+	await expect(page.getByTestId('log-panel')).toContainText(/Errors\s*0/, { timeout: 60_000 });
+	await cursorOnLine(page, '\\caption{A bar chart');
+	await page.waitForTimeout(1500);
+	await shot(page, '21-figure-in-pdf');
+
+	await cursorOnLine(page, '\\end{document}');
+	await menu.click();
+	await page.getByRole('menuitem', { name: 'Generate an image…' }).click();
+	await dialog.getByLabel('Describe the image').fill('A lighthouse at dawn over a calm sea');
+	await dialog.getByRole('button', { name: 'Generate' }).click();
+	await expect(dialog.getByTestId('image-preview')).toBeVisible({ timeout: 30_000 });
+	await page.waitForTimeout(500);
+	await shot(page, '22-image');
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+	await page.getByRole('button', { name: 'Assistant' }).click();
+	const box = page.getByTestId('assistant').getByLabel('Message to the assistant');
+	await box.click();
+	await box.pressSequentially('Check the citations in @ma');
+	await expect(page.getByTestId('mention-list')).toBeVisible();
+	await page.waitForTimeout(300);
+	await shot(page, '23-assistant-mention');
+});

@@ -475,6 +475,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/ai/figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draws a figure from a description (or changes the given code), checks
+         *     it with sandboxed preview compiles, and streams the result.
+         */
+        post: operations["generate_figure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/ai/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generates an image, stores it in the project's `images` folder and
+         *     streams where it is.
+         */
+        post: operations["generate_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/ai/quick": {
         parameters: {
             query?: never;
@@ -1709,6 +1749,31 @@ export interface components {
             /** Format: int64 */
             next?: number | null;
         };
+        /** @description A figure to draw, or a figure to change. */
+        FigureRequest: {
+            /** @description The current code, when the user asks for changes to it. */
+            code?: string | null;
+            /** @description What to draw, in the user's words. */
+            description: string;
+        };
+        /** @description The figure, once drawn (sent as the `done` event). */
+        FigureResult: {
+            /** @description Model calls made, fixes included. */
+            attempts: number;
+            /** @description The `tikzpicture` environment. */
+            body: string;
+            credits: components["schemas"]["CreditBalance"];
+            /** @description Errors of the last preview, when it did not build. */
+            errors: string[];
+            /** Format: int64 */
+            millicredits: number;
+            /** @description The preview built without errors. */
+            ok: boolean;
+            /** @description Signed URL of the preview PDF (15 minutes). */
+            pdf_url?: string | null;
+            /** @description Preamble lines the figure needs (`\usepackage`, `\usetikzlibrary`, ...). */
+            preamble: string[];
+        };
         FileChange: {
             added: number;
             path: string;
@@ -1761,6 +1826,29 @@ export interface components {
         HealthStatus: {
             status: string;
             version: string;
+        };
+        ImageRequest: {
+            /** @description One of 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16. Default 4:3. */
+            aspect_ratio?: string | null;
+            /** @description What the image shows. */
+            prompt: string;
+        };
+        /** @description The stored image (sent as the `done` event). */
+        ImageResult: {
+            credits: components["schemas"]["CreditBalance"];
+            /** Format: uuid */
+            file_id: string;
+            /**
+             * Format: int64
+             * @description Images the paying workspace has left this month.
+             */
+            images_left: number;
+            /** Format: int64 */
+            millicredits: number;
+            /** @description Path from the project root, for `\includegraphics`. */
+            path: string;
+            /** Format: int64 */
+            size: number;
         };
         /** @enum {string} */
         Kind: "folder" | "doc" | "file";
@@ -3403,6 +3491,152 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    generate_figure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FigureRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["FigureResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    generate_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ImageResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

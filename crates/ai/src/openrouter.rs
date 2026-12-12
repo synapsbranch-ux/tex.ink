@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 
@@ -228,6 +229,138 @@ impl OpenRouter {
         let (tx, rx) = mpsc::channel(64);
         tokio::spawn(read_stream(response, tx));
         Ok(rx)
+    }
+}
+
+/// An image from the image model.
+#[derive(Debug, Clone)]
+pub struct Image {
+    pub bytes: Vec<u8>,
+    /// `image/png`, `image/jpeg` or `image/webp`.
+    pub media_type: String,
+    pub usage: Usage,
+}
+
+/// Largest image accepted from the provider.
+pub const MAX_IMAGE_BYTES: usize = 20 * 1024 * 1024;
+
+#[derive(Deserialize)]
+struct ImagesResponse {
+    #[serde(default)]
+    data: Vec<ImageItem>,
+    #[serde(default)]
+    usage: Option<ImageUsage>,
+}
+
+#[derive(Deserialize)]
+struct ImageItem {
+    #[serde(default)]
+    b64_json: Option<String>,
+    #[serde(default)]
+    media_type: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ImageUsage {
+    #[serde(default)]
+    prompt_tokens: i32,
+    #[serde(default)]
+    completion_tokens: i32,
+    #[serde(default)]
+    cost: f64,
+}
+
+impl OpenRouter {
+    /// Generates one PNG image (`POST /images`, base64 answer).
+    pub async fn image(
+        &self,
+        model: &str,
+        prompt: &str,
+        aspect_ratio: &str,
+        timeout: Duration,
+    ) -> Result<Image, OpenRouterError> {
+        if !self.configured() {
+            return Err(OpenRouterError::NotConfigured);
+        }
+        let response = self
+            .http
+            .post(format!("{}/images", self.base_url))
+            .bearer_auth(&self.api_key)
+            .header("HTTP-Referer", &self.referer)
+            .header("X-Title", "TexInk")
+            .json(&serde_json::json!({
+                "model": model,
+                "prompt": prompt,
+                "n": 1,
+                "aspect_ratio": aspect_ratio,
+                "response_format": "b64_json",
+                "output_format": "png",
+            }))
+            .timeout(timeout)
+            .send()
+            .await
+            .map_err(|e| {
+                if e.is_timeout() {
+                    OpenRouterError::Timeout
+                } else {
+                    OpenRouterError::Transport(e.without_url().to_string())
+                }
+            })?;
+        let status = response.status();
+        let body = response
+            .bytes()
+            .await
+            .map_err(|e| OpenRouterError::Transport(e.without_url().to_string()))?;
+        if !status.is_success() {
+            let text = String::from_utf8_lossy(&body);
+            return Err(OpenRouterError::Status {
+                status: status.as_u16(),
+                message: error_message(&text).unwrap_or_else(|| status.to_string()),
+            });
+        }
+        let parsed: ImagesResponse = serde_json::from_slice(&body)
+            .map_err(|e| OpenRouterError::Stream(format!("unreadable image answer: {e}")))?;
+        let usage = parsed.usage.map_or_else(Usage::default, |u| Usage {
+            prompt_tokens: u.prompt_tokens,
+            completion_tokens: u.completion_tokens,
+            cost_micro_usd: usd_to_micro(u.cost),
+        });
+        let item = parsed
+            .data
+            .into_iter()
+            .find(|d| d.b64_json.is_some())
+            .ok_or_else(|| OpenRouterError::Stream("the model returned no image".into()))?;
+        let encoded = item.b64_json.unwrap_or_default();
+        if encoded.len() > MAX_IMAGE_BYTES * 4 / 3 + 4 {
+            return Err(OpenRouterError::Stream("the image is too large".into()));
+        }
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(encoded.trim())
+            .map_err(|_| OpenRouterError::Stream("the image is not valid base64".into()))?;
+        let media_type = sniff(&bytes).ok_or_else(|| {
+            OpenRouterError::Stream("the answer is not a PNG, JPEG or WebP image".into())
+        })?;
+        if item.media_type.as_deref().is_some_and(|m| m != media_type) {
+            tracing::debug!(declared = ?item.media_type, media_type, "image type differs from the declared one");
+        }
+        Ok(Image {
+            bytes,
+            media_type: media_type.to_owned(),
+            usage,
+        })
+    }
+}
+
+/// The media type of image bytes, by their signature.
+pub fn sniff(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some("image/png")
+    } else if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
+        Some("image/jpeg")
+    } else if bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        Some("image/webp")
+    } else {
+        None
     }
 }
 

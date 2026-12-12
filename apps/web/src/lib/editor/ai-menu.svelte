@@ -134,5 +134,20 @@
 				{item.label}
 			</DropdownMenuItem>
 		{/each}
+		<DropdownMenuSeparator />
+		<DropdownMenuItem
+			disabled={!ai.available || !workspace.canType}
+			onSelect={() => workspace.figures.start('figure', view)}
+		>
+			Draw a figure…
+		</DropdownMenuItem>
+		<DropdownMenuItem
+			disabled={!ai.available ||
+				!workspace.canEdit ||
+				!['editor', 'owner'].includes(workspace.role)}
+			onSelect={() => workspace.figures.start('image', view)}
+		>
+			Generate an image…
+		</DropdownMenuItem>
 	</DropdownMenuContent>
 </DropdownMenu>

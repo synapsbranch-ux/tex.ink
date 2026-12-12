@@ -69,8 +69,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 ## Phase 8. AI and integrations
 
 - [x] **I1. AI core.** `ai` crate: OpenRouter streaming client, model routing from config, credit ledger debited in the same transaction as usage, rate limits, account and team AI switch, OpenRouter fake for tests. Depends on: A2.
-- [ ] **I2. Assistant and agent.** Conversations, project tools, quick actions, edits as suggestions, compile-fix loop, figures with sandbox preview, image generation with quota. Depends on: I1, R2, K3. Done: assistant panel, conversations, agent with list/read/search/edit/write/compile/find_package tools, trial compiles, compile-fix loop, edits as suggestions. Left: figures with sandbox preview, image generation.
-- [x] **I2b. Agent panel like Claude in VS Code.** (sami, 2026-12-12) Chat built on an established Svelte AI library (AI SDK `@ai-sdk/svelte` Chat over the UI message stream protocol), prompt box with file and selection chips, @-mentions of files, mode picker (Ask, Agent live, Suggest), tool steps as compact rows with diffs, history list, stop and queue. Agent mode writes live into the document while the user watches, each turn undoable in one step (sami chose this over suggestions). Depends on: I2. Done: everything except @-mentions of files in the prompt (follow-up).
+- [x] **I2. Assistant and agent.** Conversations, project tools, quick actions, edits as suggestions, compile-fix loop, figures with sandbox preview, image generation with quota. Depends on: I1, R2, K3. Done: assistant panel, conversations, agent with list/read/search/edit/write/compile/find_package tools, trial compiles, compile-fix loop, edits as suggestions, figures with a sandboxed preview (Draw a figure), generated images saved in `images/` with a monthly quota (Generate an image).
+- [x] **I2b. Agent panel like Claude in VS Code.** (sami, 2026-12-12) Chat built on an established Svelte AI library (AI SDK `@ai-sdk/svelte` Chat over the UI message stream protocol), prompt box with file and selection chips, @-mentions of files, mode picker (Ask, Agent live, Suggest), tool steps as compact rows with diffs, history list, stop and queue. Agent mode writes live into the document while the user watches, each turn undoable in one step (sami chose this over suggestions). Depends on: I2. Done, including @-mentions of files in the prompt (the files go with the message as tagged data).
 - [x] **I3. MCP.** Streamable HTTP MCP server with every tool and file resources, token scopes and per-token rate limits. Depends on: A1, R2, K3.
 - [x] **I4. GitHub.** GitHub App, link repo and branch, push, pull with version, changes view, file-by-file conflict resolution, webhook marking behind, encrypted tokens. Depends on: R4.
 - [ ] **I5. Zotero.** OAuth, library and collection pick, `.bib` sync with stable keys, scheduled refresh with backoff, citation search. Depends on: A4, W3.
@@ -95,7 +95,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Notes on open items
 
-- K5: the suite (12 cases) passes on the gVisor, namespace and plain tiers and runs in CI on all three (gVisor pinned by version and SHA-512). Still open: texcount, pandoc and figure previews through the sandbox, which land with the features that use them (A5 Markdown import, W word count, I2 figures).
+- K5: the suite (12 cases) passes on the gVisor, namespace and plain tiers and runs in CI on all three (gVisor pinned by version and SHA-512). Figure previews (I2) compile through the same sandbox as any build. Still open: texcount and pandoc through the sandbox, which land with the features that use them (A5 Markdown import, W word count, I2 figures).
 
 - K4: the `synctex` crate (checked against the `synctex` command-line tool on a real pdfTeX file) and the forward and inverse API routes are done; both jump directions work in the editor (Ctrl/Cmd+click a line, double-click the PDF), proven by the browser tests.
 
