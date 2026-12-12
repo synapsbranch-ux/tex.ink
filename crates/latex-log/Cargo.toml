@@ -1,0 +1,10 @@
+[package]
+name = "texink-latex-log"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]

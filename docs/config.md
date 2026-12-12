@@ -1,0 +1,38 @@
+# Configuration
+
+TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CONFIG`), then environment variables. An environment variable is `TEXINK_` followed by the key path in capitals with `__` between levels, such as `TEXINK_DATABASE__URL`. Unknown keys are rejected. In `production` mode the server refuses to start when a required secret is missing.
+
+| Key | Default | Required in production | Meaning |
+|---|---|---|---|
+| `mode` | `development` | | `development` or `production` |
+| `server.bind` | `127.0.0.1:8080` | | Listen address |
+| `server.public_url` | `http://localhost:8080` | | Public origin of the installation |
+| `server.web_dir` | none | | Directory of the built web app served at `/` |
+| `server.request_timeout_secs` | `30` | | Request timeout |
+| `server.shutdown_grace_secs` | `20` | | Time allowed to drain on shutdown |
+| `database.url` | local `texink` database | yes | PostgreSQL connection URL |
+| `database.max_connections` | `20` | | Pool size, at least 1 |
+| `database.acquire_timeout_secs` | `5` | | Wait for a pooled connection |
+| `storage.backend` | `local` | | `local` or `s3` |
+| `storage.local_path` | `.data/blobs` | | Root of the local backend |
+| `storage.s3.bucket` | empty | with `s3` | Bucket name |
+| `storage.s3.region` | empty | | Region |
+| `storage.s3.endpoint` | none | | Endpoint for S3-compatible services |
+| `storage.s3.access_key_id` | empty | with `s3` | Access key |
+| `storage.s3.secret_access_key` | empty | with `s3` | Secret key |
+| `storage.s3.force_path_style` | `false` | | Path-style URLs (MinIO, SeaweedFS) |
+| `auth.issuer` | `http://localhost:8081` | yes | Zitadel issuer URL |
+| `auth.audiences` | empty | yes | Accepted token audiences (Zitadel project id) |
+| `auth.jwks_cache_secs` | `600` | | Signing key cache lifetime |
+| `compile.worker_key` | empty | yes, 32+ chars | Key compile workers present |
+| `ai.openrouter_api_key` | empty | yes | OpenRouter API key |
+| `ai.openrouter_base_url` | OpenRouter API | | OpenRouter base URL |
+| `ai.small_model` | see example | | Model for short operations |
+| `ai.large_model` | see example | | Model for the editing agent |
+| `ai.image_model` | see example | | Model for generated images |
+| `billing.stripe_secret_key` | empty | yes | Stripe secret key |
+| `billing.stripe_webhook_secret` | empty | yes | Stripe webhook signing secret |
+| `security.encryption_key` | empty | yes | Base64 32-byte key for tokens at rest |
+| `telemetry.log_filter` | `info` | | `tracing` filter; `RUST_LOG` wins |
+| `telemetry.log_format` | `pretty` | | `pretty` or `json` |
+| `telemetry.otlp_endpoint` | none | | OTLP endpoint for traces |

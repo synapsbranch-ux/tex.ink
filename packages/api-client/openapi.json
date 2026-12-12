@@ -1,0 +1,146 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TexInk API",
+    "description": "TexInk v2 REST API",
+    "license": {
+      "name": "AGPL-3.0-only",
+      "identifier": "AGPL-3.0-only"
+    },
+    "version": "2.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness: the process is up and serving requests.",
+        "operationId": "live",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Readiness: the process accepts new work. Turns false while draining.",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "description": "The JSON body of every error response.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "Stable error codes returned by the API. Clients match on these, so a\ncode is never renamed once released.",
+        "enum": [
+          "bad_request",
+          "unauthenticated",
+          "forbidden",
+          "account_banned",
+          "not_found",
+          "conflict",
+          "name_taken",
+          "payload_too_large",
+          "rate_limited",
+          "limit_reached",
+          "feature_not_in_plan",
+          "insufficient_credits",
+          "unavailable",
+          "internal"
+        ]
+      },
+      "ErrorDetail": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "limit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For `limit_reached` and `feature_not_in_plan`: the limit's name,\nsuch as `compile_timeout` or `github_sync`."
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthStatus": {
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectRole": {
+        "type": "string",
+        "description": "A member's role on a project. Each role includes the rights of the roles\nbelow it: viewer < reviewer < editor < owner.",
+        "enum": [
+          "viewer",
+          "reviewer",
+          "editor",
+          "owner"
+        ]
+      }
+    }
+  }
+}

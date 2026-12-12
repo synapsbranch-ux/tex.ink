@@ -1,0 +1,62 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+[workspace.dependencies]
+anyhow = "1"
+axum = { version = "0.8", features = ["ws", "macros"] }
+clap = { version = "4", features = ["derive", "env"] }
+figment = { version = "0.10", features = ["toml", "env"] }
+metrics = "0.25"
+metrics-exporter-prometheus = { version = "0.19", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+time = { version = "0.3", features = ["serde", "formatting", "parsing"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tower = "0.5"
+tower-http = { version = "0.7", features = ["trace", "request-id", "fs", "timeout", "cors", "set-header", "util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+utoipa = { version = "6", features = ["uuid", "time"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+http-body-util = "0.1"
+
+texink-api = { path = "crates/api" }
+texink-collab = { path = "crates/collab" }
+texink-compile = { path = "crates/compile" }
+texink-ai = { path = "crates/ai" }
+texink-mcp = { path = "crates/mcp" }
+texink-ingest = { path = "crates/ingest" }
+texink-integrations = { path = "crates/integrations" }
+texink-billing = { path = "crates/billing" }
+texink-admin = { path = "crates/admin" }
+texink-jobs = { path = "crates/jobs" }
+texink-auth = { path = "crates/auth" }
+texink-db = { path = "crates/db" }
+texink-storage = { path = "crates/storage" }
+texink-telemetry = { path = "crates/telemetry" }
+texink-contracts = { path = "crates/contracts" }
+texink-config = { path = "crates/config" }
+texink-latex-log = { path = "crates/latex-log" }
+texink-synctex = { path = "crates/synctex" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

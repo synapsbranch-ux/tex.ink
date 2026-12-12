@@ -1,0 +1,369 @@
+//! TexInk configuration: one `texink.toml` file plus `TEXINK_*` environment
+//! variables. Nested keys use a double underscore in the environment, so
+//! `TEXINK_DATABASE__URL` sets `database.url`. Every key is documented in
+//! `docs/config.md`.
+
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+
+use figment::Figment;
+use figment::providers::{Env, Format, Serialized, Toml};
+use serde::{Deserialize, Serialize};
+
+/// Whether the process runs for development or production.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    #[default]
+    Development,
+    Production,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Config {
+    pub mode: Mode,
+    pub server: ServerConfig,
+    pub database: DatabaseConfig,
+    pub storage: StorageConfig,
+    pub auth: AuthConfig,
+    pub compile: CompileConfig,
+    pub ai: AiConfig,
+    pub billing: BillingConfig,
+    pub security: SecurityConfig,
+    pub telemetry: TelemetryConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ServerConfig {
+    /// Address the HTTP server listens on.
+    pub bind: SocketAddr,
+    /// Public origin of the installation, such as `https://tex.ink`.
+    pub public_url: String,
+    /// Directory holding the built web app, served at `/`. Empty disables it.
+    pub web_dir: Option<PathBuf>,
+    /// Seconds a request may take before it is cancelled.
+    pub request_timeout_secs: u64,
+    /// Seconds to wait for open work to finish on shutdown.
+    pub shutdown_grace_secs: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct DatabaseConfig {
+    pub url: String,
+    pub max_connections: u32,
+    pub acquire_timeout_secs: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum StorageBackend {
+    Local,
+    S3,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct StorageConfig {
+    pub backend: StorageBackend,
+    /// Root directory for the local backend.
+    pub local_path: PathBuf,
+    pub s3: S3Config,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct S3Config {
+    pub bucket: String,
+    pub region: String,
+    /// Custom endpoint for S3-compatible services (MinIO, R2, SeaweedFS).
+    pub endpoint: Option<String>,
+    pub access_key_id: String,
+    pub secret_access_key: String,
+    /// Use path-style URLs, needed by most self-hosted S3 services.
+    pub force_path_style: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AuthConfig {
+    /// Zitadel issuer URL, such as `https://auth.tex.ink`.
+    pub issuer: String,
+    /// Accepted `aud` values of access tokens (the Zitadel project id).
+    pub audiences: Vec<String>,
+    /// Seconds the signing keys are cached before refresh.
+    pub jwks_cache_secs: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct CompileConfig {
+    /// Shared key that compile workers present when they dial in.
+    pub worker_key: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AiConfig {
+    pub openrouter_api_key: String,
+    pub openrouter_base_url: String,
+    /// Model for short operations.
+    pub small_model: String,
+    /// Model for the editing agent.
+    pub large_model: String,
+    /// Model for generated images.
+    pub image_model: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct BillingConfig {
+    pub stripe_secret_key: String,
+    pub stripe_webhook_secret: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct SecurityConfig {
+    /// Base64 key (32 bytes) that encrypts integration tokens at rest.
+    pub encryption_key: String,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum LogFormat {
+    #[default]
+    Pretty,
+    Json,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct TelemetryConfig {
+    /// `tracing` filter directive, such as `info,texink=debug`.
+    pub log_filter: String,
+    pub log_format: LogFormat,
+    /// OTLP endpoint for traces. Empty disables trace export.
+    pub otlp_endpoint: Option<String>,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            mode: Mode::Development,
+            server: ServerConfig::default(),
+            database: DatabaseConfig::default(),
+            storage: StorageConfig::default(),
+            auth: AuthConfig::default(),
+            compile: CompileConfig::default(),
+            ai: AiConfig::default(),
+            billing: BillingConfig::default(),
+            security: SecurityConfig::default(),
+            telemetry: TelemetryConfig::default(),
+        }
+    }
+}
+
+impl Default for ServerConfig {
+    fn default() -> Self {
+        Self {
+            bind: SocketAddr::from(([127, 0, 0, 1], 8080)),
+            public_url: "http://localhost:8080".into(),
+            web_dir: None,
+            request_timeout_secs: 30,
+            shutdown_grace_secs: 20,
+        }
+    }
+}
+
+impl Default for DatabaseConfig {
+    fn default() -> Self {
+        Self {
+            url: "postgres://texink:texink@localhost:5432/texink".into(),
+            max_connections: 20,
+            acquire_timeout_secs: 5,
+        }
+    }
+}
+
+impl Default for StorageConfig {
+    fn default() -> Self {
+        Self {
+            backend: StorageBackend::Local,
+            local_path: PathBuf::from(".data/blobs"),
+            s3: S3Config::default(),
+        }
+    }
+}
+
+impl Default for AuthConfig {
+    fn default() -> Self {
+        Self {
+            issuer: "http://localhost:8081".into(),
+            audiences: Vec::new(),
+            jwks_cache_secs: 600,
+        }
+    }
+}
+
+impl Default for AiConfig {
+    fn default() -> Self {
+        Self {
+            openrouter_api_key: String::new(),
+            openrouter_base_url: "https://openrouter.ai/api/v1".into(),
+            small_model: "anthropic/claude-haiku-5.5".into(),
+            large_model: "anthropic/claude-opus-5.5".into(),
+            image_model: "google/gemini-2.5-flash-image".into(),
+        }
+    }
+}
+
+impl Default for TelemetryConfig {
+    fn default() -> Self {
+        Self {
+            log_filter: "info".into(),
+            log_format: LogFormat::Pretty,
+            otlp_endpoint: None,
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("invalid configuration: {0}")]
+    Parse(#[from] Box<figment::Error>),
+    #[error("production mode requires these settings: {}", .0.join(", "))]
+    MissingSecrets(Vec<&'static str>),
+    #[error("invalid setting {key}: {reason}")]
+    Invalid { key: &'static str, reason: String },
+}
+
+impl Config {
+    /// Loads defaults, then the TOML file if it exists, then `TEXINK_*`
+    /// environment variables, and validates the result.
+    pub fn load(path: Option<&Path>) -> Result<Self, ConfigError> {
+        let path = path
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| "texink.toml".into());
+        Self::from_figment(
+            Figment::from(Serialized::defaults(Config::default()))
+                .merge(Toml::file(path))
+                .merge(Env::prefixed("TEXINK_").split("__")),
+        )
+    }
+
+    fn from_figment(figment: Figment) -> Result<Self, ConfigError> {
+        let config: Config = figment.extract().map_err(Box::new)?;
+        config.validate()?;
+        Ok(config)
+    }
+
+    /// Checks invariants, and in production mode refuses missing secrets.
+    pub fn validate(&self) -> Result<(), ConfigError> {
+        if self.database.max_connections == 0 {
+            return Err(ConfigError::Invalid {
+                key: "database.max_connections",
+                reason: "must be at least 1".into(),
+            });
+        }
+        if self.storage.backend == StorageBackend::S3 && self.storage.s3.bucket.is_empty() {
+            return Err(ConfigError::Invalid {
+                key: "storage.s3.bucket",
+                reason: "required when storage.backend is s3".into(),
+            });
+        }
+        if self.mode == Mode::Production {
+            let mut missing = Vec::new();
+            let checks: [(&'static str, &str); 7] = [
+                ("auth.issuer", &self.auth.issuer),
+                ("compile.worker_key", &self.compile.worker_key),
+                ("ai.openrouter_api_key", &self.ai.openrouter_api_key),
+                ("billing.stripe_secret_key", &self.billing.stripe_secret_key),
+                (
+                    "billing.stripe_webhook_secret",
+                    &self.billing.stripe_webhook_secret,
+                ),
+                ("security.encryption_key", &self.security.encryption_key),
+                ("database.url", &self.database.url),
+            ];
+            for (key, value) in checks {
+                if value.trim().is_empty() {
+                    missing.push(key);
+                }
+            }
+            if self.auth.audiences.is_empty() {
+                missing.push("auth.audiences");
+            }
+            if self.storage.backend == StorageBackend::S3
+                && (self.storage.s3.access_key_id.is_empty()
+                    || self.storage.s3.secret_access_key.is_empty())
+            {
+                missing.push("storage.s3 credentials");
+            }
+            if !missing.is_empty() {
+                return Err(ConfigError::MissingSecrets(missing));
+            }
+            if self.compile.worker_key.len() < 32 {
+                return Err(ConfigError::Invalid {
+                    key: "compile.worker_key",
+                    reason: "must be at least 32 characters in production".into(),
+                });
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::result_large_err)]
+mod tests {
+    use super::*;
+    use figment::Jail;
+
+    #[test]
+    fn defaults_are_valid_in_development() {
+        Config::default().validate().unwrap();
+    }
+
+    #[test]
+    fn env_overrides_file() {
+        Jail::expect_with(|jail| {
+            jail.create_file(
+                "texink.toml",
+                "[database]\nurl = \"postgres://file\"\nmax_connections = 5\n",
+            )?;
+            jail.set_env("TEXINK_DATABASE__URL", "postgres://env");
+            let config = Config::load(None).map_err(|e| e.to_string())?;
+            assert_eq!(config.database.url, "postgres://env");
+            assert_eq!(config.database.max_connections, 5);
+            Ok(())
+        });
+    }
+
+    #[test]
+    fn production_refuses_missing_secrets() {
+        let config = Config {
+            mode: Mode::Production,
+            ..Config::default()
+        };
+        match config.validate() {
+            Err(ConfigError::MissingSecrets(keys)) => {
+                assert!(keys.contains(&"compile.worker_key"));
+                assert!(keys.contains(&"billing.stripe_secret_key"));
+                assert!(keys.contains(&"auth.audiences"));
+            }
+            other => panic!("expected missing secrets, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn unknown_keys_are_rejected() {
+        Jail::expect_with(|jail| {
+            jail.create_file("texink.toml", "[server]\nbindd = \"0.0.0.0:1\"\n")?;
+            assert!(Config::load(None).is_err());
+            Ok(())
+        });
+    }
+}

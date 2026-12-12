@@ -1,0 +1,56 @@
+# TexInk configuration. Copy to texink.toml. Every key can also be set with
+# an environment variable: TEXINK_<SECTION>__<KEY>, for example
+# TEXINK_DATABASE__URL. See docs/config.md for each setting.
+
+mode = "development"            # "development" or "production"
+
+[server]
+bind = "127.0.0.1:8080"
+public_url = "http://localhost:8080"
+# web_dir = "apps/web/build"    # serve the built web app at /
+request_timeout_secs = 30
+shutdown_grace_secs = 20
+
+[database]
+url = "postgres://texink:texink@localhost:5432/texink"
+max_connections = 20
+acquire_timeout_secs = 5
+
+[storage]
+backend = "local"               # "local" or "s3"
+local_path = ".data/blobs"
+
+[storage.s3]
+bucket = ""
+region = "us-east-1"
+# endpoint = "http://localhost:9000"
+access_key_id = ""
+secret_access_key = ""
+force_path_style = true
+
+[auth]
+issuer = "http://localhost:8081"
+audiences = []
+jwks_cache_secs = 600
+
+[compile]
+worker_key = ""
+
+[ai]
+openrouter_api_key = ""
+openrouter_base_url = "https://openrouter.ai/api/v1"
+small_model = "anthropic/claude-haiku-5.5"
+large_model = "anthropic/claude-opus-5.5"
+image_model = "google/gemini-2.5-flash-image"
+
+[billing]
+stripe_secret_key = ""
+stripe_webhook_secret = ""
+
+[security]
+encryption_key = ""             # 32 random bytes, base64
+
+[telemetry]
+log_filter = "info"
+log_format = "pretty"           # "pretty" or "json"
+# otlp_endpoint = "http://localhost:4317"

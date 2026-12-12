@@ -1,0 +1,97 @@
+# TexInk v2 plan
+
+The ordered list of work items for TexInk v2. Each item names what it depends on. An item is closed only when it works end to end with real data and its tests pass on `main`. This file is also the resume point: after a context reset, read this file and `docs/decisions.md`, find the first open item, and continue.
+
+Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
+
+## Phase 0. Foundation
+
+- [x] **F1. Monorepo skeleton.** Cargo workspace with every crate from the layout, pnpm workspace with the three apps and four packages, root `justfile`, `texink.example.toml`, `.editorconfig`, rustfmt and clippy settings. Depends on: nothing.
+- [x] **F2. Configuration.** `config` crate: one `texink.toml` plus `TEXINK_*` overrides, typed, validated, production mode refuses missing secrets. Every key documented in `docs/config.md`. Depends on: F1.
+- [~] **F3. Telemetry.** `telemetry` crate: tracing subscriber (JSON in production), request id layer, Prometheus endpoint, OpenTelemetry OTLP exporter behind config. Depends on: F1.
+- [ ] **F4. Database.** `db` crate: pool, `sqlx` migrations, UUIDv7 ids, typed repositories; the only crate that holds SQL. `texink-cli migrate` and `seed`. Integration test harness that starts a throwaway PostgreSQL. Depends on: F2.
+- [ ] **F5. Storage.** `storage` crate over `object_store`: content-addressed blobs by SHA-256, reference counts, presigned PUT with signed size and GET, local disk and S3 backends, orphan sweeper job. Test harness with MinIO or the local backend. Depends on: F2, F4.
+- [~] **F6. Server shell.** `texink-server` binary: `--role` flag, module registry, Axum router at `/api/v1`, `/collab`, `/mcp`, `/health`, `/health/ready`, static file serving for built frontends, graceful shutdown, typed errors mapped to stable codes, OpenAPI via `utoipa`. Depends on: F2, F3, F4.
+- [ ] **F7. Jobs.** `jobs` crate: job table read with `FOR UPDATE SKIP LOCKED`, retries with backoff, scheduled jobs, `LISTEN/NOTIFY` bus between replicas. Depends on: F4.
+- [~] **F8. CI.** GitHub Actions pinned by SHA: fmt, clippy `-D warnings`, `cargo test` with PostgreSQL service, pnpm lint, svelte-check, vitest, OpenAPI drift check, secret scanning. Depends on: F1, F6.
+
+## Phase 1. Identity, entitlements, projects
+
+- [ ] **A1. Auth.** `auth` crate: Zitadel JWT validation against cached JWKS, user row creation on first request, ban check, personal access token auth (hashed), admin role + second-factor check from token claims. Local fake OIDC issuer for tests. Depends on: F4, F6.
+- [ ] **A2. Plans and entitlements.** `plan_limits` table seeded from the spec table, subscriptions and manual grants, one `resolve_entitlements` function, stable limit error codes, quota counters, in-process token buckets. Depends on: A1.
+- [ ] **A3. Workspaces and projects.** Personal workspace, projects CRUD, views (all, owned, shared, archived, trash), search, sort, rename, archive, trash, restore, delete, copy, transfer, move between workspaces. Role matrix (owner, editor, reviewer, viewer) enforced in one place. Depends on: A2.
+- [ ] **A4. File tree.** Folders, docs, binary files, name rules (unique, 255 bytes), move, rename, delete, uploads by presigned URL with server checks, previews, storage accounting. Depends on: A3, F5.
+- [ ] **A5. Ingest.** Zip import with all validation limits and main-document detection, Markdown import through pandoc in the sandbox, zip download of project and of a version. Depends on: A4, C3.
+
+## Phase 2. Frontend base
+
+- [ ] **W1. Shared packages.** `ui` (Tailwind + shadcn-svelte, light and dark), `api-client` generated from OpenAPI, OIDC PKCE client with bounded refresh, fetch timeouts. Depends on: F6, A1.
+- [ ] **W2. Web app shell and dashboard.** Sign-in flow, dashboard with every project action, invitations list, account pages (profile, security link-out to Zitadel, preferences, tokens, plan and usage, deletion). Depends on: W1, A3.
+- [ ] **W3. Editor package.** CodeMirror 6 LaTeX language, folding, matching, outline, autocompletion sources, action registry with toolbar, palette and shortcuts, visual mode, formula editor (MathLive), table generator, Markdown to LaTeX, package manager, preferences. Depends on: W1.
+- [ ] **W4. Editor screen.** Three resizable columns, file tree with drag and drop, search, PDF panel with pdf.js, log panel, side panel frame. Depends on: W2, W3, A4.
+- [ ] **W5. Spellcheck.** Hunspell WASM in a worker, en and fr dictionaries, LaTeX-aware extraction, personal dictionary. Depends on: W3.
+
+## Phase 3. Collaboration
+
+- [ ] **C1. Collab server.** `collab` crate: `yrs` document per project, y-sync + awareness over one socket per tab, TexInk event channel, short-lived collab tokens bound to user, project and role, update log batching, snapshots, compaction, eviction. Depends on: A3, F7.
+- [ ] **C2. Multi-replica.** Document lease rows, socket relay to the owner replica, lease expiry and rebuild, live role change and removal. Yjs (Node) <-> `yrs` cross-implementation test with reconnect and concurrent edits. Depends on: C1.
+- [ ] **C3. Collab client.** `collab-client` package: provider, reconnect with backoff, offline buffer, presence, follow mode, connection banner. Depends on: C1, W3.
+
+## Phase 4. Compilation
+
+- [ ] **K1. Log parser.** `latex-log` crate: port of the v1 parser with fixtures (LaTeX, BibTeX, Biber). Depends on: F1.
+- [ ] **K2. Compiler worker.** `texink-compiler`: dial-out connection with worker key, slots, manifest fetch by hash, per-project cache, latexmk run, sandbox tier detection and drivers (gVisor, bwrap, plain), presigned upload, stop and cache clear. TeX Live 2026 image hardening. Depends on: F5.
+- [ ] **K3. Scheduler.** `compile` crate: queue table, deficit round robin by account weight, concurrency per plan, replace-waiting rule, one compile per project, warm-worker affinity, freshness flush before compile, results pushed to editors, output expiry. Depends on: K1, K2, C1, A2.
+- [ ] **K4. SyncTeX.** `synctex` crate and both jump directions in the editor. Depends on: K3, W4.
+- [ ] **K5. Sandbox suite.** `tests/sandbox/` malicious documents run in CI against the compiler image; texcount, pandoc and figure previews through the same sandbox. Depends on: K2.
+
+## Phase 5. Review and history
+
+- [ ] **R1. Comments.** Anchored threads, replies, resolve, reopen, assign, mentions, edit and delete, review panel. Depends on: C1, W4.
+- [ ] **R2. Suggestions.** Suggest mode, reviewer forced into it, accept and reject one, selection or all, discussion per suggestion. Depends on: R1.
+- [ ] **R3. Chat.** Project chat with history, mentions, unread counters. Depends on: C1.
+- [ ] **R4. History.** Automatic versions, labels, diffs, restore file and project, version zip, activity feed, history depth by plan. Depends on: C1, A4.
+
+## Phase 6. Sharing and teams
+
+- [ ] **S1. Sharing.** Email invitations, role links, public view link, leave, live role change, email privacy, collaborator limits, sharing audit trail. Depends on: A3, C2.
+- [ ] **S2. Teams.** Zitadel organizations, team workspace, seats, team roles, team access setting, team templates, shared pools, usage by member, team admin console, CSV export. Depends on: S1, B1.
+- [ ] **S3. Institutions.** SAML/OIDC IdP connection through Zitadel, domain verification, auto invitations and join requests, custom contract plans. Depends on: S2.
+- [ ] **S4. Templates.** Template gallery data, thumbnails and PDF previews, create from template. Depends on: A5, K3.
+
+## Phase 7. Billing and notifications
+
+- [ ] **B1. Billing.** `billing` crate: Checkout, Customer Portal, verified idempotent webhooks, subscriptions table, cancellation at period end, grace period, per-seat sync, manual grants. Stripe fake server for tests. Depends on: A2.
+- [ ] **N1. Notifications.** In-app center with real-time delivery, email via SMTP with mention digests, per-type preferences, live system banners. Depends on: C1, F7.
+
+## Phase 8. AI and integrations
+
+- [ ] **I1. AI core.** `ai` crate: OpenRouter streaming client, model routing from config, credit ledger debited in the same transaction as usage, rate limits, account and team AI switch, OpenRouter fake for tests. Depends on: A2.
+- [ ] **I2. Assistant and agent.** Conversations, project tools, quick actions, edits as suggestions, compile-fix loop, figures with sandbox preview, image generation with quota. Depends on: I1, R2, K3.
+- [ ] **I3. MCP.** Streamable HTTP MCP server with every tool and file resources, token scopes and per-token rate limits. Depends on: A1, R2, K3.
+- [ ] **I4. GitHub.** GitHub App, link repo and branch, push, pull with version, changes view, file-by-file conflict resolution, webhook marking behind, encrypted tokens. Depends on: R4.
+- [ ] **I5. Zotero.** OAuth, library and collection pick, `.bib` sync with stable keys, scheduled refresh with backoff, citation search. Depends on: A4, W3.
+
+## Phase 9. Admin and landing
+
+- [ ] **D1. Admin API and console.** Overview, users, projects, organizations, AI, workers, plans, banners, audit log with CSV, statistics. Depends on: A2, K3, I1, N1.
+- [ ] **L1. Landing site.** Prerendered home, pricing from the plans API at build time, template gallery and pages, legal pages, metadata, sitemap, robots. Depends on: A2, S4.
+
+## Phase 10. Delivery
+
+- [ ] **X1. Images and deploy.** `server` and `compiler` Dockerfiles for amd64 and arm64, `deploy/compose` (server, compilers, PostgreSQL, Zitadel, Caddy, MinIO), `deploy/paas`, Helm chart with queue-wait autoscaler, `infra/` Terraform. Depends on: K2, F6.
+- [ ] **X2. Backups.** Encrypted `pg_dump` to a separate bucket via `texink-cli`, restore test in CI. Depends on: F4, F5.
+- [ ] **X3. v1 import.** `texink-cli import-v1` with fixture tests and the page-count verification pass. Depends on: A3, A4, C1, R1 to R4, S1, I1.
+- [ ] **X4. End-to-end journeys.** Every Playwright journey from the definition of done, against `deploy/compose`. Depends on: everything above.
+- [ ] **X5. Performance.** k6 load tests, memory and latency targets, results in `docs/performance.md`. Depends on: C2, K3.
+- [ ] **X6. Documentation.** `README.md`, `docs/deploy.md`, `docs/config.md`, `docs/security.md` complete and accurate. Depends on: X1.
+
+## Known blockers
+
+- The v1 repositories (`texink-platform`, `texink-texlive-images`, `texink-templates`, `texink-infra`, `texlinklandingpage`) are not readable from the build environment. Until they are, the editor package, log parser fixtures, sandbox cases, templates and TeX Live image hardening are written from this document alone, and the log parser fixtures are new.
+
+## Notes on open items
+
+- F3: logs and Prometheus metrics are done; OTLP trace export is still open.
+- F6: health, readiness, metrics, OpenAPI, request ids, timeouts, security headers, static SPA serving and graceful shutdown are done; `/collab` and `/mcp` mount with C1 and I3.
+- F8: Rust checks, OpenAPI drift and secret scanning run; pnpm checks join with W1, PostgreSQL with F4.
