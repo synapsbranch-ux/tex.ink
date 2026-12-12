@@ -28,7 +28,10 @@ export default ts.config(
 	{
 		rules: {
 			'@typescript-eslint/no-explicit-any': 'error',
-			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }]
+			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+			// The apps are served at the root of their origin (no `paths.base`),
+			// so plain paths are correct and `resolve()` would only add noise.
+			'svelte/no-navigation-without-resolve': 'off'
 		}
 	}
 );

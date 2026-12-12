@@ -1,0 +1,55 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const root = new URL('../..', import.meta.url).pathname;
+const serverPort = 8090;
+const oidcPort = 4455;
+
+export default defineConfig({
+	testDir: './specs',
+	fullyParallel: false,
+	workers: 1,
+	retries: 0,
+	reporter: process.env.CI ? [['list'], ['github']] : 'list',
+	use: {
+		baseURL: `http://127.0.0.1:${serverPort}`,
+		trace: 'off',
+		// Use a browser already on the machine when one is named.
+		launchOptions: process.env.PW_CHROMIUM_PATH
+			? { executablePath: process.env.PW_CHROMIUM_PATH }
+			: {}
+	},
+	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+	webServer: [
+		{
+			command: 'node fake-oidc.mjs',
+			url: `http://127.0.0.1:${oidcPort}/.well-known/openid-configuration`,
+			env: { FAKE_OIDC_PORT: String(oidcPort), FAKE_OIDC_AUDIENCE: 'texink-e2e' },
+			reuseExistingServer: !process.env.CI
+		},
+		{
+			// The server serves the built web app (apps/web/build) and the API.
+			command: process.env.E2E_SERVER_BIN
+				? `${process.env.E2E_SERVER_BIN} --migrate`
+				: 'cargo run -q -p texink-server -- --migrate',
+			cwd: root,
+			url: `http://127.0.0.1:${serverPort}/health`,
+			timeout: 300_000,
+			reuseExistingServer: !process.env.CI,
+			env: {
+				TEXINK_CONFIG: '/nonexistent/texink.toml',
+				TEXINK_SERVER__BIND: `127.0.0.1:${serverPort}`,
+				TEXINK_SERVER__PUBLIC_URL: `http://127.0.0.1:${serverPort}`,
+				TEXINK_SERVER__WEB_DIR: `${root}apps/web/build`,
+				TEXINK_AUTH__ISSUER: `http://127.0.0.1:${oidcPort}`,
+				TEXINK_AUTH__AUDIENCES: '["texink-e2e"]',
+				TEXINK_AUTH__WEB_CLIENT_ID: 'texink-web',
+				TEXINK_DATABASE__URL:
+					process.env.E2E_DATABASE_URL ?? 'postgres://texink:texink@localhost:5432/texink',
+				TEXINK_STORAGE__BACKEND: 'local',
+				TEXINK_STORAGE__LOCAL_PATH: '/tmp/texink-e2e-storage',
+				SQLX_OFFLINE: 'true',
+				NO_PROXY: '127.0.0.1,localhost'
+			}
+		}
+	]
+});

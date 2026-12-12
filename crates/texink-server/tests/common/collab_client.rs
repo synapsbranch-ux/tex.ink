@@ -55,7 +55,11 @@ pub async fn user_id(app: &TestApp, token: &str) -> Uuid {
 
 pub async fn new_project(app: &TestApp, token: &str) -> Uuid {
     let (status, p) = app
-        .post("/api/v1/projects", Some(token), json!({"name": "Live"}))
+        .post(
+            "/api/v1/projects",
+            Some(token),
+            json!({"name": "Live", "starter": false}),
+        )
         .await;
     assert_eq!(status, StatusCode::CREATED);
     p["id"].as_str().unwrap().parse().unwrap()

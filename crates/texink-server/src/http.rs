@@ -60,7 +60,19 @@ pub fn build_router(state: AppState) -> Router {
 
     if let Some(dir) = state.config().server.web_dir.clone() {
         let index = dir.join("index.html");
-        router = router.fallback_service(ServeDir::new(dir).fallback(ServeFile::new(index)));
+        let html = std::fs::read_to_string(&index).unwrap_or_else(|error| {
+            tracing::error!(path = %index.display(), %error, "web_dir has no readable index.html");
+            String::new()
+        });
+        let policy = crate::csp::web_policy(state.config(), &html);
+        let web = ServiceBuilder::new()
+            .layer(SetResponseHeaderLayer::overriding(
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_str(&policy)
+                    .unwrap_or_else(|_| HeaderValue::from_static("default-src 'self'")),
+            ))
+            .service(ServeDir::new(dir).fallback(ServeFile::new(index)));
+        router = router.fallback_service(web);
     }
 
     let timeout = Duration::from_secs(state.config().server.request_timeout_secs);

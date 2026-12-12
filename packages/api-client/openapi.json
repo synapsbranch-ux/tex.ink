@@ -608,7 +608,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "Creates a blank project owned by the caller.",
+        "summary": "Creates a blank project owned by the caller, with a starter `main.tex`.",
         "operationId": "create_project",
         "requestBody": {
           "content": {
@@ -2427,6 +2427,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "starter": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Start with a `main.tex` that compiles (default). `false` creates a\nproject with no files."
           },
           "workspace_id": {
             "type": [

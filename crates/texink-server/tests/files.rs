@@ -16,7 +16,11 @@ use uuid::Uuid;
 
 async fn project(app: &TestApp, token: &str) -> String {
     let (_, p) = app
-        .post("/api/v1/projects", Some(token), json!({"name": "Files"}))
+        .post(
+            "/api/v1/projects",
+            Some(token),
+            json!({"name": "Files", "starter": false}),
+        )
         .await;
     p["id"].as_str().unwrap().to_owned()
 }

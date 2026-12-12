@@ -202,7 +202,7 @@ export interface paths {
         /** Projects the caller is a member of, for one dashboard view. */
         get: operations["list_projects"];
         put?: never;
-        /** Creates a blank project owned by the caller. */
+        /** Creates a blank project owned by the caller, with a starter `main.tex`. */
         post: operations["create_project"];
         delete?: never;
         options?: never;
@@ -713,6 +713,11 @@ export interface components {
         CreateProject: {
             compiler?: components["schemas"]["CompilerName"] | null;
             name: string;
+            /**
+             * @description Start with a `main.tex` that compiles (default). `false` creates a
+             *     project with no files.
+             */
+            starter?: boolean | null;
             /**
              * Format: uuid
              * @description Defaults to the caller's personal workspace.

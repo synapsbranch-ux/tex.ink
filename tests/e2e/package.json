@@ -1,0 +1,17 @@
+{
+	"name": "@texink/e2e",
+	"version": "2.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Browser tests: the built web app against a real texink-server and a fake OIDC provider.",
+	"scripts": {
+		"check": "tsc",
+		"lint": "eslint .",
+		"e2e": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.66.0",
+		"@types/node": "22.20.8",
+		"typescript": "6.0.3"
+	}
+}

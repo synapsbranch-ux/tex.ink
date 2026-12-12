@@ -337,3 +337,52 @@ async fn read_tokens_cannot_change_projects(pool: PgPool) {
     let (status, _) = app.get("/api/v1/projects", Some(pat)).await;
     assert_eq!(status, StatusCode::OK);
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn a_blank_project_starts_with_a_main_document(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.login("alice");
+    let (status, project) = app
+        .post(
+            "/api/v1/projects",
+            Some(&token),
+            json!({"name": "My {Thesis}"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let id = project["id"].as_str().unwrap();
+    let (_, files) = app
+        .get(&format!("/api/v1/projects/{id}/files"), Some(&token))
+        .await;
+    let files = files.as_array().unwrap();
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0]["name"], "main.tex");
+    assert_eq!(project["main_document_id"], files[0]["id"]);
+    let (_, content) = app
+        .get(
+            &format!(
+                "/api/v1/projects/{id}/files/{}/content",
+                files[0]["id"].as_str().unwrap()
+            ),
+            Some(&token),
+        )
+        .await;
+    let text = content["text"].as_str().unwrap_or_default();
+    assert!(text.contains("\\title{My Thesis}"), "{content}");
+    assert!(text.contains("\\begin{document}"));
+
+    let (_, empty) = app
+        .post(
+            "/api/v1/projects",
+            Some(&token),
+            json!({"name": "Empty", "starter": false}),
+        )
+        .await;
+    let (_, files) = app
+        .get(
+            &format!("/api/v1/projects/{}/files", empty["id"].as_str().unwrap()),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(files, json!([]));
+}

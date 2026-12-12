@@ -271,9 +271,13 @@ pub struct CreateProject {
     pub compiler: Option<CompilerName>,
     /// Defaults to the caller's personal workspace.
     pub workspace_id: Option<Uuid>,
+    /// Start with a `main.tex` that compiles (default). `false` creates a
+    /// project with no files.
+    #[serde(default)]
+    pub starter: Option<bool>,
 }
 
-/// Creates a blank project owned by the caller.
+/// Creates a blank project owned by the caller, with a starter `main.tex`.
 #[utoipa::path(post, path = "/api/v1/projects", tag = "projects", security(("bearer" = [])),
     request_body = CreateProject,
     responses((status = 201, body = Project), (status = 400, body = texink_contracts::ErrorBody),
@@ -314,8 +318,54 @@ pub async fn create_project(
             compiler: body.compiler.unwrap_or(CompilerName::Pdflatex).into(),
         })
         .await?;
+    if body.starter == Some(false) {
+        let project = member_project(&ctx, id, me).await?;
+        return Ok((StatusCode::CREATED, Json(project.into())));
+    }
+    // A blank project starts with a main document that compiles.
+    let main_id = texink_contracts::new_id();
+    let text = starter_document(name);
+    let starter = [texink_db::files::TreeItem {
+        id: main_id,
+        path: vec!["main.tex".to_owned()],
+        content: texink_db::files::TreeContent::Doc {
+            update: texink_collab::text::new_document_update(main_id, &text),
+            size: i64::try_from(text.len()).unwrap_or(i64::MAX),
+        },
+    }];
+    if let Err(error) = ctx.db.files().create_tree(id, me, &starter).await {
+        ctx.db.projects().delete(id).await?;
+        return Err(error.into());
+    }
+    ctx.db
+        .projects()
+        .update(
+            id,
+            texink_db::projects::ProjectChanges {
+                main_document_id: Some(Some(main_id)),
+                ..Default::default()
+            },
+        )
+        .await?;
     let project = member_project(&ctx, id, me).await?;
     Ok((StatusCode::CREATED, Json(project.into())))
+}
+
+/// The `main.tex` of a blank project.
+fn starter_document(title: &str) -> String {
+    // Braces and backslashes in the name would break the title command.
+    let title: String = title
+        .chars()
+        .filter(|c| {
+            !matches!(
+                c,
+                '\\' | '{' | '}' | '%' | '$' | '#' | '&' | '^' | '_' | '~'
+            )
+        })
+        .collect();
+    format!(
+        "\\documentclass{{article}}\n\\usepackage[utf8]{{inputenc}}\n\n\\title{{{title}}}\n\\author{{}}\n\\date{{\\today}}\n\n\\begin{{document}}\n\n\\maketitle\n\n\\section{{Introduction}}\n\n\\end{{document}}\n"
+    )
 }
 
 #[utoipa::path(get, path = "/api/v1/projects/{id}", tag = "projects", security(("bearer" = [])),

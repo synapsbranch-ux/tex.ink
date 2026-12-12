@@ -168,8 +168,11 @@ export class OidcSession implements TokenSource {
 		return () => this.listeners.delete(listener);
 	}
 
-	/** The URL to send the browser to for sign-in. */
-	async signInUrl(returnTo = '/'): Promise<URL> {
+	/**
+	 * The URL to send the browser to for sign-in. `prompt: 'create'` opens
+	 * the provider's sign-up page instead.
+	 */
+	async signInUrl(returnTo = '/', options: { prompt?: 'login' | 'create' } = {}): Promise<URL> {
 		const server = await this.authorizationServer();
 		if (!server.authorization_endpoint)
 			throw new Error('the provider has no authorization endpoint');
@@ -192,6 +195,7 @@ export class OidcSession implements TokenSource {
 		url.searchParams.set('code_challenge_method', 'S256');
 		url.searchParams.set('state', pending.state);
 		url.searchParams.set('nonce', pending.nonce);
+		if (options.prompt) url.searchParams.set('prompt', options.prompt);
 		return url;
 	}
 

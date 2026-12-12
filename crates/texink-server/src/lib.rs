@@ -1,5 +1,6 @@
 //! Wiring of the TexInk server: shared state, roles and the HTTP router.
 
+mod csp;
 pub mod events;
 mod health;
 mod http;

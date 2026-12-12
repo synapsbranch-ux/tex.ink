@@ -56,7 +56,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - name: Install JavaScript dependencies (Yjs interoperability test)
+      - name: Install JavaScript dependencies (Yjs interoperability and browser tests)
         run: |
           corepack enable
           pnpm install --frozen-lockfile
@@ -86,6 +86,12 @@ jobs:
         run: |
           cargo run --quiet --locked -p texink-server -- --print-openapi > /tmp/openapi.json
           diff -u packages/api-client/openapi.json /tmp/openapi.json
+      - name: Browser tests (web app against this server and a fake OIDC provider)
+        run: |
+          cargo build --quiet --locked -p texink-server
+          pnpm --filter @texink/web build
+          pnpm --filter @texink/e2e exec playwright install --with-deps chromium
+          E2E_SERVER_BIN="$GITHUB_WORKSPACE/target/debug/texink-server" pnpm --filter @texink/e2e e2e
 
   web:
     name: Web (format, typecheck, lint, test, API client drift)
