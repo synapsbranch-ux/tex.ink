@@ -28,6 +28,7 @@ struct Inner {
     scheduler: texink_compile::Scheduler,
     synctex: texink_api::routes::synctex::SynctexCache,
     ai: texink_ai::AiService,
+    github: Option<texink_api::github::GitHubService>,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -79,9 +80,11 @@ impl AppState {
             ),
         );
         let ai = texink_ai::AiService::new(db.clone(), &config.ai, &config.server.public_url);
+        let github = github_service(&config, secret);
         Self {
             inner: Arc::new(Inner {
                 ai,
+                github,
                 config,
                 db,
                 auth,
@@ -138,6 +141,10 @@ impl AppState {
         &self.inner.ai
     }
 
+    pub fn github(&self) -> Option<&texink_api::github::GitHubService> {
+        self.inner.github.as_ref()
+    }
+
     pub fn synctex(&self) -> &texink_api::routes::synctex::SynctexCache {
         &self.inner.synctex
     }
@@ -186,4 +193,43 @@ impl AppState {
             tracing::warn!("background tasks did not finish within the grace period");
         }
     }
+}
+
+/// GitHub sync when `github.client_id` is set. Tokens are encrypted with a
+/// key derived from the server secret.
+fn github_service(config: &Config, secret: &[u8]) -> Option<texink_api::github::GitHubService> {
+    use texink_integrations::crypto::TokenCipher;
+    use texink_integrations::github::{GitHub, GitHubSettings};
+    let gh = &config.github;
+    if !gh.enabled() {
+        return None;
+    }
+    let cipher = match TokenCipher::derived(secret, "texink integration tokens v1") {
+        Ok(c) => c,
+        Err(error) => {
+            tracing::error!(%error, "GitHub sync is off: no token key");
+            return None;
+        }
+    };
+    let client = match GitHub::new(GitHubSettings {
+        app_slug: gh.app_slug.clone(),
+        client_id: gh.client_id.clone(),
+        client_secret: gh.client_secret.clone(),
+        api_url: gh.api_url.clone(),
+        web_url: gh.web_url.clone(),
+    }) {
+        Ok(c) => c,
+        Err(error) => {
+            tracing::error!(%error, "GitHub sync is off");
+            return None;
+        }
+    };
+    let public_url = config.server.public_url.trim_end_matches('/').to_owned();
+    Some(texink_api::github::GitHubService {
+        client,
+        cipher,
+        webhook_secret: gh.webhook_secret.clone(),
+        callback_url: format!("{public_url}/api/v1/integrations/github/callback"),
+        public_url,
+    })
 }

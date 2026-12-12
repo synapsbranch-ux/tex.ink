@@ -137,6 +137,66 @@
         ]
       }
     },
+    "/api/v1/integrations/github/callback": {
+      "get": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Where GitHub sends the browser back after authorization or\ninstallation. Not called by the web app.",
+        "operationId": "callback",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "installation_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "setup_action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {}
+        }
+      }
+    },
+    "/api/v1/integrations/github/webhook": {
+      "post": {
+        "tags": [
+          "github"
+        ],
+        "summary": "The GitHub App's webhook. Verified by signature and processed once per\ndelivery.",
+        "operationId": "webhook",
+        "responses": {
+          "204": {},
+          "401": {}
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -354,6 +414,182 @@
             }
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/github": {
+      "get": {
+        "tags": [
+          "github"
+        ],
+        "summary": "The person's GitHub connection.",
+        "operationId": "get_account",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubAccount"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Disconnects GitHub. Linked projects stay linked for other members.",
+        "operationId": "disconnect",
+        "responses": {
+          "204": {}
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/github/branches": {
+      "get": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Branches of a repository the person can reach.",
+        "operationId": "list_branches",
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/github/connect": {
+      "post": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Starts connecting GitHub: returns the GitHub page to open.",
+        "operationId": "connect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectUrl"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/github/repositories": {
+      "get": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Repositories where the App is installed and the person has access.",
+        "operationId": "list_repositories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepositoryInfo"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2801,6 +3037,365 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/github": {
+      "get": {
+        "tags": [
+          "github"
+        ],
+        "summary": "The project's GitHub link and what the caller can do with it.",
+        "operationId": "get_link",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectGitHub"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Links the project to a repository branch (replacing an earlier link).",
+        "operationId": "put_link",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkInfo"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Unlinks the project. Nothing changes on GitHub.",
+        "operationId": "delete_link",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/github/diff": {
+      "get": {
+        "tags": [
+          "github"
+        ],
+        "summary": "How one path differs: from the project's version (old) to GitHub's\n(new).",
+        "operationId": "diff",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileDiff"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/github/pull": {
+      "post": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Brings the branch's changes into the project, saving a version first.\nRefused with 409 while a conflict has no resolution.",
+        "operationId": "pull",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/github/push": {
+      "post": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Writes the project's changes to the branch as one commit by the caller.\nRefused with 409 (`github_behind`) when the branch has commits the\nproject has not pulled.",
+        "operationId": "push",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/github/status": {
+      "get": {
+        "tags": [
+          "github"
+        ],
+        "summary": "The changes view: what differs between the project and the branch.",
+        "operationId": "status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/history/events": {
       "get": {
         "tags": [
@@ -4363,6 +4958,51 @@
           }
         }
       },
+      "Change": {
+        "type": "object",
+        "required": [
+          "path",
+          "direction"
+        ],
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          },
+          "local": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChangeKind",
+                "description": "What happened in the project since the base, if anything."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "remote": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChangeKind",
+                "description": "What happened on GitHub since the base, if anything."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ChangeKind": {
+        "type": "string",
+        "enum": [
+          "added",
+          "modified",
+          "deleted"
+        ]
+      },
       "ChangeStatus": {
         "type": "string",
         "enum": [
@@ -4778,6 +5418,35 @@
           }
         }
       },
+      "ConnectBody": {
+        "type": "object",
+        "properties": {
+          "install": {
+            "type": "boolean",
+            "description": "Install the App (pick an account and repositories) instead of only\nauthorizing."
+          },
+          "return_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where to come back to in the web app, a path such as `/project/…`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectUrl": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Open this page on GitHub."
+          }
+        }
+      },
       "Conversation": {
         "type": "object",
         "description": "A conversation with the AI assistant.",
@@ -5061,6 +5730,15 @@
             "type": "string"
           }
         }
+      },
+      "Direction": {
+        "type": "string",
+        "description": "Which way a change goes.",
+        "enum": [
+          "push",
+          "pull",
+          "conflict"
+        ]
       },
       "Entitlements": {
         "type": "object",
@@ -5456,6 +6134,42 @@
           }
         }
       },
+      "GitHubAccount": {
+        "type": "object",
+        "required": [
+          "available",
+          "connected"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "GitHub is set up on this installation."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "The person connected their GitHub account."
+          },
+          "install_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where to install the App on more accounts or repositories."
+          },
+          "login": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "HealthStatus": {
         "type": "object",
         "required": [
@@ -5498,6 +6212,82 @@
           "error",
           "warning",
           "typesetting"
+        ]
+      },
+      "LinkBody": {
+        "type": "object",
+        "required": [
+          "installation_id",
+          "repository_id",
+          "branch"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "installation_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "repository_id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LinkInfo": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "branch",
+          "html_url",
+          "behind",
+          "state"
+        ],
+        "properties": {
+          "base_commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit the project was last synced with."
+          },
+          "behind": {
+            "type": "boolean",
+            "description": "GitHub reported new commits on the branch since the last sync."
+          },
+          "branch": {
+            "type": "string"
+          },
+          "html_url": {
+            "type": "string",
+            "description": "The repository on GitHub."
+          },
+          "owner": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LinkState"
+          },
+          "synced_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "LinkState": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "unavailable"
         ]
       },
       "LogError": {
@@ -6021,6 +6811,43 @@
           }
         }
       },
+      "ProjectGitHub": {
+        "type": "object",
+        "required": [
+          "available",
+          "in_plan",
+          "connected",
+          "can_sync"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "GitHub is set up on this installation."
+          },
+          "can_sync": {
+            "type": "boolean",
+            "description": "The caller may link, pull and push."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "The caller connected their GitHub account."
+          },
+          "in_plan": {
+            "type": "boolean",
+            "description": "The project's plan includes GitHub sync."
+          },
+          "link": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LinkInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "ProjectMember": {
         "type": "object",
         "description": "A person with access to a project, as other members see them.",
@@ -6051,6 +6878,107 @@
           "editor",
           "owner"
         ]
+      },
+      "PullBody": {
+        "type": "object",
+        "properties": {
+          "resolutions": {
+            "type": "object",
+            "description": "The version to keep for each conflicting path.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Resolution"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PullResult": {
+        "type": "object",
+        "required": [
+          "commit",
+          "updated",
+          "kept",
+          "skipped"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string",
+            "description": "The commit the project is now synced with."
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Conflicts where the project's version was kept."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths on GitHub that TexInk does not sync."
+          },
+          "updated": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths changed in the project."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of the version saved before the pull, if one was needed."
+          }
+        }
+      },
+      "PushBody": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The commit message."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PushResult": {
+        "type": "object",
+        "required": [
+          "commit",
+          "files",
+          "skipped"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string",
+            "description": "The new commit on the branch."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths written or deleted by the commit."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Files too large for GitHub, left out of the commit."
+          }
+        }
       },
       "QuickAction": {
         "type": "string",
@@ -6154,6 +7082,58 @@
             "format": "double"
           }
         }
+      },
+      "RepositoryInfo": {
+        "type": "object",
+        "required": [
+          "installation_id",
+          "id",
+          "owner",
+          "name",
+          "full_name",
+          "private",
+          "can_push"
+        ],
+        "properties": {
+          "can_push": {
+            "type": "boolean",
+            "description": "The person can push to it."
+          },
+          "default_branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "installation_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "private": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Resolution": {
+        "type": "string",
+        "description": "How a conflict is settled.",
+        "enum": [
+          "mine",
+          "theirs"
+        ]
       },
       "RestoreBody": {
         "type": "object",
@@ -6339,6 +7319,60 @@
             "type": "integer",
             "format": "int64",
             "description": "Bytes used by every project of the workspace."
+          }
+        }
+      },
+      "SyncStatus": {
+        "type": "object",
+        "required": [
+          "link",
+          "head",
+          "changes",
+          "to_push",
+          "to_pull",
+          "conflicts",
+          "must_pull",
+          "skipped"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "description": "Every path that differs, with the way it goes."
+          },
+          "conflicts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "head": {
+            "type": "string",
+            "description": "The branch's commit on GitHub now."
+          },
+          "link": {
+            "$ref": "#/components/schemas/LinkInfo"
+          },
+          "must_pull": {
+            "type": "boolean",
+            "description": "The branch moved since the last sync: pull before pushing."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths on GitHub that TexInk does not sync (links, submodules, very\nlarge files)."
+          },
+          "to_pull": {
+            "type": "integer",
+            "description": "Changes a pull would bring.",
+            "minimum": 0
+          },
+          "to_push": {
+            "type": "integer",
+            "description": "Changes a push would send.",
+            "minimum": 0
           }
         }
       },

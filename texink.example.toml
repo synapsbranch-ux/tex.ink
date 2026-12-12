@@ -46,6 +46,15 @@ small_model = "anthropic/claude-haiku-5.5"
 large_model = "anthropic/claude-opus-5.5"
 image_model = "google/gemini-2.5-flash-image"
 
+[github]
+# The TexInk GitHub App. Leave client_id empty to turn GitHub sync off.
+app_slug = ""
+client_id = ""
+client_secret = ""
+webhook_secret = ""
+# api_url = "https://api.github.com"
+# web_url = "https://github.com"
+
 [billing]
 stripe_secret_key = ""
 stripe_webhook_secret = ""

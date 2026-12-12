@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE github_links SET base_commit = $2, remote_head = $2, behind = false,\n                 synced_at = now(), state = 'ok'\n             WHERE project_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "77601df5b342175915e172053fe0134c461fef5d1a9231da60a5e63d4b72ec1e"
+}

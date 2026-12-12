@@ -1,0 +1,182 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT project_id, installation_id, repo_id, owner, repo, branch, base_commit,\n                      behind, remote_head, state AS \"state: LinkState\", linked_by, synced_at,\n                      created_at\n               FROM github_links WHERE project_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "project_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "project_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "installation_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "installation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "repo_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "repo_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "owner",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "owner"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "repo",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "repo"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "branch",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "branch"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "base_commit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "base_commit"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "behind",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "behind"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "remote_head",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "remote_head"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "state: LinkState",
+        "type_info": {
+          "Custom": {
+            "name": "github_link_state",
+            "kind": {
+              "Enum": [
+                "ok",
+                "unavailable"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "linked_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "linked_by"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "synced_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "synced_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "855fa77b8ecf292642097175313b78e603bec909b48b0b2f6897239d13489ca5"
+}

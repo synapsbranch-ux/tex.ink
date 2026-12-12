@@ -105,6 +105,8 @@ async fn sweep(state: &AppState) -> anyhow::Result<(u64, usize)> {
     }
     // Access tokens live minutes; a week of tombstones is ample.
     state.db().users().purge_tombstones(TOMBSTONE_DAYS).await?;
+    // Expired GitHub sign-ins and webhook deliveries past GitHub's retries.
+    state.db().github().purge().await?;
     if uploads > 0 || deleted > 0 || outputs > 0 {
         tracing::info!(
             uploads,

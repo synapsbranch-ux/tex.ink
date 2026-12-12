@@ -7,6 +7,8 @@ import {
 	signIn,
 	someone,
 	editMode,
+	fakeGitHub,
+	grantPlan,
 	tool
 } from '../specs/helpers';
 
@@ -172,4 +174,50 @@ test('history screenshot', async ({ page }) => {
 	await expect(view.getByTestId('history-diff')).toContainText('Conclusion');
 	await page.waitForTimeout(400);
 	await shot(page, '13-history');
+});
+
+test('github screenshots', async ({ page }) => {
+	await fakeGitHub.reset();
+	const user = someone('sami');
+	await signIn(page, user);
+	grantPlan(user, 'pro');
+	await newProject(page, 'Thesis draft');
+	await page.getByRole('tab', { name: 'GitHub' }).click();
+	const panel = page.getByTestId('git-panel');
+	await panel.getByRole('button', { name: 'Connect GitHub' }).click();
+	await panel.getByLabel('Repository').selectOption({ label: 'octo-writer/thesis' });
+	await expect(panel.getByLabel('Branch')).toHaveValue('main');
+	await page.waitForTimeout(300);
+	await shot(page, '14-github-link');
+	await panel.getByRole('button', { name: 'Link repository' }).click();
+	await expect(panel.getByTestId('git-incoming')).toBeVisible();
+	await page.waitForTimeout(300);
+	await shot(page, '15-github-changes');
+	await panel.getByRole('button', { name: 'Pull 2 from GitHub' }).click();
+	await expect(panel.getByTestId('git-notice')).toBeVisible();
+	await panel.getByLabel('Commit message').fill('Start the thesis in TexInk');
+	await panel.getByRole('button', { name: /^Push \d+ change/ }).click();
+	await expect(panel).toContainText('The project and the branch are the same.');
+
+	const remote = (await fakeGitHub.files())['main.tex'].replace(
+		'\\end{document}',
+		'A co-author wrote this on GitHub.\n\\end{document}'
+	);
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText('I wrote this in TexInk.\n');
+	await fakeGitHub.commit(
+		{ 'main.tex': remote, 'refs.bib': '@book{knuth84,\n  title = {The TeXbook}\n}\n' },
+		'Add references'
+	);
+	const conflicts = panel.getByTestId('git-conflicts');
+	await expect(conflicts).toContainText('main.tex', { timeout: 15_000 });
+	await conflicts.getByTestId('git-change').click();
+	await expect(panel.getByTestId('git-diff')).toContainText('co-author');
+	await conflicts.getByRole('radio', { name: 'Keep mine' }).click();
+	await page.waitForTimeout(400);
+	await shot(page, '16-github-conflict');
+
+	await page.goto('/account/integrations');
+	await expect(page.getByTestId('github-integration')).toContainText('octo-writer');
+	await shot(page, '17-github-account');
 });

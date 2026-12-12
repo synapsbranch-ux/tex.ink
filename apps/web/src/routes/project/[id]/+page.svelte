@@ -6,6 +6,7 @@
 	import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
 	import FileTextIcon from '@lucide/svelte/icons/file-text';
 	import FilesIcon from '@lucide/svelte/icons/files';
+	import GitBranchIcon from '@lucide/svelte/icons/git-branch';
 	import HistoryIcon from '@lucide/svelte/icons/history';
 	import ListTreeIcon from '@lucide/svelte/icons/list-tree';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
@@ -42,6 +43,7 @@
 	import ConnectionBanner from '#lib/editor/connection-banner.svelte';
 	import FilePreview from '#lib/editor/file-preview.svelte';
 	import FileTree from '#lib/editor/file-tree.svelte';
+	import GitPanel from '#lib/editor/git-panel.svelte';
 	import HistoryPanel from '#lib/editor/history-panel.svelte';
 	import HistoryView from '#lib/editor/history-view.svelte';
 	import LogPanel from '#lib/editor/log-panel.svelte';
@@ -68,8 +70,9 @@
 	let tool = $state<'table' | 'formula' | 'markdown' | 'packages' | null>(null);
 	let paletteOpen = $state(false);
 	let settingsOpen = $state(false);
-	type SideTab = 'files' | 'outline' | 'search' | 'review' | 'history';
-	let sideTab = $state<SideTab>('files');
+	type SideTab = 'files' | 'outline' | 'search' | 'review' | 'history' | 'git';
+	// Coming back from GitHub's sign-in opens the GitHub panel.
+	let sideTab = $state<SideTab>(page.url.searchParams.get('panel') === 'github' ? 'git' : 'files');
 	let assistantOpen = $state(false);
 	let prefs = $state<Omit<EditorSettings, 'dark'>>(DEFAULT_SETTINGS);
 	let spellcheck = $state(true);
@@ -182,6 +185,7 @@
 		{ id: 'screen.assistant', label: 'Open the assistant', run: toggleAssistant },
 		{ id: 'screen.review', label: 'Review comments and suggestions', run: showReview },
 		{ id: 'screen.history', label: 'Show history', run: () => showSide('history') },
+		{ id: 'screen.github', label: 'Show GitHub sync', run: () => showSide('git') },
 		{
 			id: 'screen.side',
 			label: 'Show or hide the side panel',
@@ -230,7 +234,8 @@
 		{ value: 'outline', label: 'Outline', icon: ListTreeIcon },
 		{ value: 'search', label: 'Search', icon: SearchIcon },
 		{ value: 'review', label: 'Review', icon: MessagesSquareIcon },
-		{ value: 'history', label: 'History', icon: HistoryIcon }
+		{ value: 'history', label: 'History', icon: HistoryIcon },
+		{ value: 'git', label: 'GitHub', icon: GitBranchIcon }
 	] as const}
 
 	{#snippet sideTabList(vertical: boolean)}
@@ -240,7 +245,7 @@
 			aria-orientation={vertical ? 'vertical' : 'horizontal'}
 			class={vertical
 				? 'flex flex-col items-center gap-1'
-				: 'bg-muted grid grid-cols-5 gap-0.5 rounded-lg p-0.5'}
+				: 'bg-muted grid grid-cols-6 gap-0.5 rounded-lg p-0.5'}
 		>
 			{#each sideTabs as tab (tab.value)}
 				{@const selected = sideTab === tab.value && (narrow.current || sideOpen)}
@@ -295,6 +300,8 @@
 			{:else if sideTab === 'search'}
 				{#if hide}<PanelHeader title="Search" onhide={hide} />{/if}
 				<div class="min-h-0 flex-1"><SearchPanel workspace={ws} /></div>
+			{:else if sideTab === 'git'}
+				<GitPanel workspace={ws} onhide={hide} compact={narrow.current} />
 			{:else if sideTab === 'history'}
 				<HistoryPanel
 					workspace={ws}

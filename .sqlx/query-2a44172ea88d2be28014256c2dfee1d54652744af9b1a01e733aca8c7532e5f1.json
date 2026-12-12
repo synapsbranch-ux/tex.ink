@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE github_links l SET remote_head = $3,\n                 behind = (l.base_commit IS DISTINCT FROM $3)\n                          AND NOT EXISTS (SELECT 1 FROM github_pushed_commits p\n                                          WHERE p.project_id = l.project_id AND p.sha = $3)\n             WHERE l.repo_id = $1 AND l.branch = $2\n             RETURNING CASE WHEN l.behind THEN l.project_id END",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "case",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2a44172ea88d2be28014256c2dfee1d54652744af9b1a01e733aca8c7532e5f1"
+}

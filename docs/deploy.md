@@ -54,3 +54,25 @@ texink-cli packages status
 ```
 
 The import replaces the catalog in one transaction and takes a few seconds.
+
+## GitHub App (Git sync)
+
+GitHub sync runs through a GitHub App that you register once for the
+installation (Settings, Developer settings, GitHub Apps, New GitHub App):
+
+1. **Callback URL**: `<public_url>/api/v1/integrations/github/callback`. Turn on
+   **Expire user authorization tokens** (TexInk refreshes them) and
+   **Request user authorization (OAuth) during installation**.
+2. **Setup URL**: the same callback URL, with **Redirect on update** on.
+3. **Webhook URL**: `<public_url>/api/v1/integrations/github/webhook`, with a
+   random **webhook secret**. Subscribe to the **Push** event.
+4. **Repository permissions**: Contents read and write, Metadata read.
+   No account permissions are needed.
+5. Generate a **client secret**.
+
+Then set `github.app_slug` (the `<slug>` in `github.com/apps/<slug>`),
+`github.client_id`, `github.client_secret` and `github.webhook_secret`, and
+make sure `security.encryption_key` is set: user tokens are stored encrypted
+with it. Every repository call uses the signed-in person's own GitHub token,
+so GitHub enforces their access to each repository and commits carry their
+name. The server must be able to reach `github.com` and `api.github.com`.

@@ -32,7 +32,7 @@ const PAGE: i64 = 50;
 /// Lines of unchanged text kept around each change.
 const CONTEXT: usize = 3;
 /// Larger texts are not diffed line by line.
-const MAX_DIFF_BYTES: usize = 2 * 1024 * 1024;
+pub(crate) const MAX_DIFF_BYTES: usize = 2 * 1024 * 1024;
 
 pub fn router() -> Router<ApiContext> {
     Router::new()
@@ -610,7 +610,7 @@ pub async fn version_changes(
     }))
 }
 
-fn hunks(old: &str, new: &str) -> (Vec<DiffHunk>, usize, usize) {
+pub(crate) fn hunks(old: &str, new: &str) -> (Vec<DiffHunk>, usize, usize) {
     let diff = TextDiff::from_lines(old, new);
     let (mut added, mut removed) = (0, 0);
     let mut out = Vec::new();

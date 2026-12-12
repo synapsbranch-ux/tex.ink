@@ -59,6 +59,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/github/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where GitHub sends the browser back after authorization or
+         *     installation. Not called by the web app.
+         */
+        get: operations["callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/github/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The GitHub App's webhook. Verified by signature and processed once per
+         *     delivery.
+         */
+        post: operations["webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -130,6 +170,75 @@ export interface paths {
          *     from, and its effective limits.
          */
         get: operations["get_entitlements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person's GitHub connection. */
+        get: operations["get_account"];
+        put?: never;
+        post?: never;
+        /** Disconnects GitHub. Linked projects stay linked for other members. */
+        delete: operations["disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/github/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Branches of a repository the person can reach. */
+        get: operations["list_branches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/github/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts connecting GitHub: returns the GitHub page to open. */
+        post: operations["connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/github/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repositories where the App is installed and the person has access. */
+        get: operations["list_repositories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -668,6 +777,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's GitHub link and what the caller can do with it. */
+        get: operations["get_link"];
+        /** Links the project to a repository branch (replacing an earlier link). */
+        put: operations["put_link"];
+        post?: never;
+        /** Unlinks the project. Nothing changes on GitHub. */
+        delete: operations["delete_link"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/github/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How one path differs: from the project's version (old) to GitHub's
+         *     (new).
+         */
+        get: operations["diff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/github/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Brings the branch's changes into the project, saving a version first.
+         *     Refused with 409 while a conflict has no resolution.
+         */
+        post: operations["pull"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/github/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Writes the project's changes to the branch as one commit by the caller.
+         *     Refused with 409 (`github_behind`) when the branch has commits the
+         *     project has not pulled.
+         */
+        post: operations["push"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/github/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The changes view: what differs between the project and the branch. */
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/history/events": {
         parameters: {
             query?: never;
@@ -1144,6 +1350,14 @@ export interface components {
             /** @description The credits are a team's shared pool. */
             team_pool: boolean;
         };
+        Change: {
+            direction: components["schemas"]["Direction"];
+            local?: components["schemas"]["ChangeKind"] | null;
+            path: string;
+            remote?: components["schemas"]["ChangeKind"] | null;
+        };
+        /** @enum {string} */
+        ChangeKind: "added" | "modified" | "deleted";
         /** @enum {string} */
         ChangeStatus: "added" | "removed" | "modified";
         /** @description One message of a conversation. */
@@ -1283,6 +1497,19 @@ export interface components {
              */
             workspace_id?: string | null;
         };
+        ConnectBody: {
+            /**
+             * @description Install the App (pick an account and repositories) instead of only
+             *     authorizing.
+             */
+            install?: boolean;
+            /** @description Where to come back to in the web app, a path such as `/project/…`. */
+            return_to?: string | null;
+        };
+        ConnectUrl: {
+            /** @description Open this page on GitHub. */
+            url: string;
+        };
         /** @description A conversation with the AI assistant. */
         Conversation: {
             /** Format: date-time */
@@ -1384,6 +1611,11 @@ export interface components {
             op: string;
             text: string;
         };
+        /**
+         * @description Which way a change goes.
+         * @enum {string}
+         */
+        Direction: "push" | "pull" | "conflict";
         /**
          * @description Effective limits for a workspace, with per-seat values already
          *     multiplied out. `None` means unlimited.
@@ -1516,6 +1748,16 @@ export interface components {
              */
             rects: components["schemas"]["Rect"][];
         };
+        GitHubAccount: {
+            /** @description GitHub is set up on this installation. */
+            available: boolean;
+            /** @description The person connected their GitHub account. */
+            connected: boolean;
+            /** @description Where to install the App on more accounts or repositories. */
+            install_url?: string | null;
+            login?: string | null;
+            name?: string | null;
+        };
         HealthStatus: {
             status: string;
             version: string;
@@ -1528,6 +1770,29 @@ export interface components {
         };
         /** @enum {string} */
         Level: "error" | "warning" | "typesetting";
+        LinkBody: {
+            branch: string;
+            /** Format: int64 */
+            installation_id: number;
+            /** Format: int64 */
+            repository_id: number;
+        };
+        LinkInfo: {
+            /** @description The commit the project was last synced with. */
+            base_commit?: string | null;
+            /** @description GitHub reported new commits on the branch since the last sync. */
+            behind: boolean;
+            branch: string;
+            /** @description The repository on GitHub. */
+            html_url: string;
+            owner: string;
+            repo: string;
+            state: components["schemas"]["LinkState"];
+            /** Format: date-time */
+            synced_at?: string | null;
+        };
+        /** @enum {string} */
+        LinkState: "ok" | "unavailable";
         /** @description A compile log entry, for the error actions. */
         LogError: {
             /** @description Lines of the log around the error. */
@@ -1718,6 +1983,17 @@ export interface components {
             /** Format: uuid */
             workspace_id: string;
         };
+        ProjectGitHub: {
+            /** @description GitHub is set up on this installation. */
+            available: boolean;
+            /** @description The caller may link, pull and push. */
+            can_sync: boolean;
+            /** @description The caller connected their GitHub account. */
+            connected: boolean;
+            /** @description The project's plan includes GitHub sync. */
+            in_plan: boolean;
+            link?: components["schemas"]["LinkInfo"] | null;
+        };
         /** @description A person with access to a project, as other members see them. */
         ProjectMember: {
             name: string;
@@ -1731,6 +2007,39 @@ export interface components {
          * @enum {string}
          */
         ProjectRole: "viewer" | "reviewer" | "editor" | "owner";
+        PullBody: {
+            /** @description The version to keep for each conflicting path. */
+            resolutions?: {
+                [key: string]: components["schemas"]["Resolution"];
+            };
+        };
+        PullResult: {
+            /** @description The commit the project is now synced with. */
+            commit: string;
+            /** @description Conflicts where the project's version was kept. */
+            kept: string[];
+            /** @description Paths on GitHub that TexInk does not sync. */
+            skipped: string[];
+            /** @description Paths changed in the project. */
+            updated: string[];
+            /**
+             * Format: int32
+             * @description Number of the version saved before the pull, if one was needed.
+             */
+            version?: number | null;
+        };
+        PushBody: {
+            /** @description The commit message. */
+            message: string;
+        };
+        PushResult: {
+            /** @description The new commit on the branch. */
+            commit: string;
+            /** @description Paths written or deleted by the commit. */
+            files: string[];
+            /** @description Files too large for GitHub, left out of the commit. */
+            skipped: string[];
+        };
         /** @enum {string} */
         QuickAction: "ask" | "rephrase" | "shorten" | "translate" | "complete" | "table" | "explain_error" | "fix_error";
         QuickRequest: {
@@ -1762,6 +2071,24 @@ export interface components {
             /** Format: double */
             y: number;
         };
+        RepositoryInfo: {
+            /** @description The person can push to it. */
+            can_push: boolean;
+            default_branch?: string | null;
+            full_name: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            installation_id: number;
+            name: string;
+            owner: string;
+            private: boolean;
+        };
+        /**
+         * @description How a conflict is settled.
+         * @enum {string}
+         */
+        Resolution: "mine" | "theirs";
         RestoreBody: {
             /** @description Restore only this file; absent restores the whole project. */
             path?: string | null;
@@ -1838,6 +2165,25 @@ export interface components {
              * @description Bytes used by every project of the workspace.
              */
             used_bytes: number;
+        };
+        SyncStatus: {
+            /** @description Every path that differs, with the way it goes. */
+            changes: components["schemas"]["Change"][];
+            conflicts: number;
+            /** @description The branch's commit on GitHub now. */
+            head: string;
+            link: components["schemas"]["LinkInfo"];
+            /** @description The branch moved since the last sync: pull before pushing. */
+            must_pull: boolean;
+            /**
+             * @description Paths on GitHub that TexInk does not sync (links, submodules, very
+             *     large files).
+             */
+            skipped: string[];
+            /** @description Changes a pull would bring. */
+            to_pull: number;
+            /** @description Changes a push would send. */
+            to_push: number;
         };
         /** @description A package as the editor shows it. */
         TexPackageInfo: {
@@ -2095,6 +2441,51 @@ export interface operations {
             };
         };
     };
+    callback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                installation_id?: number;
+                setup_action?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_me: {
         parameters: {
             query?: never;
@@ -2276,6 +2667,130 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubAccount"];
+                };
+            };
+        };
+    };
+    disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_branches: {
+        parameters: {
+            query: {
+                owner: string;
+                repo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectUrl"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_repositories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryInfo"][];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3825,6 +4340,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntryContent"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectGitHub"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkInfo"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    diff: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDiff"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pull: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PullBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PullResult"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    push: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushResult"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncStatus"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             404: {

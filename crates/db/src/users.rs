@@ -66,6 +66,20 @@ impl Users<'_> {
         .await?)
     }
 
+    /// Users with this email address (case-insensitive), newest first.
+    pub async fn by_email(&self, email: &str) -> DbResult<Vec<User>> {
+        Ok(sqlx::query_as!(
+            User,
+            r#"SELECT id, subject, email, email_verified, display_name, avatar_url,
+                      banned_at, ban_reason, created_at
+               FROM users WHERE lower(email) = lower($1) AND deleted_at IS NULL
+               ORDER BY created_at DESC"#,
+            email
+        )
+        .fetch_all(self.pool)
+        .await?)
+    }
+
     /// Returns the user for these claims, creating the user row and their
     /// personal workspace on the first request, and refreshing profile
     /// fields from the identity provider on later ones.

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO github_base_files (project_id, path, git_sha, mode)\n             SELECT $1, * FROM UNNEST($2::text[], $3::text[], $4::text[])",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7d938d7ad883498b88dc29eee595c5f9da538d3eca410a9d764a40af1874cc09"
+}

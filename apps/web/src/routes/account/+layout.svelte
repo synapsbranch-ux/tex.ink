@@ -10,6 +10,7 @@
 		{ href: '/account/preferences', label: 'Preferences' },
 		{ href: '/account/plan', label: 'Plan and usage' },
 		{ href: '/account/tokens', label: 'Access tokens' },
+		{ href: '/account/integrations', label: 'Integrations' },
 		{ href: '/account/delete', label: 'Delete account' }
 	];
 </script>

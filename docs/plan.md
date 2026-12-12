@@ -72,7 +72,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [ ] **I2. Assistant and agent.** Conversations, project tools, quick actions, edits as suggestions, compile-fix loop, figures with sandbox preview, image generation with quota. Depends on: I1, R2, K3. Done: assistant panel, conversations, agent with list/read/search/edit/write/compile/find_package tools, trial compiles, compile-fix loop, edits as suggestions. Left: figures with sandbox preview, image generation.
 - [x] **I2b. Agent panel like Claude in VS Code.** (sami, 2026-12-12) Chat built on an established Svelte AI library (AI SDK `@ai-sdk/svelte` Chat over the UI message stream protocol), prompt box with file and selection chips, @-mentions of files, mode picker (Ask, Agent live, Suggest), tool steps as compact rows with diffs, history list, stop and queue. Agent mode writes live into the document while the user watches, each turn undoable in one step (sami chose this over suggestions). Depends on: I2. Done: everything except @-mentions of files in the prompt (follow-up).
 - [ ] **I3. MCP.** Streamable HTTP MCP server with every tool and file resources, token scopes and per-token rate limits. Depends on: A1, R2, K3.
-- [ ] **I4. GitHub.** GitHub App, link repo and branch, push, pull with version, changes view, file-by-file conflict resolution, webhook marking behind, encrypted tokens. Depends on: R4.
+- [x] **I4. GitHub.** GitHub App, link repo and branch, push, pull with version, changes view, file-by-file conflict resolution, webhook marking behind, encrypted tokens. Depends on: R4.
 - [ ] **I5. Zotero.** OAuth, library and collection pick, `.bib` sync with stable keys, scheduled refresh with backoff, citation search. Depends on: A4, W3.
 
 ## Phase 9. Admin and landing

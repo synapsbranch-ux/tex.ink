@@ -43,6 +43,7 @@ with step 2, which uploads edits made while offline.
 | `saved` | `id`, `ok` | Answer to the client's `save` with the same `id`. With `ok: true`, every edit this socket sent before `save` is stored. |
 | `compile` | `compile_id`, `state` | A compile of the project changed state: `queued`, `running`, `succeeded`, `failed`, `timed_out`, `stopped`, `errored` or `replaced`. Fetch `GET /api/v1/projects/{id}/compiles/{compile_id}` for results. |
 | `files` | | The file tree changed (created, renamed, moved, deleted, restored). Fetch `GET /api/v1/projects/{id}/files`. |
+| `github` | | The GitHub link changed (branch moved on GitHub, a push, the App lost access). Fetch `GET /api/v1/projects/{id}/github`. |
 | `comment` | `thread_id`, `deleted` | A comment thread was created, replied to, edited, resolved, reopened or assigned (`deleted: false`: fetch `GET /api/v1/projects/{id}/comments/{thread_id}`), or deleted (`deleted: true`). |
 
 The client sends these events:

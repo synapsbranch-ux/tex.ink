@@ -35,6 +35,25 @@ enum Command {
     /// The TeX Live package catalog used by package search and missing-package hints.
     #[command(subcommand)]
     Packages(PackagesCommand),
+    /// Plans granted by hand (support, partners, tests).
+    #[command(subcommand)]
+    Plans(PlansCommand),
+}
+
+#[derive(Debug, Subcommand)]
+enum PlansCommand {
+    /// Grants a plan to the personal workspace of the account with this
+    /// email address.
+    Grant {
+        email: String,
+        /// Plan code, such as `pro`.
+        plan: String,
+        #[arg(long, default_value = "support")]
+        reason: String,
+        /// Days until the grant ends; without it the grant does not end.
+        #[arg(long)]
+        days: Option<i64>,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -103,6 +122,37 @@ async fn main() -> anyhow::Result<()> {
                     .await?;
                 println!("seeded {name} ({})", user.id);
             }
+        }
+        Command::Plans(PlansCommand::Grant {
+            email,
+            plan,
+            reason,
+            days,
+        }) => {
+            let users = db.users().by_email(&email).await?;
+            let user = match users.as_slice() {
+                [user] => user,
+                [] => anyhow::bail!("no account uses {email}"),
+                _ => anyhow::bail!("several accounts use {email}"),
+            };
+            anyhow::ensure!(
+                db.plans().list_all().await?.iter().any(|p| p.plan == plan),
+                "no plan named {plan}"
+            );
+            let workspace_id = db.users().personal_workspace(user.id).await?;
+            let grant = db
+                .billing()
+                .grant(texink_db::billing::NewGrant {
+                    workspace_id,
+                    plan: &plan,
+                    seats: 1,
+                    reason: &reason,
+                    granted_by: None,
+                    ends_at: days
+                        .map(|d| time::OffsetDateTime::now_utc() + time::Duration::days(d)),
+                })
+                .await?;
+            println!("granted {plan} to {email} ({})", grant.id);
         }
         Command::Packages(PackagesCommand::Import {
             source,

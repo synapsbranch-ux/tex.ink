@@ -34,6 +34,12 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `ai.image_model` | see example | | Model for generated images |
 | `billing.stripe_secret_key` | empty | yes | Stripe secret key |
 | `billing.stripe_webhook_secret` | empty | yes | Stripe webhook signing secret |
+| `github.app_slug` | empty | when GitHub is on | URL name of the TexInk GitHub App |
+| `github.client_id` | empty | | OAuth client id of the App; empty turns GitHub sync off |
+| `github.client_secret` | empty | when GitHub is on | OAuth client secret of the App |
+| `github.webhook_secret` | empty | when GitHub is on | Secret that signs the App's webhooks |
+| `github.api_url` | `https://api.github.com` | | REST API base (GitHub Enterprise, tests) |
+| `github.web_url` | `https://github.com` | | Web base for sign-in and App pages |
 | `security.encryption_key` | empty | yes | Base64 32-byte key for tokens at rest |
 | `telemetry.log_filter` | `info` | | `tracing` filter; `RUST_LOG` wins |
 | `telemetry.log_format` | `pretty` | | `pretty` or `json` |

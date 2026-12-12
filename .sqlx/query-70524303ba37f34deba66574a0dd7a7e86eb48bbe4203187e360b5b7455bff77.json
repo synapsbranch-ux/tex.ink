@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT sha256, git_sha FROM git_blob_ids WHERE sha256 = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sha256",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "git_blob_ids",
+            "name": "sha256"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "git_sha",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "git_blob_ids",
+            "name": "git_sha"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "70524303ba37f34deba66574a0dd7a7e86eb48bbe4203187e360b5b7455bff77"
+}

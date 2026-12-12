@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 
 // Shared steps for the browser tests.
 
@@ -64,3 +65,47 @@ export async function editMode(page: Page, mode: 'Editing' | 'Suggesting') {
 	await page.getByRole('menuitem', { name: new RegExp(`^${mode}`) }).click();
 	await expect(page.getByRole('button', { name: `Editing mode: ${mode}` })).toBeVisible();
 }
+
+/** Grants a plan to a signed-in user's workspace with `texink-cli plans grant`. */
+export function grantPlan(user: string, plan: string) {
+	const root = new URL('../../..', import.meta.url).pathname;
+	const bin = process.env.E2E_CLI_BIN;
+	const [cmd, args] = bin
+		? [bin, [] as string[]]
+		: ['cargo', ['run', '-q', '-p', 'texink-cli', '--']];
+	execFileSync(cmd, [...args, 'plans', 'grant', `${user}@example.com`, plan, '--reason', 'e2e'], {
+		cwd: root,
+		stdio: 'pipe',
+		env: {
+			...process.env,
+			TEXINK_CONFIG: '/nonexistent/texink.toml',
+			TEXINK_DATABASE__URL:
+				process.env.E2E_DATABASE_URL ?? 'postgres://texink:texink@localhost:5432/texink',
+			SQLX_OFFLINE: 'true'
+		}
+	});
+}
+
+/** The fake GitHub's test helpers (see fake-github.mjs). */
+export const fakeGitHub = {
+	base: 'http://127.0.0.1:4477',
+	async reset() {
+		await fetch(`${this.base}/_test/reset`, { method: 'POST' });
+	},
+	async commit(files: Record<string, string | null>, message = 'Edit on GitHub') {
+		const res = await fetch(`${this.base}/_test/commit`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ files, message })
+		});
+		return (await res.json()) as { sha: string };
+	},
+	async files(): Promise<Record<string, string>> {
+		return (await fetch(`${this.base}/_test/files`)).json();
+	},
+	async log(): Promise<
+		{ sha: string; message: string; author: { name: string; email: string } }[]
+	> {
+		return (await fetch(`${this.base}/_test/log`)).json();
+	}
+};

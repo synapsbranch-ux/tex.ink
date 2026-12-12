@@ -4,6 +4,12 @@ const root = new URL('../..', import.meta.url).pathname;
 const serverPort = 8090;
 const oidcPort = 4455;
 const openrouterPort = 4466;
+const githubPort = 4477;
+const github = {
+	clientId: 'Iv1.texink-e2e',
+	clientSecret: 'e2e-github-client-secret',
+	webhookSecret: 'e2e-github-webhook-secret'
+};
 const workerKey = 'e2e-worker-key-that-is-long-enough-123';
 
 export default defineConfig({
@@ -36,6 +42,19 @@ export default defineConfig({
 			reuseExistingServer: !process.env.CI
 		},
 		{
+			command: 'node fake-github.mjs',
+			wait: { stdout: /fake GitHub on/ },
+			env: {
+				FAKE_GITHUB_PORT: String(githubPort),
+				FAKE_GITHUB_CLIENT_ID: github.clientId,
+				FAKE_GITHUB_CLIENT_SECRET: github.clientSecret,
+				FAKE_GITHUB_CALLBACK: `http://127.0.0.1:${serverPort}/api/v1/integrations/github/callback`,
+				FAKE_GITHUB_WEBHOOK_URL: `http://127.0.0.1:${serverPort}/api/v1/integrations/github/webhook`,
+				FAKE_GITHUB_WEBHOOK_SECRET: github.webhookSecret
+			},
+			reuseExistingServer: !process.env.CI
+		},
+		{
 			// The server serves the built web app (apps/web/build) and the API.
 			command: process.env.E2E_SERVER_BIN
 				? `${process.env.E2E_SERVER_BIN} --migrate`
@@ -61,6 +80,12 @@ export default defineConfig({
 				TEXINK_AI__OPENROUTER_BASE_URL: `http://127.0.0.1:${openrouterPort}/api/v1`,
 				TEXINK_AI__SMALL_MODEL: 'fake/small',
 				TEXINK_AI__LARGE_MODEL: 'fake/large',
+				TEXINK_GITHUB__APP_SLUG: 'texink-e2e',
+				TEXINK_GITHUB__CLIENT_ID: github.clientId,
+				TEXINK_GITHUB__CLIENT_SECRET: github.clientSecret,
+				TEXINK_GITHUB__WEBHOOK_SECRET: github.webhookSecret,
+				TEXINK_GITHUB__API_URL: `http://127.0.0.1:${githubPort}/api`,
+				TEXINK_GITHUB__WEB_URL: `http://127.0.0.1:${githubPort}`,
 				SQLX_OFFLINE: 'true',
 				NO_PROXY: '127.0.0.1,localhost'
 			}

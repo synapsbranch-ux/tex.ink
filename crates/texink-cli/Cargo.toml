@@ -16,5 +16,6 @@ texink-texlive.workspace = true
 lzma-rs.workspace = true
 reqwest.workspace = true
 texink-telemetry.workspace = true
+time.workspace = true
 tokio.workspace = true
 tracing.workspace = true

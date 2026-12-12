@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO github_oauth_states (state_hash, user_id, return_to, expires_at)\n             VALUES ($1, $2, $3, now() + make_interval(secs => $4))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8b6f5b72a7a0f3f366c6ce86ab51df9ad7bb0b3f8b72658d45e9fdc26d5b2c53"
+}

@@ -146,3 +146,13 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Every member reads history; editors label and restore. The plan's `history_days` is applied when reading (versions, diffs, zips, events), labels included; nothing is deleted.
 - Before labeling, restoring or comparing with now, the editor sends `save` on the socket so the server has every keystroke.
 - File changes (create, upload, rename, move, delete) and history actions go to the activity feed (`project_events`) and send a `files` socket event so open editors reload the tree.
+
+## GitHub sync (I4)
+
+- One GitHub App per installation (`[github]` in the config). People authorize it with OAuth (user-to-server tokens, refreshed before expiry); every repository call runs with the acting person's own token, so GitHub checks their access to each repository and commits carry their name and noreply address. The App's private key is not needed: TexInk never acts as the installation.
+- Tokens are encrypted with AES-256-GCM under a key derived (HMAC-SHA256) from `security.encryption_key`, bound to the user id as associated data. Sign-in states are random, stored hashed, single use, ten minutes. The callback only redirects to paths inside the web app.
+- Sync is a three-way comparison per path between the project, the base (the commit last pulled or pushed, with its blob ids in `github_base_files`) and the branch. Push is refused unless the branch is still at the base, so it never overwrites commits it has not seen; pull saves a "Before pull" version first and refuses while any conflict lacks a choice (keep mine, take GitHub's). A kept file goes out with the next push.
+- Push writes one commit through the Git data API (blobs, tree on the base tree, commit, fast-forward ref update). Symlinks, submodules, files over 50 MB and paths TexInk cannot name are left alone and listed. Empty repositories are refused with a request to add a first commit on GitHub.
+- The webhook (`/api/v1/integrations/github/webhook`) checks `X-Hub-Signature-256`, records each delivery id once (forgotten again if processing fails, so GitHub's redelivery runs it), marks linked projects behind on `push` unless the commit is one TexInk pushed, marks links unavailable when the App loses the repository, and forgets tokens when a person revokes the App. Open editors get a `github` socket event.
+- One pull or push per project at a time (a ten-minute lease on the link). GitHub sync is a plan feature (`github_sync`); editors sync, other members see the link.
+- Tests use a fake GitHub (`tests/e2e/fake-github.mjs`, real Git blob ids) from both the Rust integration tests and the browser tests. `texink-cli plans grant` grants a plan by email (support, tests).

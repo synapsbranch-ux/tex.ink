@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE github_links SET state = 'unavailable'\n             WHERE installation_id = $1 AND ($2::bigint[] IS NULL OR repo_id = ANY($2))\n             RETURNING project_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "project_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_links",
+            "name": "project_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "204fba9c9b5486ef4fc2a30640975fd30e2dbd2fe05761da9476995bd1e732a5"
+}

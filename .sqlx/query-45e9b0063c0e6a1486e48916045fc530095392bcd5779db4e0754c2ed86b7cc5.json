@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE github_links SET sync_lease = now() + make_interval(secs => $2)\n             WHERE project_id = $1 AND (sync_lease IS NULL OR sync_lease < now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "45e9b0063c0e6a1486e48916045fc530095392bcd5779db4e0754c2ed86b7cc5"
+}

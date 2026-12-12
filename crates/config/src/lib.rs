@@ -30,6 +30,7 @@ pub struct Config {
     pub compile: CompileConfig,
     pub ai: AiConfig,
     pub billing: BillingConfig,
+    pub github: GitHubConfig,
     pub security: SecurityConfig,
     pub telemetry: TelemetryConfig,
 }
@@ -130,6 +131,42 @@ pub struct BillingConfig {
     pub stripe_webhook_secret: String,
 }
 
+/// The TexInk GitHub App. Empty `client_id` turns GitHub sync off.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct GitHubConfig {
+    /// The App's URL name, as in `github.com/apps/<slug>`.
+    pub app_slug: String,
+    /// OAuth client id of the App (starts with `Iv`).
+    pub client_id: String,
+    pub client_secret: String,
+    /// Secret that signs the App's webhooks.
+    pub webhook_secret: String,
+    /// REST API base. Change only for GitHub Enterprise or tests.
+    pub api_url: String,
+    /// Web base for sign-in and App pages.
+    pub web_url: String,
+}
+
+impl GitHubConfig {
+    pub fn enabled(&self) -> bool {
+        !self.client_id.trim().is_empty()
+    }
+}
+
+impl Default for GitHubConfig {
+    fn default() -> Self {
+        Self {
+            app_slug: String::new(),
+            client_id: String::new(),
+            client_secret: String::new(),
+            webhook_secret: String::new(),
+            api_url: "https://api.github.com".into(),
+            web_url: "https://github.com".into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct SecurityConfig {
@@ -166,6 +203,7 @@ impl Default for Config {
             compile: CompileConfig::default(),
             ai: AiConfig::default(),
             billing: BillingConfig::default(),
+            github: GitHubConfig::default(),
             security: SecurityConfig::default(),
             telemetry: TelemetryConfig::default(),
         }
@@ -325,6 +363,17 @@ impl Config {
                     || self.storage.s3.secret_access_key.is_empty())
             {
                 missing.push("storage.s3 credentials");
+            }
+            if self.github.enabled() {
+                for (key, value) in [
+                    ("github.app_slug", &self.github.app_slug),
+                    ("github.client_secret", &self.github.client_secret),
+                    ("github.webhook_secret", &self.github.webhook_secret),
+                ] {
+                    if value.trim().is_empty() {
+                        missing.push(key);
+                    }
+                }
             }
             if !missing.is_empty() {
                 return Err(ConfigError::MissingSecrets(missing));

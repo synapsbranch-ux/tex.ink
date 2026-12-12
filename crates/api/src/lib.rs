@@ -2,6 +2,7 @@
 //! and the OpenAPI description of every route.
 
 mod extract;
+pub mod github;
 pub mod history;
 pub mod ratelimit;
 pub mod routes;
@@ -26,6 +27,8 @@ pub struct ApiContext {
     pub synctex: routes::synctex::SynctexCache,
     pub ai: texink_ai::AiService,
     pub client: routes::client_config::ClientConfig,
+    /// GitHub sync, when this installation set up the App.
+    pub github: Option<github::GitHubService>,
 }
 
 impl FromRef<ApiContext> for Authenticator {
@@ -71,6 +74,7 @@ where
         .merge(routes::agent::router())
         .merge(routes::comments::router())
         .merge(routes::history::router())
+        .merge(routes::github::router())
         .with_state(ctx)
 }
 
@@ -151,6 +155,20 @@ where
         routes::agent::get_conversation,
         routes::agent::delete_conversation,
         routes::agent::undo_turn,
+        routes::github::get_account,
+        routes::github::connect,
+        routes::github::callback,
+        routes::github::disconnect,
+        routes::github::list_repositories,
+        routes::github::list_branches,
+        routes::github::get_link,
+        routes::github::put_link,
+        routes::github::delete_link,
+        routes::github::status,
+        routes::github::diff,
+        routes::github::pull,
+        routes::github::push,
+        routes::github::webhook,
     ),
     components(schemas(
         routes::client_config::ClientConfig,
@@ -238,6 +256,23 @@ where
         routes::history::ActivityEvent,
         texink_db::history::VersionKind,
         routes::comments::ThreadUpdate,
+        routes::github::GitHubAccount,
+        routes::github::ConnectBody,
+        routes::github::ConnectUrl,
+        routes::github::RepositoryInfo,
+        routes::github::LinkInfo,
+        routes::github::ProjectGitHub,
+        routes::github::LinkBody,
+        routes::github::SyncStatus,
+        routes::github::PullBody,
+        routes::github::PushBody,
+        github::Change,
+        github::ChangeKind,
+        github::Direction,
+        github::Resolution,
+        github::PullResult,
+        github::PushResult,
+        texink_db::github::LinkState,
     )),
     modifiers(&BearerAuth)
 )]

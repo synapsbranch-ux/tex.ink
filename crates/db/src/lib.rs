@@ -7,6 +7,7 @@ pub mod collab;
 pub mod comments;
 pub mod compiles;
 pub mod files;
+pub mod github;
 pub mod history;
 pub mod jobs;
 pub mod plans;
@@ -113,6 +114,10 @@ impl Db {
 
     pub fn comments(&self) -> comments::Comments<'_> {
         comments::Comments { pool: &self.pool }
+    }
+
+    pub fn github(&self) -> github::GitHubRepo<'_> {
+        github::GitHubRepo { pool: &self.pool }
     }
 
     pub fn history(&self) -> history::History<'_> {

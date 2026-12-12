@@ -316,7 +316,7 @@ fn file_name(path: &str) -> &str {
 
 /// Creates the folders of `path` that are missing and returns the parent
 /// folder of the file.
-async fn ensure_folders(
+pub(crate) async fn ensure_folders(
     db: &Db,
     project_id: Uuid,
     path: &str,
