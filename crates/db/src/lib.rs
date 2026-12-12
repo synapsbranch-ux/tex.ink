@@ -1,6 +1,7 @@
 //! Database access. This is the only crate that holds SQL: every other
 //! module reaches PostgreSQL through the repositories here.
 
+pub mod billing;
 pub mod plans;
 pub mod tokens;
 pub mod users;
@@ -100,6 +101,10 @@ impl Db {
 
     pub fn tokens(&self) -> tokens::Tokens<'_> {
         tokens::Tokens { pool: &self.pool }
+    }
+
+    pub fn billing(&self) -> billing::Billing<'_> {
+        billing::Billing { pool: &self.pool }
     }
 
     pub fn plans(&self) -> plans::Plans<'_> {

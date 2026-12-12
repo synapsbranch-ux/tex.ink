@@ -13,3 +13,6 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Personal access tokens are `tink_` + 32 random bytes (base64url) and stored as SHA-256: the token has full entropy, so a slow hash adds nothing, and the prefix tells the server which verifier to use.
 - The admin check reads the `admin` project role and the `amr` claim (`mfa`, `otp`, `u2f`, `hwk`, `swk`) from the Zitadel access token, so no extra call to Zitadel is needed per request.
 - Auth tests sign tokens with Ed25519 keys generated at test time instead of a committed private key, so secret scanning stays clean.
+- Entitlements resolve per workspace (personal or team). Among active subscriptions and grants the highest monthly value wins (price x seats), with a subscription beating a grant on a tie, so a contract grant never silently lowers a paid plan.
+- A past-due subscription keeps its rights until `grace_until` (set by the billing module); a cancelled one keeps them until `current_period_end`.
+- Personal access tokens can be created only from a browser session, never by another token, so a leaked token cannot spawn more.

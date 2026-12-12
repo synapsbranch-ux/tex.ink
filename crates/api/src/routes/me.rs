@@ -1,3 +1,4 @@
+use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
 use serde::Serialize;
@@ -5,10 +6,15 @@ use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use texink_contracts::ApiError;
+use texink_entitlements::Entitlements;
+
 use crate::{ApiContext, CurrentUser};
 
 pub fn router() -> Router<ApiContext> {
-    Router::new().route("/me", get(get_me))
+    Router::new()
+        .route("/me", get(get_me))
+        .route("/me/entitlements", get(get_entitlements))
 }
 
 /// The signed-in user's own profile.
@@ -44,4 +50,18 @@ pub async fn get_me(CurrentUser(principal): CurrentUser) -> Json<Me> {
         admin,
         created_at: user.created_at,
     })
+}
+
+/// The plan that applies to the caller's personal workspace, where it comes
+/// from, and its effective limits.
+#[utoipa::path(get, path = "/api/v1/me/entitlements", tag = "account",
+    security(("bearer" = [])),
+    responses((status = 200, body = Entitlements), (status = 401, body = texink_contracts::ErrorBody)))]
+pub async fn get_entitlements(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+) -> Result<Json<Entitlements>, ApiError> {
+    Ok(Json(
+        texink_entitlements::resolve_for_user(&ctx.db, principal.user_id()).await?,
+    ))
 }

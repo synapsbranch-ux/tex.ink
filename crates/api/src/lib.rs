@@ -30,13 +30,33 @@ pub fn router<S>(ctx: ApiContext) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
 {
-    Router::new().merge(routes::me::router()).with_state(ctx)
+    Router::new()
+        .merge(routes::me::router())
+        .merge(routes::plans::router())
+        .merge(routes::tokens::router())
+        .with_state(ctx)
 }
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(routes::me::get_me),
-    components(schemas(routes::me::Me)),
+    paths(
+        routes::me::get_me,
+        routes::me::get_entitlements,
+        routes::plans::list_plans,
+        routes::tokens::list_tokens,
+        routes::tokens::create_token,
+        routes::tokens::revoke_token,
+    ),
+    components(schemas(
+        routes::me::Me,
+        routes::plans::PlanInfo,
+        routes::tokens::TokenInfo,
+        routes::tokens::CreateToken,
+        routes::tokens::CreatedToken,
+        routes::tokens::Scope,
+        texink_entitlements::Entitlements,
+        texink_entitlements::PlanSource,
+    )),
     modifiers(&BearerAuth)
 )]
 pub struct ApiDoc;

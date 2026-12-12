@@ -32,7 +32,7 @@ metrics-exporter-prometheus = { version = "0.19", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-time = { version = "0.3", features = ["serde", "formatting", "parsing"] }
+time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"] }
 tokio = { version = "1", features = ["full"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 tower = "0.5"
@@ -58,6 +58,7 @@ texink-db = { path = "crates/db" }
 texink-storage = { path = "crates/storage" }
 texink-telemetry = { path = "crates/telemetry" }
 texink-contracts = { path = "crates/contracts" }
+texink-entitlements = { path = "crates/entitlements" }
 texink-config = { path = "crates/config" }
 texink-latex-log = { path = "crates/latex-log" }
 texink-synctex = { path = "crates/synctex" }

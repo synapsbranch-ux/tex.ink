@@ -1,0 +1,182 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO subscriptions\n                 (id, workspace_id, plan, status, period, seats, stripe_customer_id,\n                  stripe_subscription_id, current_period_end, cancel_at_period_end, grace_until)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)\n               ON CONFLICT (stripe_subscription_id) DO UPDATE SET\n                 plan = EXCLUDED.plan, status = EXCLUDED.status, period = EXCLUDED.period,\n                 seats = EXCLUDED.seats, current_period_end = EXCLUDED.current_period_end,\n                 cancel_at_period_end = EXCLUDED.cancel_at_period_end,\n                 grace_until = EXCLUDED.grace_until, updated_at = now()\n               RETURNING id, workspace_id, plan, status AS \"status: SubscriptionStatus\",\n                         period AS \"period: BillingPeriod\", seats, current_period_end,\n                         cancel_at_period_end, grace_until",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "workspace_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "workspace_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "plan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status: SubscriptionStatus",
+        "type_info": {
+          "Custom": {
+            "name": "subscription_status",
+            "kind": {
+              "Enum": [
+                "incomplete",
+                "trialing",
+                "active",
+                "past_due",
+                "canceled",
+                "unpaid"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "period: BillingPeriod",
+        "type_info": {
+          "Custom": {
+            "name": "billing_period",
+            "kind": {
+              "Enum": [
+                "monthly",
+                "annual"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "period"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "seats",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "seats"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "current_period_end",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "current_period_end"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "cancel_at_period_end",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "cancel_at_period_end"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "grace_until",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "grace_until"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "subscription_status",
+            "kind": {
+              "Enum": [
+                "incomplete",
+                "trialing",
+                "active",
+                "past_due",
+                "canceled",
+                "unpaid"
+              ]
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "billing_period",
+            "kind": {
+              "Enum": [
+                "monthly",
+                "annual"
+              ]
+            }
+          }
+        },
+        "Int4",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "b96da9708784a8d9a282120eda8d7c6288d2f7075b353019f493e5968a8cf7cb"
+}

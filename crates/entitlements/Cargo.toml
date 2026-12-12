@@ -1,0 +1,20 @@
+[package]
+name = "texink-entitlements"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+texink-contracts.workspace = true
+texink-db.workspace = true
+time.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+sqlx.workspace = true
+tokio.workspace = true

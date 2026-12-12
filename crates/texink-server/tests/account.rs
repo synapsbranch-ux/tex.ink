@@ -1,0 +1,175 @@
+#![allow(clippy::unwrap_used)]
+//! Account routes: profile, entitlements, plans and personal access tokens.
+
+mod common;
+
+use axum::http::StatusCode;
+use common::TestApp;
+use serde_json::json;
+use sqlx::PgPool;
+use texink_db::billing::{BillingPeriod, SubscriptionStatus};
+use time::{Duration, OffsetDateTime};
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn me_creates_the_account_on_first_call(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.login("ada");
+    let (status, me) = app.get("/api/v1/me", Some(&token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(me["display_name"], "User ada");
+    assert_eq!(me["admin"], false);
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn banned_account_is_refused(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.login("mallory");
+    let (_, me) = app.get("/api/v1/me", Some(&token)).await;
+    let id = me["id"].as_str().unwrap().parse().unwrap();
+    app.db.users().set_ban(id, Some("abuse")).await.unwrap();
+    let (status, body) = app.get("/api/v1/me", Some(&token)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body["error"]["code"], "account_banned");
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn plans_are_public(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (status, plans) = app.get("/api/v1/plans", None).await;
+    assert_eq!(status, StatusCode::OK);
+    let names: Vec<_> = plans
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["plan"].clone())
+        .collect();
+    assert_eq!(
+        names,
+        [json!("free"), json!("pro"), json!("max"), json!("team")]
+    );
+    assert_eq!(plans[1]["price_monthly_cents"], 3000);
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn entitlements_follow_the_subscription(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.login("pro-user");
+    let (_, e) = app.get("/api/v1/me/entitlements", Some(&token)).await;
+    assert_eq!(e["plan"], "free");
+    assert_eq!(e["source"]["kind"], "default");
+    assert_eq!(e["compile_timeout_secs"], 20);
+
+    let (_, me) = app.get("/api/v1/me", Some(&token)).await;
+    let user_id = me["id"].as_str().unwrap().parse().unwrap();
+    let workspace = app.db.users().personal_workspace(user_id).await.unwrap();
+    app.db
+        .billing()
+        .upsert_subscription(
+            workspace,
+            "pro",
+            SubscriptionStatus::Canceled,
+            BillingPeriod::Monthly,
+            1,
+            "cus_test",
+            "sub_test",
+            OffsetDateTime::now_utc() + Duration::days(5),
+            true,
+            None,
+        )
+        .await
+        .unwrap();
+    let (_, e) = app.get("/api/v1/me/entitlements", Some(&token)).await;
+    assert_eq!(e["plan"], "pro");
+    assert_eq!(e["source"]["kind"], "subscription");
+    assert_eq!(e["source"]["cancel_at_period_end"], true);
+    assert_eq!(e["compile_timeout_secs"], 240);
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn free_plan_tokens_are_read_only_and_limited_to_two(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let session = app.login("tok");
+
+    let (status, body) = app
+        .post(
+            "/api/v1/me/tokens",
+            Some(&session),
+            json!({"name": "w", "scope": "write"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body["error"]["code"], "feature_not_in_plan");
+    assert_eq!(body["error"]["limit"], "mcp_write");
+
+    let mut ids = Vec::new();
+    for name in ["one", "two"] {
+        let (status, created) = app
+            .post(
+                "/api/v1/me/tokens",
+                Some(&session),
+                json!({"name": name, "scope": "read", "expires_in_days": 30}),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED);
+        assert!(created["token"].as_str().unwrap().starts_with("tink_"));
+        ids.push(created["id"].as_str().unwrap().to_owned());
+    }
+    let (status, body) = app
+        .post(
+            "/api/v1/me/tokens",
+            Some(&session),
+            json!({"name": "three", "scope": "read"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(body["error"]["limit"], "personal_access_tokens");
+
+    // Revoking one frees a slot.
+    let (status, _) = app
+        .delete(&format!("/api/v1/me/tokens/{}", ids[0]), Some(&session))
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, list) = app.get("/api/v1/me/tokens", Some(&session)).await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    assert!(list[0].get("token").is_none(), "the token is never listed");
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn a_token_authenticates_but_cannot_mint_tokens(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let session = app.login("mcp");
+    let (_, created) = app
+        .post(
+            "/api/v1/me/tokens",
+            Some(&session),
+            json!({"name": "cli", "scope": "read"}),
+        )
+        .await;
+    let pat = created["token"].as_str().unwrap();
+
+    let (status, me) = app.get("/api/v1/me", Some(pat)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(me["display_name"], "User mcp");
+    let (status, _) = app
+        .post(
+            "/api/v1/me/tokens",
+            Some(pat),
+            json!({"name": "x", "scope": "read"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn token_input_is_validated(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let session = app.login("val");
+    for body in [
+        json!({"name": "", "scope": "read"}),
+        json!({"name": "x", "scope": "read", "expires_in_days": 0}),
+        json!({"name": "x", "scope": "read", "expires_in_days": 400}),
+    ] {
+        let (status, _) = app.post("/api/v1/me/tokens", Some(&session), body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+}

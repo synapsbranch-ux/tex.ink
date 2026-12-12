@@ -2831,6 +2831,7 @@ dependencies = [
  "texink-auth",
  "texink-contracts",
  "texink-db",
+ "texink-entitlements",
  "time",
  "tracing",
  "utoipa",
@@ -2929,6 +2930,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "texink-entitlements"
+version = "2.0.0"
+dependencies = [
+ "serde",
+ "sqlx",
+ "texink-contracts",
+ "texink-db",
+ "time",
+ "tokio",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
 name = "texink-ingest"
 version = "2.0.0"
 
@@ -2967,6 +2982,7 @@ dependencies = [
  "texink-contracts",
  "texink-db",
  "texink-telemetry",
+ "time",
  "tokio",
  "tokio-util",
  "tower",

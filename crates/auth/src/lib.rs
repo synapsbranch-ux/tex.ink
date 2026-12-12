@@ -4,6 +4,8 @@
 
 mod jwt;
 pub mod pat;
+#[cfg(feature = "test-support")]
+pub mod testing;
 
 use std::sync::Arc;
 

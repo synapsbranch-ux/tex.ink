@@ -46,4 +46,11 @@ impl Plans<'_> {
             .fetch_all(self.pool)
             .await?)
     }
+
+    /// Every plan, custom contract plans included.
+    pub async fn list_all(&self) -> DbResult<Vec<PlanLimits>> {
+        Ok(sqlx::query_as!(PlanLimits, "SELECT plan, display_name, custom, per_seat, price_monthly_cents, price_annual_monthly_cents, max_projects, compile_timeout_secs, concurrent_compiles, compile_weight, collaborators_per_project, history_days, storage_bytes, storage_bytes_per_seat, ai_credits_monthly, images_monthly, personal_access_tokens, mcp_write, github_sync, zotero, team_features FROM plan_limits ORDER BY price_monthly_cents")
+            .fetch_all(self.pool)
+            .await?)
+    }
 }

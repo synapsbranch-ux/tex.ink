@@ -52,6 +52,197 @@
         ]
       }
     },
+    "/api/v1/me/entitlements": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "The plan that applies to the caller's personal workspace, where it comes\nfrom, and its effective limits.",
+        "operationId": "get_entitlements",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlements"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/tokens": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "The caller's personal access tokens that are not revoked.",
+        "operationId": "list_tokens",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TokenInfo"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Creates a personal access token. The number of tokens and the write\nscope depend on the plan.",
+        "operationId": "create_token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/tokens/{id}": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Revokes one of the caller's tokens. Takes effect on the next request.",
+        "operationId": "revoke_token",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/plans": {
+      "get": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Public plans in price order. No sign-in needed: the pricing pages read it.",
+        "operationId": "list_plans",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -104,6 +295,145 @@
   },
   "components": {
     "schemas": {
+      "CreateToken": {
+        "type": "object",
+        "required": [
+          "name",
+          "scope"
+        ],
+        "properties": {
+          "expires_in_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Days until the token expires, 1 to 366. Omit for no expiry."
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          }
+        }
+      },
+      "CreatedToken": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TokenInfo"
+          },
+          {
+            "type": "object",
+            "required": [
+              "token"
+            ],
+            "properties": {
+              "token": {
+                "type": "string",
+                "description": "The token itself. It is shown only in this response."
+              }
+            }
+          }
+        ]
+      },
+      "Entitlements": {
+        "type": "object",
+        "description": "Effective limits for a workspace, with per-seat values already\nmultiplied out. `None` means unlimited.",
+        "required": [
+          "plan",
+          "plan_name",
+          "source",
+          "seats",
+          "compile_timeout_secs",
+          "concurrent_compiles",
+          "compile_weight",
+          "storage_bytes",
+          "ai_credits_monthly",
+          "images_monthly",
+          "personal_access_tokens",
+          "mcp_write",
+          "github_sync",
+          "zotero",
+          "team_features"
+        ],
+        "properties": {
+          "ai_credits_monthly": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "collaborators_per_project": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "compile_timeout_secs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "compile_weight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "concurrent_compiles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "github_sync": {
+            "type": "boolean"
+          },
+          "history_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "images_monthly": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "max_projects": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "mcp_write": {
+            "type": "boolean"
+          },
+          "personal_access_tokens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PlanSource"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "team_features": {
+            "type": "boolean"
+          },
+          "zotero": {
+            "type": "boolean"
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "The JSON body of every error response.",
@@ -214,6 +544,200 @@
           }
         }
       },
+      "PlanInfo": {
+        "type": "object",
+        "description": "A plan as shown on pricing pages. `null` limits are unlimited. Team\nvalues are per seat.",
+        "required": [
+          "plan",
+          "display_name",
+          "per_seat",
+          "price_monthly_cents",
+          "price_annual_monthly_cents",
+          "compile_timeout_secs",
+          "concurrent_compiles",
+          "storage_bytes",
+          "storage_bytes_per_seat",
+          "ai_credits_monthly",
+          "images_monthly",
+          "personal_access_tokens",
+          "mcp_write",
+          "github_sync",
+          "zotero",
+          "team_features"
+        ],
+        "properties": {
+          "ai_credits_monthly": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "collaborators_per_project": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "compile_timeout_secs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "concurrent_compiles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "github_sync": {
+            "type": "boolean"
+          },
+          "history_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "images_monthly": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "max_projects": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "mcp_write": {
+            "type": "boolean"
+          },
+          "per_seat": {
+            "type": "boolean"
+          },
+          "personal_access_tokens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "price_annual_monthly_cents": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Monthly price when billed annually."
+          },
+          "price_monthly_cents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storage_bytes_per_seat": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "team_features": {
+            "type": "boolean"
+          },
+          "zotero": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlanSource": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "No subscription or grant: the free plan.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "default"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "status",
+              "cancel_at_period_end",
+              "current_period_end",
+              "kind"
+            ],
+            "properties": {
+              "cancel_at_period_end": {
+                "type": "boolean",
+                "description": "The subscription ends at the end of the paid period."
+              },
+              "current_period_end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "grace_until": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "Set during a payment grace period."
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "subscription"
+                ]
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "reason",
+              "kind"
+            ],
+            "properties": {
+              "ends_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "grant"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "Where the effective plan comes from."
+      },
       "ProjectRole": {
         "type": "string",
         "description": "A member's role on a project. Each role includes the rights of the roles\nbelow it: viewer < reviewer < editor < owner.",
@@ -223,6 +747,57 @@
           "editor",
           "owner"
         ]
+      },
+      "Scope": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write"
+        ]
+      },
+      "TokenInfo": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "scope",
+          "prefix",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string",
+            "description": "First characters of the token, to tell tokens apart."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          }
+        }
       }
     },
     "securitySchemes": {

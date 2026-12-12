@@ -29,5 +29,7 @@ tracing.workspace = true
 utoipa.workspace = true
 
 [dev-dependencies]
+time.workspace = true
+texink-auth = { workspace = true, features = ["test-support"] }
 http-body-util.workspace = true
 sqlx.workspace = true
