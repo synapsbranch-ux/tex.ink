@@ -4,7 +4,8 @@
 //!
 //! Needs TeX Live with `latexmk` and LuaTeX. Tiers that are unavailable are
 //! skipped, except where CI says they must work: `TEST_SANDBOX_NAMESPACES=1`
-//! and `TEST_SANDBOX_PLAIN=1` (the plain tier needs root).
+//! `TEST_SANDBOX_PLAIN=1` (the plain tier needs root) and
+//! `TEST_SANDBOX_GVISOR=1` (needs runsc and root).
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -238,6 +239,16 @@ fn limits() -> Limits {
 
 async fn sandboxes() -> Vec<Sandbox> {
     let mut out = Vec::new();
+    match Sandbox::detect(Preference::Gvisor, limits()).await {
+        Ok(sandbox) => out.push(sandbox),
+        Err(error) => {
+            assert!(
+                std::env::var_os("TEST_SANDBOX_GVISOR").is_none(),
+                "TEST_SANDBOX_GVISOR is set but: {error}"
+            );
+            eprintln!("gVisor tier unavailable ({error}): skipping it");
+        }
+    }
     match Sandbox::detect(Preference::Namespaces, limits()).await {
         Ok(sandbox) => out.push(sandbox),
         Err(error) => {

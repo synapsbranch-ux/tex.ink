@@ -76,12 +76,22 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
-      - name: Sandbox suite, plain tier (as root)
-        # The plain tier changes UID per build, which needs root.
+      - name: Install gVisor (compile sandbox, strongest tier)
+        run: |
+          curl -fsSLo /tmp/gvisor.tar.zstd "https://storage.googleapis.com/gvisor/releases/release/${GVISOR_VERSION}/x86_64/gvisor.tar.zstd"
+          echo "${GVISOR_SHA512}  /tmp/gvisor.tar.zstd" | sha512sum -c
+          sudo tar --zstd -xf /tmp/gvisor.tar.zstd -C /usr/local/bin
+          runsc --version
+        env:
+          GVISOR_VERSION: "20261207.4"
+          GVISOR_SHA512: f28c69c5312596b0fcb828158cb95476b58178b0062372f0c0ac3081bb2597316d2341ff2659fcc2c01f89c4d9dfde2e667ca8624af903c25f79fcb8bd2c4bf8
+      - name: Sandbox suite, gVisor and plain tiers (as root)
+        # The plain tier changes UID per build and gVisor runs rootful;
+        # both need root.
         run: |
           bin=$(cargo test --locked -p texink-compiler --test sandbox --no-run --message-format=json \
             | jq -r 'select(.profile.test == true and .target.name == "sandbox") | .executable')
-          sudo -E env "PATH=$PATH" TEST_SANDBOX_PLAIN=1 "$bin" --nocapture
+          sudo -E env "PATH=$PATH" TEST_SANDBOX_PLAIN=1 TEST_SANDBOX_GVISOR=1 "$bin" --nocapture
       - name: OpenAPI drift
         run: |
           cargo run --quiet --locked -p texink-server -- --print-openapi > /tmp/openapi.json

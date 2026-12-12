@@ -11,12 +11,20 @@
 //!   cleared environment. For hosts that forbid namespaces. System files
 //!   readable by everyone stay readable: the compiler image hardens them.
 //!
-//! gVisor (one `runsc` sandbox per job) is the strongest tier; see
-//! `docs/security.md`.
+//! - **gVisor** (`runsc`, strongest): each command runs in its own gVisor
+//!   sandbox, so the build talks to a user-space kernel instead of the
+//!   host's. The root filesystem is an empty read-only directory with the
+//!   same read-only system mounts as the namespace tier, the project
+//!   bind-mounted read-write, a private `/tmp`, no network (`--network=none`)
+//!   and the same rlimits. It needs the worker to run as root; the project
+//!   belongs to the sandbox UID only while its build runs.
+//!
+//! See `docs/security.md`.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use texink_contracts::worker::SandboxTier;
@@ -35,9 +43,24 @@ pub struct Lease {
     uid: u32,
     project: PathBuf,
     in_use: Option<Arc<Mutex<BTreeSet<u32>>>>,
+    /// gVisor tier: the project was handed to the sandbox UID.
+    chowned: bool,
+    /// gVisor tier: containers started for this build, with their bundles,
+    /// removed on release.
+    containers: Mutex<Vec<(String, PathBuf)>>,
 }
 
 impl Lease {
+    fn new(uid: u32, project: &Path) -> Self {
+        Self {
+            uid,
+            project: project.to_path_buf(),
+            in_use: None,
+            chowned: false,
+            containers: Mutex::default(),
+        }
+    }
+
     pub fn uid(&self) -> u32 {
         self.uid
     }
@@ -58,6 +81,7 @@ impl Drop for Lease {
 pub enum Preference {
     /// The strongest tier that works here.
     Auto,
+    Gvisor,
     Namespaces,
     Plain,
 }
@@ -89,6 +113,8 @@ impl Default for Limits {
 pub struct Sandbox {
     tier: SandboxTier,
     bwrap: Option<PathBuf>,
+    /// gVisor tier: the `runsc` binary and its state directory.
+    runsc: Option<(PathBuf, PathBuf)>,
     limits: Limits,
     /// PATH inside the sandbox.
     path: String,
@@ -100,7 +126,12 @@ pub struct Sandbox {
 pub enum SandboxError {
     #[error("namespaces were requested but bubblewrap does not work here: {0}")]
     NamespacesUnavailable(String),
+    #[error("gVisor was requested but runsc does not work here: {0}")]
+    GvisorUnavailable(String),
 }
+
+/// Makes container ids unique within this worker.
+static CONTAINER_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// System directories mounted read-only in the namespace tier when they
 /// exist. Nothing else of the host is visible.
@@ -124,6 +155,7 @@ impl Sandbox {
         let plain = Self {
             tier: SandboxTier::Plain,
             bwrap: None,
+            runsc: None,
             limits: limits.clone(),
             path: path.clone(),
             in_use: Arc::default(),
@@ -131,14 +163,21 @@ impl Sandbox {
         if preference == Preference::Plain {
             return Ok(plain);
         }
+        if matches!(preference, Preference::Auto | Preference::Gvisor) {
+            match Self::gvisor(&plain).await {
+                Ok(sandbox) => return Ok(sandbox),
+                Err(reason) if preference == Preference::Gvisor => {
+                    return Err(SandboxError::GvisorUnavailable(reason));
+                }
+                Err(reason) => tracing::info!(%reason, "gVisor is not available here"),
+            }
+        }
         match find_in_path("bwrap") {
             Some(bwrap) => {
                 let candidate = Self {
                     tier: SandboxTier::Namespaces,
                     bwrap: Some(bwrap),
-                    limits,
-                    path,
-                    in_use: Arc::default(),
+                    ..plain.clone()
                 };
                 match candidate.probe().await {
                     Ok(()) => Ok(candidate),
@@ -158,6 +197,24 @@ impl Sandbox {
         }
     }
 
+    /// The gVisor tier, if `runsc` is installed, the worker is root and a
+    /// test sandbox runs.
+    async fn gvisor(base: &Self) -> Result<Self, String> {
+        let runsc = find_in_path("runsc").ok_or("runsc is not installed")?;
+        if !running_as_root() {
+            return Err("the gVisor tier needs the worker to run as root".into());
+        }
+        let state = std::env::temp_dir().join(format!("texink-runsc-{}", std::process::id()));
+        std::fs::create_dir_all(state.join("bundles")).map_err(|e| e.to_string())?;
+        let candidate = Self {
+            tier: SandboxTier::Gvisor,
+            runsc: Some((runsc, state)),
+            ..base.clone()
+        };
+        candidate.probe().await?;
+        Ok(candidate)
+    }
+
     pub fn tier(&self) -> SandboxTier {
         self.tier
     }
@@ -166,16 +223,12 @@ impl Sandbox {
     async fn probe(&self) -> Result<(), String> {
         let dir = std::env::temp_dir().join(format!("texink-probe-{}", std::process::id()));
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let lease = Lease {
-            uid: SANDBOX_ID,
-            project: dir.clone(),
-            in_use: None,
+        let lease = Lease::new(SANDBOX_ID, &dir);
+        let output = match self.command(&lease, &dir, "true", &[], &[]) {
+            Ok(mut command) => command.stdin(Stdio::null()).output().await,
+            Err(error) => Err(error),
         };
-        let output = self
-            .command(&lease, &dir, "true", &[], &[])
-            .stdin(Stdio::null())
-            .output()
-            .await;
+        self.remove_containers(&lease);
         let _ = std::fs::remove_dir_all(&dir);
         match output {
             Ok(out) if out.status.success() => Ok(()),
@@ -195,10 +248,11 @@ impl Sandbox {
         program: &str,
         args: &[String],
         env: &[(&str, String)],
-    ) -> Command {
+    ) -> std::io::Result<Command> {
         let project = lease.project.as_path();
         let limited = self.limited(program, args);
         let mut command = match (&self.tier, &self.bwrap) {
+            (SandboxTier::Gvisor, _) => self.gvisor_command(lease, workdir, limited, env)?,
             (SandboxTier::Namespaces, Some(bwrap)) => {
                 let inside = Path::new("/project")
                     .join(workdir.strip_prefix(project).unwrap_or(Path::new("")));
@@ -280,7 +334,124 @@ impl Sandbox {
             .process_group(0)
             .kill_on_drop(true)
             .stdin(Stdio::null());
+        Ok(command)
+    }
+
+    /// Writes an OCI bundle for one command and returns `runsc run` for it.
+    fn gvisor_command(
+        &self,
+        lease: &Lease,
+        workdir: &Path,
+        args: Vec<String>,
+        env: &[(&str, String)],
+    ) -> std::io::Result<Command> {
+        let Some((runsc, state)) = &self.runsc else {
+            return Err(std::io::Error::other("the gVisor tier has no runsc"));
+        };
+        let project = lease.project.as_path();
+        let id = format!(
+            "texink-{}-{}",
+            std::process::id(),
+            CONTAINER_SEQ.fetch_add(1, Ordering::Relaxed)
+        );
+        let bundle = state.join("bundles").join(&id);
+        let rootfs = bundle.join("rootfs");
+        std::fs::create_dir_all(&rootfs)?;
+        lease
+            .containers
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push((id.clone(), bundle.clone()));
+
+        // An empty root with only what TeX needs, like the namespace tier.
+        for link in ROOT_LINKS {
+            if let Ok(target) = std::fs::read_link(link) {
+                std::os::unix::fs::symlink(target, rootfs.join(&link[1..]))?;
+            }
+        }
+        let mut mounts = vec![
+            serde_json::json!({"destination": "/proc", "type": "proc", "source": "proc"}),
+            serde_json::json!({"destination": "/dev", "type": "tmpfs", "source": "tmpfs"}),
+            serde_json::json!({"destination": "/tmp", "type": "tmpfs", "source": "tmpfs"}),
+        ];
+        let read_only = READ_ONLY.iter().copied().chain(
+            ROOT_LINKS
+                .iter()
+                .copied()
+                .filter(|l| std::fs::read_link(l).is_err() && Path::new(l).is_dir()),
+        );
+        for dir in read_only {
+            if Path::new(dir).exists() {
+                mounts.push(serde_json::json!({
+                    "destination": dir, "type": "bind", "source": dir,
+                    "options": ["rbind", "ro", "nosuid", "nodev"],
+                }));
+            }
+        }
+        mounts.push(serde_json::json!({
+            "destination": "/project", "type": "bind", "source": project,
+            "options": ["rbind", "rw", "nosuid", "nodev"],
+        }));
+        let cwd =
+            Path::new("/project").join(workdir.strip_prefix(project).unwrap_or(Path::new("")));
+        let mut environment = vec![format!("PATH={}", self.path), "HOME=/tmp".to_owned()];
+        environment.extend(env.iter().map(|(k, v)| format!("{k}={v}")));
+        let config = serde_json::json!({
+            "ociVersion": "1.0.2",
+            "process": {
+                "user": {"uid": SANDBOX_ID, "gid": SANDBOX_ID},
+                "args": args,
+                "env": environment,
+                "cwd": cwd,
+                "noNewPrivileges": true,
+                "capabilities": {},
+            },
+            "root": {"path": "rootfs", "readonly": true},
+            "hostname": "texink",
+            "mounts": mounts,
+            "linux": {"namespaces": [
+                {"type": "pid"}, {"type": "network"}, {"type": "ipc"},
+                {"type": "uts"}, {"type": "mount"},
+            ]},
+        });
+        std::fs::write(bundle.join("config.json"), config.to_string())?;
+
+        let mut command = Command::new(runsc);
         command
+            .arg("--root")
+            .arg(state.join("state"))
+            .args([
+                "--network=none",
+                "--ignore-cgroups",
+                "--platform=systrap",
+                "run",
+                "--bundle",
+            ])
+            .arg(&bundle)
+            .arg(&id)
+            .env_clear()
+            .env("PATH", &self.path);
+        Ok(command)
+    }
+
+    /// Stops and forgets the gVisor containers of a build.
+    fn remove_containers(&self, lease: &Lease) {
+        let Some((runsc, state)) = &self.runsc else {
+            return;
+        };
+        let containers =
+            std::mem::take(&mut *lease.containers.lock().unwrap_or_else(|p| p.into_inner()));
+        for (id, bundle) in containers {
+            // `run` removes a container that exits; a killed one stays.
+            let _ = std::process::Command::new(runsc)
+                .arg("--root")
+                .arg(state.join("state"))
+                .args(["delete", "--force", &id])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            let _ = std::fs::remove_dir_all(&bundle);
+        }
     }
 
     /// `prlimit --cpu=… --as=… --fsize=… --core=0 [--nproc=…] -- program args…`
@@ -307,11 +478,14 @@ impl Sandbox {
     /// root, the build gets a UID of its own, the project is given to it,
     /// and the directories above may be crossed but not listed.
     pub fn prepare(&self, cache_dir: &Path, project: &Path) -> std::io::Result<Lease> {
-        let mut lease = Lease {
-            uid: SANDBOX_ID,
-            project: project.to_path_buf(),
-            in_use: None,
-        };
+        let mut lease = Lease::new(SANDBOX_ID, project);
+        if self.tier == SandboxTier::Gvisor {
+            // The sandbox UID writes the project; other builds never see it
+            // because each sandbox mounts only its own project.
+            chown_tree(project, SANDBOX_ID)?;
+            lease.chowned = true;
+            return Ok(lease);
+        }
         if self.tier == SandboxTier::Plain && running_as_root() {
             use std::os::unix::fs::PermissionsExt;
             let mut dir = project.parent();
@@ -341,7 +515,8 @@ impl Sandbox {
     /// Ends a build: in the plain tier the project goes back to root so no
     /// later build of another project can reach it.
     pub fn release(&self, lease: Lease) -> std::io::Result<()> {
-        if lease.in_use.is_some() {
+        self.remove_containers(&lease);
+        if lease.in_use.is_some() || lease.chowned {
             chown_tree(&lease.project, 0)?;
         }
         Ok(())

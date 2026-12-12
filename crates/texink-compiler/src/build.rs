@@ -126,13 +126,16 @@ impl Builder<'_> {
             .and_then(|s| s.to_str())
             .ok_or("main document has no name")?
             .to_owned();
-        let mut command = self.sandbox.command(
-            lease,
-            workdir,
-            "latexmk",
-            &latexmk_args(job.engine, &file_name),
-            &tex_env(),
-        );
+        let mut command = self
+            .sandbox
+            .command(
+                lease,
+                workdir,
+                "latexmk",
+                &latexmk_args(job.engine, &file_name),
+                &tex_env(),
+            )
+            .map_err(|e| format!("could not prepare the sandbox: {e}"))?;
         command.stdout(std::process::Stdio::null());
         command.stderr(std::process::Stdio::null());
         let mut child = command

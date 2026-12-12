@@ -43,7 +43,7 @@ to the server:
 
 | Tier | Isolation | Used when |
 |---|---|---|
-| gVisor | One `runsc` sandbox per job. | `runsc` is installed and works (K5). |
+| gVisor | One `runsc` sandbox per command (systrap platform, `--network=none`): the build runs on gVisor's user-space kernel, not the host's. Root is an empty read-only directory with the same read-only system mounts as the namespace tier, the project bind-mounted read-write, a private `/tmp`, UID 65534, no capabilities, `no_new_privs`, the same rlimits. The project belongs to UID 65534 only while its build runs. Containers are force-deleted when the build ends or is stopped. | `runsc` is installed, the worker runs as root and a probe sandbox starts. Chosen first by `--sandbox auto`; `--sandbox gvisor` refuses to start without it. |
 | Namespaces | `bubblewrap`: new user, mount, PID, network, IPC and UTS namespaces; UID 65534; no capabilities; only `/usr`, the TeX tree and font configuration mounted read-only, the project read-write, a private `/tmp`; no network. | `bwrap` works (needs unprivileged user namespaces). |
 | Plain | When the worker runs as root: a UID per running build (from 1,600,000,000 up), the project handed to that UID only while it builds and owned by root with mode 0700 otherwise, cache directories that can be crossed but not listed; a cleared environment, temporary files inside the project, the same rlimits. No network isolation. | Hosts that forbid namespaces. |
 

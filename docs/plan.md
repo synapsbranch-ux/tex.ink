@@ -92,11 +92,11 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Notes on open items
 
-- K5: the suite (12 cases) passes on the namespace and plain tiers and runs in CI on both. Still open: the gVisor tier (running `runsc` in the development container was refused, so it is not built yet), and texcount, pandoc and figure previews through the sandbox, which land with the features that use them (A5 Markdown import, W word count, I2 figures).
+- K5: the suite (12 cases) passes on the gVisor, namespace and plain tiers and runs in CI on all three (gVisor pinned by version and SHA-512). Still open: texcount, pandoc and figure previews through the sandbox, which land with the features that use them (A5 Markdown import, W word count, I2 figures).
 
 - K4: the `synctex` crate (checked against the `synctex` command-line tool on a real pdfTeX file) and the forward and inverse API routes are done; the editor and PDF viewer side lands with W4.
 
-- K2: the worker, protocol, per-project cache, namespace and plain sandbox tiers, time limit and stop are done and tested with real latexmk. The gVisor tier moves to K5 with the sandbox suite; hardening the TeX Live 2026 image comes with the compiler image in D1.
+- K2: the worker, protocol, per-project cache, namespace and plain sandbox tiers, time limit and stop are done and tested with real latexmk. The gVisor tier is done (see K5); hardening the TeX Live 2026 image comes with the compiler image in D1.
 
 - K1: the v1 parser and its fixtures are not readable here, so `latex-log` was written fresh and tested against real pdfTeX, BibTeX and Biber logs generated from documents in `crates/latex-log/tests/fixtures` (`regen.sh` rebuilds them). The v1 fixtures get added when the v1 repositories are attached.
 
