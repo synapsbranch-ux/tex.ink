@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT changes FROM ai_messages\n             WHERE conversation_id = $1 AND id = $2 AND undone_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "changes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_messages",
+            "name": "changes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "09b4f83546f9ff31485dc76c3bdfbca9f2397aabfa906194bb9c0fd210976b29"
+}

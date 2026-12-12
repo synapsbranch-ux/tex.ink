@@ -14,11 +14,12 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use texink_ai::agent::{self, AgentEvent, Step, ToolOutcome, Turn, Workbench};
+use texink_ai::agent::{self, AgentEvent, Mode, Step, ToolOutcome, Turn, Workbench};
 use texink_contracts::{ApiError, ErrorCode, ProjectRole};
-use texink_db::ai::{ChatMessage, Conversation};
+use texink_db::ai::{ChatMessage, Conversation, TurnChange};
 use texink_db::files::EntryKind;
 use texink_db::projects::MemberProject;
 use tokio::sync::mpsc;
@@ -37,6 +38,8 @@ const READ_LINES: usize = 400;
 const READ_BYTES: usize = 60_000;
 const SEARCH_HITS: usize = 50;
 const MAX_FILE_BYTES: usize = 2 * 1024 * 1024;
+/// Pause between the pieces of a live edit, so people see it typed.
+const TYPING_PAUSE: Duration = Duration::from_millis(35);
 
 pub fn router() -> Router<ApiContext> {
     Router::new()
@@ -45,6 +48,10 @@ pub fn router() -> Router<ApiContext> {
         .route(
             "/projects/{id}/ai/conversations/{conversation}",
             get(get_conversation).delete(delete_conversation),
+        )
+        .route(
+            "/projects/{id}/ai/conversations/{conversation}/messages/{message}/undo",
+            post(undo_turn),
         )
 }
 
@@ -61,6 +68,19 @@ pub struct AgentRequest {
     /// Text selected in the editor.
     #[serde(default)]
     pub selection: Option<String>,
+    /// `agent` (default): write into the document live; `suggest`: changes
+    /// become suggestions; `ask`: read only. Members who cannot edit get
+    /// `suggest` (reviewers) or `ask` (viewers).
+    #[serde(default)]
+    pub mode: Mode,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct UndoResult {
+    /// Documents put back.
+    pub files: Vec<String>,
+    /// Changes left in place because people edited the same lines since.
+    pub conflicts: usize,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -123,12 +143,14 @@ pub async fn delete_conversation(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Sends a message to the assistant and streams its work as server-sent
-/// events: `conversation`, then any number of `delta`, `tool` and
-/// `tool_done`, then `suggestions` when it changed files, then `done` or
-/// `error`. The agent works on a private copy of the project; its changes
-/// arrive as suggestions (marked `origin: "ai"`) for the member to accept or
-/// reject. Viewers get an assistant that can only read.
+/// Sends a message to the assistant and streams its work in the AI SDK UI
+/// message stream protocol (v1): `start` (metadata: `conversation_id`,
+/// `title`, `mode`), steps with text and dynamic tool parts, `data-edit`
+/// (transient: a live edit is landing, to follow it), `data-suggestions`,
+/// `data-undo` (`message_id` of a live turn that can be undone), then
+/// `finish` or `error`, then `[DONE]`. In agent mode changes are written into
+/// the live document while the member watches; in suggest mode they arrive
+/// as suggestions (marked `origin: "ai"`); in ask mode the agent only reads.
 #[utoipa::path(post, path = "/api/v1/projects/{id}/ai/agent", tag = "ai", security(("bearer" = [])),
     params(("id" = Uuid, Path)), request_body = AgentRequest,
     responses((status = 200, content_type = "text/event-stream", body = String),
@@ -164,7 +186,14 @@ pub async fn run_agent(
             "the selection is too long for the assistant",
         ));
     }
-    let can_edit = ProjectRole::from(project.role).can_suggest() && principal.can_write();
+    let role = ProjectRole::from(project.role);
+    let mode = match request.mode {
+        _ if !principal.can_write() || !role.can_suggest() => Mode::Ask,
+        Mode::Agent if !role.can_edit() => Mode::Suggest,
+        other => other,
+    };
+    let can_edit = mode != Mode::Ask;
+    let live = mode == Mode::Agent;
     let access = ctx.ai.authorize(user, project.workspace_id).await?;
 
     let conversation = match request.conversation_id {
@@ -184,7 +213,7 @@ pub async fn run_agent(
         .collect();
     ctx.db
         .ai()
-        .add_message(conversation.id, "user", &message, &json!([]))
+        .add_message(conversation.id, "user", &message, &json!([]), None)
         .await?;
     let author_name = ctx
         .db
@@ -193,7 +222,9 @@ pub async fn run_agent(
         .await
         .map(|u| u.display_name)
         .unwrap_or_default();
-    let mut bench = ProjectBench::load(&ctx, project, user, author_name, can_edit).await?;
+    let (tx, rx) = mpsc::channel::<AgentEvent>(256);
+    let mut bench =
+        ProjectBench::load(&ctx, project, user, author_name, can_edit, live, tx.clone()).await?;
 
     let turn = Turn {
         message,
@@ -201,8 +232,8 @@ pub async fn run_agent(
         selection: request.selection,
         history,
         can_edit,
+        live,
     };
-    let (tx, rx) = mpsc::channel::<AgentEvent>(256);
     let _ = tx
         .send(AgentEvent::Conversation {
             id: conversation.id,
@@ -220,8 +251,9 @@ pub async fn run_agent(
             .map(|s: &Step| serde_json::to_value(s).unwrap_or(Value::Null))
             .collect();
         let mut error = outcome.error.clone();
+        let mut changes: Vec<TurnChange> = Vec::new();
         match bench.finish().await {
-            Ok(Some(made)) => {
+            Ok(Finished::Suggested(made)) => {
                 steps.push(json!({
                     "tool": "suggestions",
                     "ok": true,
@@ -235,7 +267,8 @@ pub async fn run_agent(
                     })
                     .await;
             }
-            Ok(None) => {}
+            Ok(Finished::Live(list)) => changes = list,
+            Ok(Finished::Nothing) => {}
             Err(e) => {
                 tracing::error!(error = %e, "could not record the assistant's suggestions");
                 error.get_or_insert((
@@ -251,13 +284,29 @@ pub async fn run_agent(
                 None => "(No answer.)".into(),
             };
         }
-        if let Err(e) = task_ctx
+        match task_ctx
             .db
             .ai()
-            .add_message(conversation.id, "assistant", &text, &Value::Array(steps))
+            .add_message(
+                conversation.id,
+                "assistant",
+                &text,
+                &Value::Array(steps),
+                Some(&changes),
+            )
             .await
         {
-            tracing::error!(error = %e, "could not store the assistant's answer");
+            Ok(stored) if !changes.is_empty() => {
+                let files: Vec<&str> = changes.iter().map(|c| c.path.as_str()).collect();
+                let _ = tx
+                    .send(AgentEvent::Data {
+                        name: "undo".into(),
+                        data: json!({ "message_id": stored.id, "files": files }),
+                    })
+                    .await;
+            }
+            Ok(_) => {}
+            Err(e) => tracing::error!(error = %e, "could not store the assistant's answer"),
         }
         let last = match (error, outcome.credits) {
             (Some((code, message)), _) => AgentEvent::Error { code, message },
@@ -274,26 +323,220 @@ pub async fn run_agent(
         let _ = tx.send(last).await;
     });
 
-    let events = futures_util::stream::unfold(rx, |mut rx| async move {
-        let event = rx.recv().await?;
-        let name = match &event {
-            AgentEvent::Conversation { .. } => "conversation",
-            AgentEvent::Delta { .. } => "delta",
-            AgentEvent::Tool { .. } => "tool",
-            AgentEvent::ToolDone { .. } => "tool_done",
-            AgentEvent::Suggestions { .. } => "suggestions",
-            AgentEvent::Done { .. } => "done",
-            AgentEvent::Error { .. } => "error",
-        };
-        let sse = Event::default()
-            .event(name)
-            .json_data(&event)
-            .unwrap_or_else(|_| Event::default().event("error"));
-        Some((Ok::<_, Infallible>(sse), rx))
+    let start = json!({
+        "type": "start",
+        "messageMetadata": {
+            "conversation_id": conversation.id,
+            "title": conversation.title,
+            "mode": mode,
+        },
     });
-    Ok(Sse::new(events)
+    let events = futures_util::stream::unfold(
+        (rx, UiStream::default(), Some(start), false),
+        |(mut rx, mut ui, mut first, ended)| async move {
+            if let Some(start) = first.take() {
+                let event = Event::default().data(start.to_string());
+                return Some((vec![Ok::<_, Infallible>(event)], (rx, ui, first, ended)));
+            }
+            if ended {
+                return None;
+            }
+            let (chunks, done) = match rx.recv().await {
+                Some(event) => {
+                    let done = matches!(event, AgentEvent::Done { .. } | AgentEvent::Error { .. });
+                    (ui.chunks(event), done)
+                }
+                None => (
+                    ui.chunks(AgentEvent::Error {
+                        code: "internal".into(),
+                        message: "the assistant stopped".into(),
+                    }),
+                    true,
+                ),
+            };
+            let mut out: Vec<Result<Event, Infallible>> = chunks
+                .into_iter()
+                .map(|c| Ok(Event::default().data(c.to_string())))
+                .collect();
+            if done {
+                out.push(Ok(Event::default().data("[DONE]")));
+            }
+            Some((out, (rx, ui, first, done)))
+        },
+    )
+    .flat_map(futures_util::stream::iter);
+    let mut response = Sse::new(events)
         .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
-        .into_response())
+        .into_response();
+    response.headers_mut().insert(
+        "x-vercel-ai-ui-message-stream",
+        axum::http::HeaderValue::from_static("v1"),
+    );
+    Ok(response)
+}
+
+/// Turns agent events into AI SDK UI message stream chunks.
+#[derive(Default)]
+struct UiStream {
+    text: Option<String>,
+    blocks: u32,
+}
+
+impl UiStream {
+    fn close_text(&mut self, out: &mut Vec<Value>) {
+        if let Some(id) = self.text.take() {
+            out.push(json!({ "type": "text-end", "id": id }));
+        }
+    }
+
+    fn chunks(&mut self, event: AgentEvent) -> Vec<Value> {
+        let mut out = Vec::new();
+        match event {
+            AgentEvent::Conversation { .. } => {}
+            AgentEvent::StepStart => out.push(json!({ "type": "start-step" })),
+            AgentEvent::StepEnd => {
+                self.close_text(&mut out);
+                out.push(json!({ "type": "finish-step" }));
+            }
+            AgentEvent::Delta { text } => {
+                let id = match &self.text {
+                    Some(id) => id.clone(),
+                    None => {
+                        self.blocks += 1;
+                        let id = format!("text-{}", self.blocks);
+                        out.push(json!({ "type": "text-start", "id": id }));
+                        self.text = Some(id.clone());
+                        id
+                    }
+                };
+                out.push(json!({ "type": "text-delta", "id": id, "delta": text }));
+            }
+            AgentEvent::Tool {
+                id,
+                name,
+                summary,
+                input,
+            } => {
+                self.close_text(&mut out);
+                out.push(json!({
+                    "type": "tool-input-available",
+                    "toolCallId": id,
+                    "toolName": name,
+                    "input": input,
+                    "dynamic": true,
+                    "title": summary,
+                }));
+            }
+            AgentEvent::ToolDone {
+                id,
+                ok,
+                summary,
+                detail,
+                ..
+            } => out.push(json!({
+                "type": "tool-output-available",
+                "toolCallId": id,
+                "output": { "ok": ok, "summary": summary, "detail": detail },
+                "dynamic": true,
+            })),
+            AgentEvent::Data { name, data } => {
+                // Live edit positions only steer the editor; keep them out of the message.
+                let transient = name == "edit";
+                out.push(
+                    json!({ "type": format!("data-{name}"), "data": data, "transient": transient }),
+                );
+            }
+            AgentEvent::Suggestions {
+                count,
+                conflicts,
+                files,
+            } => out.push(json!({
+                "type": "data-suggestions",
+                "data": { "count": count, "conflicts": conflicts, "files": files },
+            })),
+            AgentEvent::Done {
+                millicredits,
+                credits,
+                ..
+            } => {
+                self.close_text(&mut out);
+                out.push(json!({
+                    "type": "message-metadata",
+                    "messageMetadata": { "millicredits": millicredits, "credits": credits },
+                }));
+                out.push(json!({ "type": "finish", "finishReason": "stop" }));
+            }
+            AgentEvent::Error { code, message } => {
+                self.close_text(&mut out);
+                out.push(json!({
+                    "type": "error",
+                    "errorText": if code == "ai_credits" { "No AI credits left this month.".to_owned() } else { message },
+                }));
+            }
+        }
+        out
+    }
+}
+
+/// Puts the documents a live turn changed back as they were, keeping what
+/// people typed since where it does not touch the same lines.
+#[utoipa::path(post, path = "/api/v1/projects/{id}/ai/conversations/{conversation}/messages/{message}/undo",
+    tag = "ai", security(("bearer" = [])),
+    params(("id" = Uuid, Path), ("conversation" = Uuid, Path), ("message" = Uuid, Path)),
+    responses((status = 200, body = UndoResult), (status = 403, body = texink_contracts::ErrorBody),
+        (status = 404, body = texink_contracts::ErrorBody)))]
+pub async fn undo_turn(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+    Path((id, conversation, message)): Path<(Uuid, Uuid, Uuid)>,
+) -> Result<Json<UndoResult>, ApiError> {
+    principal.require_write()?;
+    let user = principal.user_id();
+    let project = member_project(&ctx, id, user).await?;
+    if !ProjectRole::from(project.role).can_edit() {
+        return Err(ApiError::new(
+            ErrorCode::Forbidden,
+            "only editors can undo the assistant's changes",
+        ));
+    }
+    // Conversations are private: this checks it is the caller's own.
+    let conversation = ctx.db.ai().conversation(id, user, conversation).await?;
+    let changes = ctx.db.ai().turn_changes(conversation.id, message).await?;
+    if !ctx.db.ai().mark_undone(message).await? {
+        return Err(ApiError::not_found("changes to undo"));
+    }
+    let (doc, _) = texink_collab::load_project_doc(&ctx.db, id).await?;
+    let entries = ctx.db.files().list(id).await?;
+    let mut result = UndoResult {
+        files: Vec::new(),
+        conflicts: 0,
+    };
+    let mut updates = Vec::new();
+    for change in &changes {
+        // A document deleted since has nothing to put back.
+        if !entries.iter().any(|e| e.id == change.file_id) {
+            continue;
+        }
+        let applied =
+            texink_collab::live::apply(&doc, change.file_id, &change.after, &change.before, false);
+        result.conflicts += applied.conflicts;
+        if applied.applied > 0 {
+            result.files.push(change.path.clone());
+        }
+        updates.extend(applied.updates);
+    }
+    if !updates.is_empty() {
+        ctx.db.collab().append(id, &updates, ORIGIN).await?;
+    }
+    Ok(Json(result))
+}
+
+/// What a run left behind.
+enum Finished {
+    Nothing,
+    Suggested(Made),
+    /// Documents changed live: what they were before and after the turn.
+    Live(Vec<TurnChange>),
 }
 
 /// Suggestions a run left.
@@ -335,6 +578,11 @@ struct ProjectBench {
     user_id: Uuid,
     author_name: String,
     can_edit: bool,
+    /// Edits go straight into the live document.
+    live: bool,
+    events: mpsc::Sender<AgentEvent>,
+    /// Live mode: each changed document's text before the turn touched it.
+    before: HashMap<Uuid, String>,
     /// Documents by id, in path order.
     docs: Vec<(Uuid, Doc)>,
     /// Binary files: (path, size).
@@ -349,6 +597,8 @@ impl ProjectBench {
         user_id: Uuid,
         author_name: String,
         can_edit: bool,
+        live: bool,
+        events: mpsc::Sender<AgentEvent>,
     ) -> Result<Self, ApiError> {
         let entries = ctx.db.files().list(project.id).await?;
         let paths = paths(&entries);
@@ -387,6 +637,9 @@ impl ProjectBench {
                 author_name
             },
             can_edit,
+            live,
+            events,
+            before: HashMap::new(),
             docs,
             others,
             compiles: 0,
@@ -552,14 +805,17 @@ impl ProjectBench {
             );
         }
         let line = doc.work[..at].matches('\n').count() + 1;
+        let detail = diff_detail(&doc.path, &doc.work, &next, line);
+        let (added, removed) = (detail["added"].clone(), detail["removed"].clone());
         doc.work = next;
         ToolOutcome::ok(
-            format!("Edited {} at line {line}", doc.path),
+            format!("Edited {} at line {line} (+{added} −{removed})", doc.path),
             format!(
                 "Done. The passage at line {line} of {} was replaced.",
                 doc.path
             ),
         )
+        .with_detail(detail)
     }
 
     fn write_file(&mut self, args: &Value) -> ToolOutcome {
@@ -574,15 +830,18 @@ impl ProjectBench {
         let Some(doc) = self.doc_mut(&path) else {
             return self.no_such(&path);
         };
+        let detail = diff_detail(&doc.path, &doc.work, content, 1);
+        let (added, removed) = (detail["added"].clone(), detail["removed"].clone());
         doc.work = content.to_owned();
         ToolOutcome::ok(
-            format!("Rewrote {}", doc.path),
+            format!("Rewrote {} (+{added} −{removed})", doc.path),
             format!(
                 "Done. {} now has {} lines.",
                 doc.path,
                 doc.work.lines().count()
             ),
         )
+        .with_detail(detail)
     }
 
     async fn compile(&mut self) -> ToolOutcome {
@@ -705,6 +964,7 @@ impl ProjectBench {
             ok,
             output: out,
             summary,
+            detail: None,
         }
     }
 
@@ -737,12 +997,88 @@ impl ProjectBench {
         }
     }
 
-    /// Turns the working copy into suggestions in the live document.
-    async fn finish(&self) -> Result<Option<Made>, ApiError> {
+    /// Writes the working copy of one document into the live document,
+    /// piece by piece, so people see it typed. Afterwards the copy matches
+    /// the live text, including what people typed meanwhile.
+    async fn publish(&mut self, path: &str) -> Result<usize, ApiError> {
+        let path = path.trim().trim_start_matches("./").to_owned();
+        let Some(index) = self.docs.iter().position(|(_, d)| d.path == path) else {
+            return Ok(0);
+        };
+        let (id, base, work) = {
+            let (id, d) = &self.docs[index];
+            (*id, d.base.clone(), d.work.clone())
+        };
+        if base == work {
+            return Ok(0);
+        }
+        let (doc, _) = texink_collab::load_project_doc(&self.ctx.db, self.project.id).await?;
+        let current = texink_collab::text::read(&doc, id);
+        self.before.entry(id).or_insert_with(|| current.clone());
+        let applied = texink_collab::live::apply(&doc, id, &base, &work, true);
+        if let Some(first) = applied.first {
+            let after = texink_collab::text::read(&doc, id);
+            let cut = usize::try_from(first).unwrap_or(0).min(after.len());
+            let line = after.as_bytes()[..cut]
+                .iter()
+                .filter(|b| **b == b'\n')
+                .count()
+                + 1;
+            let _ = self
+                .events
+                .send(AgentEvent::Data {
+                    name: "edit".into(),
+                    data: json!({ "file_id": id, "path": path, "line": line }),
+                })
+                .await;
+        }
+        let pieces = applied.updates.len();
+        for (i, update) in applied.updates.into_iter().enumerate() {
+            self.ctx
+                .db
+                .collab()
+                .append(self.project.id, std::slice::from_ref(&update), ORIGIN)
+                .await?;
+            if i + 1 < pieces {
+                tokio::time::sleep(TYPING_PAUSE).await;
+            }
+        }
+        let now = texink_collab::text::read(&doc, id);
+        if let Some((_, d)) = self.docs.get_mut(index) {
+            d.base = now.clone();
+            d.work = now;
+        }
+        Ok(applied.conflicts)
+    }
+
+    /// What the run leaves: live changes to record, or the working copy
+    /// turned into suggestions in the live document.
+    async fn finish(&self) -> Result<Finished, ApiError> {
+        if self.live {
+            if self.before.is_empty() {
+                return Ok(Finished::Nothing);
+            }
+            let (doc, _) = texink_collab::load_project_doc(&self.ctx.db, self.project.id).await?;
+            let changes = self
+                .docs
+                .iter()
+                .filter_map(|(id, d)| {
+                    let before = self.before.get(id)?;
+                    let after = texink_collab::text::read(&doc, *id);
+                    (after != *before).then(|| TurnChange {
+                        file_id: *id,
+                        path: d.path.clone(),
+                        before: before.clone(),
+                        after,
+                    })
+                })
+                .collect();
+            return Ok(Finished::Live(changes));
+        }
         let changed: Vec<&(Uuid, Doc)> =
             self.docs.iter().filter(|(_, d)| d.work != d.base).collect();
         if changed.is_empty() || !self.can_edit {
-            return Ok(None);
+            return Ok(Finished::Nothing);
         }
         let (doc, _) = texink_collab::load_project_doc(&self.ctx.db, self.project.id).await?;
         let mut made = Made {
@@ -776,7 +1112,7 @@ impl ProjectBench {
                 .append(self.project.id, &updates, ORIGIN)
                 .await?;
         }
-        Ok(Some(made))
+        Ok(Finished::Suggested(made))
     }
 }
 
@@ -806,8 +1142,31 @@ impl Workbench for ProjectBench {
             "list_files" => self.list_files(),
             "read_file" => self.read_file(&args),
             "search" => self.search(&args),
-            "edit_file" if self.can_edit => self.edit_file(&args),
-            "write_file" if self.can_edit => self.write_file(&args),
+            "edit_file" | "write_file" if self.can_edit => {
+                let mut outcome = if name == "edit_file" {
+                    self.edit_file(&args)
+                } else {
+                    self.write_file(&args)
+                };
+                if outcome.ok && self.live {
+                    let path = args["path"].as_str().unwrap_or_default();
+                    match self.publish(path).await {
+                        Ok(0) => {}
+                        Ok(conflicts) => outcome.output.push_str(&format!(
+                            "\nNote: {conflicts} change(s) were not applied because someone \
+                             edited the same lines meanwhile; read the file again."
+                        )),
+                        Err(error) => {
+                            tracing::error!(%error, "could not write the assistant's edit");
+                            return ToolOutcome::fail(
+                                "Could not write the change",
+                                "The change could not be written to the document.",
+                            );
+                        }
+                    }
+                }
+                outcome
+            }
             "compile" => self.compile().await,
             "find_package" => self.find_package(&args).await,
             other => ToolOutcome::fail(
@@ -816,4 +1175,42 @@ impl Workbench for ProjectBench {
             ),
         }
     }
+}
+
+/// Lines added and removed by an edit, and a short preview of the change.
+fn diff_detail(path: &str, old: &str, new: &str, line: usize) -> Value {
+    use similar::{ChangeTag, TextDiff};
+    let diff = TextDiff::from_lines(old, new);
+    let (mut added, mut removed) = (0usize, 0usize);
+    let mut preview = Vec::new();
+    for change in diff.iter_all_changes() {
+        let sign = match change.tag() {
+            ChangeTag::Insert => {
+                added += 1;
+                "+"
+            }
+            ChangeTag::Delete => {
+                removed += 1;
+                "-"
+            }
+            ChangeTag::Equal => continue,
+        };
+        if preview.len() < 12 {
+            let text: String = change
+                .value()
+                .trim_end_matches('\n')
+                .chars()
+                .take(160)
+                .collect();
+            preview.push(format!("{sign}{text}"));
+        }
+    }
+    json!({
+        "path": path,
+        "line": line,
+        "added": added,
+        "removed": removed,
+        "preview": preview,
+        "more": (added + removed).saturating_sub(preview.len()),
+    })
 }

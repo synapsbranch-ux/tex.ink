@@ -139,6 +139,7 @@ where
         routes::agent::list_conversations,
         routes::agent::get_conversation,
         routes::agent::delete_conversation,
+        routes::agent::undo_turn,
     ),
     components(schemas(
         routes::client_config::ClientConfig,
@@ -203,6 +204,8 @@ where
         routes::me::Dictionary,
         routes::me::DictionaryWord,
         routes::agent::ConversationDetail,
+        routes::agent::UndoResult,
+        texink_ai::agent::Mode,
         texink_db::projects::ProjectMember,
         texink_db::comments::Comment,
         texink_db::comments::CommentThread,

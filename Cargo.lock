@@ -3276,6 +3276,7 @@ dependencies = [
  "futures-util",
  "serde",
  "serde_json",
+ "similar",
  "tempfile",
  "texink-ai",
  "texink-auth",

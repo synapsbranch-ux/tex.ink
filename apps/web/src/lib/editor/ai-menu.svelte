@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
+	import NibIcon from '#lib/icons/nib-icon.svelte';
 	import type { EditorView } from '@codemirror/view';
 	import {
 		Button,
@@ -103,7 +103,7 @@
 	<DropdownMenuTrigger>
 		{#snippet child({ props })}
 			<Button {...props} variant="ghost" size="sm" class="h-7 gap-1 px-2" aria-label="AI">
-				<SparklesIcon class="size-4" /> AI
+				<NibIcon class="size-4" /> AI
 			</Button>
 		{/snippet}
 	</DropdownMenuTrigger>

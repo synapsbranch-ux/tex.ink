@@ -120,3 +120,11 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Changes are announced with `pg_notify('texink_project_events', {project_id, event})`; every server forwards the event to its live rooms as a `comment` socket event, and editors refetch the thread. This channel is the general path for later project events (chat, notifications).
 - A thread can discuss a suggestion (`suggestion_id`), anchored where the suggestion is.
 - The comment button (and Ctrl+Alt+M) comments on the selection, or on the current line when nothing is selected; resolved threads are hidden, with their highlight, until "Show resolved".
+
+## Agent panel and live agent mode (I2b)
+
+- The assistant panel runs on the Vercel AI SDK (`ai` 7, `@ai-sdk/svelte` 5 `Chat` with `DefaultChatTransport`), as sami asked for an established Svelte AI library. The server speaks the SDK's UI message stream protocol v1 (SSE JSON parts, `x-vercel-ai-ui-message-stream: v1`, ends with `[DONE]`); tool steps are dynamic tool parts, live edits and undo info are `data-edit` / `data-undo` parts. Markdown answers render with `svelte-exmarkdown` (no raw HTML).
+- Three modes: Agent (default), Suggest, Ask. sami chose (2026-12-12) that Agent mode writes straight into the live document while the user watches; this overrides the spec's "agent edits arrive as suggestions" for Agent mode only. Suggest mode keeps the old behavior and MCP edits stay suggestions. Viewers and tokens without write scope get Ask; users who may only suggest get Suggest.
+- Live edits are applied to the Yjs document as a diff against the turn's starting text, cut into at most 24 line chunks sent 35 ms apart with origin `ai-agent`, so the text appears progressively and concurrent typing is preserved (positions are rebased like suggestions).
+- Each turn stores its before/after text per file in `ai_messages.changes`. Undo (`POST .../messages/{id}/undo`, editor role, own conversation) applies the after→before diff on top of the current text, so later edits by people survive; conflicting hunks are skipped and reported. A turn is undone at most once.
+- No sparkle icons: the assistant uses a pen-nib icon; Explain and Fix use a lightbulb and a wrench.

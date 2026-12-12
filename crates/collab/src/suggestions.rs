@@ -326,31 +326,9 @@ pub fn propose(
     } else {
         hunks(base, &current)
     };
-    // Moves an old offset past the concurrent changes before it; None when
-    // the range touches one of them.
-    let place = |from: u32, to: u32| -> Option<(u32, u32)> {
-        let mut shift: i64 = 0;
-        for c in &concurrent {
-            let touches = if from == to {
-                c.from < from && from < c.to
-            } else {
-                c.from < to && from < c.to || (c.from == c.to && from < c.from && c.from < to)
-            };
-            if touches {
-                return None;
-            }
-            if c.to <= from && !(c.from == c.to && c.from == from && from != to) {
-                shift += i64::from(u32::try_from(c.insert.len()).unwrap_or(u32::MAX))
-                    - i64::from(c.to - c.from);
-            }
-        }
-        let f = u32::try_from(i64::from(from) + shift).ok()?;
-        let t = u32::try_from(i64::from(to) + shift).ok()?;
-        Some((f, t))
-    };
     let mut out = Proposed::default();
     for hunk in hunks(base, proposed) {
-        let Some((from, to)) = place(hunk.from, hunk.to) else {
+        let Some((from, to)) = crate::live::place(&concurrent, hunk.from, hunk.to) else {
             out.conflicts += 1;
             continue;
         };

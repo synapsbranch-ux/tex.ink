@@ -1,7 +1,8 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import InfoIcon from '@lucide/svelte/icons/info';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
+	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
+	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { Badge, Button } from '@texink/ui';
 
@@ -128,7 +129,7 @@
 									class="h-6 px-2 text-xs"
 									onclick={() => workspace.ai.runForError(entry, 'explain_error')}
 								>
-									<SparklesIcon class="size-3" /> Explain
+									<LightbulbIcon class="size-3" /> Explain
 								</Button>
 								{#if workspace.canType && entry.file && entry.line != null}
 									<Button
@@ -137,7 +138,7 @@
 										class="h-6 px-2 text-xs"
 										onclick={() => workspace.ai.runForError(entry, 'fix_error')}
 									>
-										<SparklesIcon class="size-3" /> Fix with AI
+										<WrenchIcon class="size-3" /> Fix with AI
 									</Button>
 								{/if}
 							</div>

@@ -366,8 +366,11 @@ impl Ai<'_> {
     pub async fn messages(&self, conversation_id: Uuid, limit: i64) -> DbResult<Vec<ChatMessage>> {
         let mut rows = sqlx::query_as!(
             ChatMessage,
-            "SELECT id, role, content, steps, created_at FROM ai_messages
-             WHERE conversation_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2",
+            r#"SELECT id, role, content, steps, created_at,
+                      (changes IS NOT NULL AND undone_at IS NULL) AS "undoable!",
+                      (undone_at IS NOT NULL) AS "undone!"
+               FROM ai_messages
+               WHERE conversation_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2"#,
             conversation_id,
             limit
         )
@@ -383,18 +386,26 @@ impl Ai<'_> {
         role: &str,
         content: &str,
         steps: &serde_json::Value,
+        changes: Option<&[TurnChange]>,
     ) -> DbResult<ChatMessage> {
+        let changes = changes
+            .filter(|c| !c.is_empty())
+            .map(serde_json::to_value)
+            .transpose()
+            .map_err(|e| crate::DbError::Sqlx(sqlx::Error::Encode(Box::new(e))))?;
         let mut tx = self.pool.begin().await?;
         let message = sqlx::query_as!(
             ChatMessage,
-            "INSERT INTO ai_messages (id, conversation_id, role, content, steps)
-             VALUES ($1, $2, $3, $4, $5)
-             RETURNING id, role, content, steps, created_at",
+            r#"INSERT INTO ai_messages (id, conversation_id, role, content, steps, changes)
+               VALUES ($1, $2, $3, $4, $5, $6)
+               RETURNING id, role, content, steps, created_at,
+                         (changes IS NOT NULL) AS "undoable!", false AS "undone!""#,
             Uuid::now_v7(),
             conversation_id,
             role,
             content,
-            steps
+            steps,
+            changes
         )
         .fetch_one(&mut *tx)
         .await?;
@@ -406,6 +417,38 @@ impl Ai<'_> {
         .await?;
         tx.commit().await?;
         Ok(message)
+    }
+
+    /// The changes of a live turn of one's own conversation, when it can
+    /// still be undone.
+    pub async fn turn_changes(
+        &self,
+        conversation_id: Uuid,
+        message_id: Uuid,
+    ) -> DbResult<Vec<TurnChange>> {
+        let row = sqlx::query_scalar!(
+            "SELECT changes FROM ai_messages
+             WHERE conversation_id = $1 AND id = $2 AND undone_at IS NULL",
+            conversation_id,
+            message_id
+        )
+        .fetch_optional(self.pool)
+        .await?
+        .flatten()
+        .ok_or(crate::DbError::NotFound("changes to undo"))?;
+        serde_json::from_value(row)
+            .map_err(|e| crate::DbError::Sqlx(sqlx::Error::Decode(Box::new(e))))
+    }
+
+    /// Marks a live turn undone; false when it already was.
+    pub async fn mark_undone(&self, message_id: Uuid) -> DbResult<bool> {
+        let done = sqlx::query!(
+            "UPDATE ai_messages SET undone_at = now() WHERE id = $1 AND undone_at IS NULL",
+            message_id
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(done.rows_affected() == 1)
     }
 }
 
@@ -435,6 +478,19 @@ pub struct ChatMessage {
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
     pub created_at: OffsetDateTime,
+    /// The turn wrote into the live documents and can still be undone.
+    pub undoable: bool,
+    /// The turn's changes were undone.
+    pub undone: bool,
+}
+
+/// One document a live turn changed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct TurnChange {
+    pub file_id: Uuid,
+    pub path: String,
+    pub before: String,
+    pub after: String,
 }
 
 #[cfg(test)]

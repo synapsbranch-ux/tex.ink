@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO ai_messages (id, conversation_id, role, content, steps)\n             VALUES ($1, $2, $3, $4, $5)\n             RETURNING id, role, content, steps, created_at",
+  "query": "SELECT id, role, content, steps, created_at,\n                      (changes IS NOT NULL AND undone_at IS NULL) AS \"undoable!\",\n                      (undone_at IS NOT NULL) AS \"undone!\"\n               FROM ai_messages\n               WHERE conversation_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2",
   "describe": {
     "columns": [
       {
@@ -57,15 +57,24 @@
             "name": "created_at"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "undoable!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "undone!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid",
-        "Text",
-        "Text",
-        "Jsonb"
+        "Int8"
       ]
     },
     "nullable": [
@@ -73,8 +82,10 @@
       false,
       false,
       false,
-      false
+      false,
+      null,
+      null
     ]
   },
-  "hash": "440d108448480100d36f5ba7d85a7d895e3a352c82173271a74ef4a1231be878"
+  "hash": "3696683e0660d82c0cda6a82eb458401a25bfabe28a653f4a68fbbf3837b98ba"
 }

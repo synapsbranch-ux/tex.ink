@@ -1,19 +1,41 @@
 <script lang="ts">
 	import type { EditorView } from '@codemirror/view';
+	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import EyeIcon from '@lucide/svelte/icons/eye';
+	import FileTextIcon from '@lucide/svelte/icons/file-text';
+	import GitPullRequestArrowIcon from '@lucide/svelte/icons/git-pull-request-arrow';
+	import HistoryIcon from '@lucide/svelte/icons/history';
+	import MessageCircleQuestionIcon from '@lucide/svelte/icons/message-circle-question';
+	import PenLineIcon from '@lucide/svelte/icons/pen-line';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import SendIcon from '@lucide/svelte/icons/send';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
+	import SquareIcon from '@lucide/svelte/icons/square';
+	import TextSelectIcon from '@lucide/svelte/icons/text-select';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import Undo2Icon from '@lucide/svelte/icons/undo-2';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { Alert, AlertDescription, Button, Spinner, Textarea } from '@texink/ui';
+	import {
+		DropdownMenu,
+		DropdownMenuContent,
+		DropdownMenuItem,
+		DropdownMenuTrigger
+	} from '@texink/ui';
+	import type { Component } from 'svelte';
+	import Markdown from 'svelte-exmarkdown';
+
+	import { formatRelative } from '#lib/format.ts';
+	import NibIcon from '#lib/icons/nib-icon.svelte';
 
 	import { credits } from './ai.svelte.ts';
+	import AssistantStep from './assistant-step.svelte';
+	import type { AssistantMode, EditorContext } from './assistant.svelte.ts';
 	import type { Workspace } from './workspace.svelte.ts';
 
-	// The AI assistant: a chat with the agent that reads the project, edits a
-	// working copy, compiles it and fixes errors. Its changes arrive as
-	// suggestions in the Review tab.
+	// The assistant, laid out like an AI pair programmer beside the editor:
+	// the conversation as a timeline of text and compact step rows, and a
+	// prompt box that shows what it will see (the open file, the selection)
+	// and where its changes go (the mode).
 
 	interface Props {
 		workspace: Workspace;
@@ -24,37 +46,105 @@
 
 	let { workspace, view, onreview, onclose }: Props = $props();
 	const assistant = $derived(workspace.assistant);
+	const chat = $derived(assistant.chat);
 	let draft = $state('');
+	let showHistory = $state(false);
 	let log: HTMLDivElement | undefined = $state();
+	let box: HTMLTextAreaElement | undefined = $state();
+	let selectedLines = $state(0);
+	let excludeSelection = $state(false);
+
+	const MODES: { id: AssistantMode; label: string; hint: string; icon: Component }[] = [
+		{
+			id: 'agent',
+			label: 'Agent',
+			hint: 'Writes in your document as you watch',
+			icon: PenLineIcon
+		},
+		{
+			id: 'suggest',
+			label: 'Suggest',
+			hint: 'Proposes changes you accept or reject',
+			icon: GitPullRequestArrowIcon
+		},
+		{
+			id: 'ask',
+			label: 'Ask',
+			hint: 'Answers without changing anything',
+			icon: MessageCircleQuestionIcon
+		}
+	];
+	const mode = $derived(MODES.find((m) => m.id === assistant.effectiveMode) ?? MODES[0]!);
 
 	$effect(() => {
 		void workspace.assistant.loadList();
 		if (!workspace.ai.status) void workspace.ai.refresh();
 	});
 
-	// Follow the answer as it streams.
+	// The selection chip follows the editor; a new selection is included again.
 	$effect(() => {
-		const last = assistant.messages.at(-1);
-		void last?.content;
-		void last?.steps.length;
+		const v = view;
+		if (!v) {
+			selectedLines = 0;
+			return;
+		}
+		const update = () => {
+			const { from, to } = v.state.selection.main;
+			const lines =
+				to > from ? v.state.doc.lineAt(to).number - v.state.doc.lineAt(from).number + 1 : 0;
+			if (lines !== selectedLines) excludeSelection = false;
+			selectedLines = lines;
+		};
+		update();
+		v.dom.addEventListener('keyup', update);
+		v.dom.addEventListener('mouseup', update);
+		return () => {
+			v.dom.removeEventListener('keyup', update);
+			v.dom.removeEventListener('mouseup', update);
+		};
+	});
+
+	// Keep the newest output in view while it streams.
+	$effect(() => {
+		const last = chat.messages.at(-1);
+		void last?.parts.length;
+		void JSON.stringify(last?.parts.at(-1) ?? null).length;
 		if (log) log.scrollTop = log.scrollHeight;
 	});
 
-	function send() {
-		const text = draft;
-		if (!text.trim() || assistant.running) return;
-		draft = '';
-		const file = workspace.openId ? workspace.pathOf(workspace.openId) : null;
+	// The box grows with its text, up to a limit.
+	$effect(() => {
+		void draft;
+		if (!box) return;
+		box.style.height = 'auto';
+		box.style.height = `${Math.min(box.scrollHeight, 200)}px`;
+	});
+
+	const openFile = $derived(workspace.openId ? workspace.pathOf(workspace.openId) : null);
+
+	function context(): EditorContext {
 		let selection: string | null = null;
-		if (view) {
+		let lines = 0;
+		if (view && !excludeSelection) {
 			const { from, to } = view.state.selection.main;
-			if (to > from) selection = view.state.doc.sliceString(from, to);
+			if (to > from) {
+				selection = view.state.doc.sliceString(from, to);
+				lines = selectedLines;
+			}
 		}
-		void assistant.send(text, file, selection);
+		return { file: openFile, selection, lines };
+	}
+
+	function send() {
+		const text = draft.trim();
+		if (!text || !workspace.ai.available) return;
+		draft = '';
+		showHistory = false;
+		void assistant.send(text, context());
 	}
 
 	function keydown(event: KeyboardEvent) {
-		if (event.key === 'Enter' && !event.shiftKey) {
+		if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
 			event.preventDefault();
 			send();
 		}
@@ -62,152 +152,390 @@
 
 	const examples = [
 		'Fix the compile errors',
+		'Write an introduction from my notes',
 		'Add a table comparing the three methods',
-		'Check my document for LaTeX mistakes'
+		'Check this section for LaTeX mistakes'
 	];
+
+	const spent = $derived(
+		chat.messages.findLast((m) => m.role === 'assistant')?.metadata?.millicredits
+	);
 </script>
 
 <section
-	class="flex h-full min-h-0 flex-col text-sm"
+	class="bg-background @container flex h-full min-h-0 min-w-0 flex-col text-sm"
 	data-testid="assistant"
 	aria-label="AI assistant"
 >
-	<header class="flex items-center gap-1 border-b px-2 py-1.5">
-		<SparklesIcon class="text-primary size-4" />
-		<select
-			class="bg-background min-w-0 flex-1 truncate rounded border px-1 py-0.5 text-xs"
-			aria-label="Conversation"
-			value={assistant.conversationId ?? ''}
-			onchange={(e) => {
-				const id = e.currentTarget.value;
-				if (id) void assistant.open(id);
-				else assistant.newChat();
+	<header class="flex h-10 shrink-0 items-center gap-1 border-b pr-1 pl-3">
+		<NibIcon class="text-foreground size-4 shrink-0" />
+		<h2 class="min-w-0 flex-1 truncate text-[13px] font-medium">
+			{showHistory
+				? 'Conversations'
+				: (assistant.conversations.find((c) => c.id === assistant.conversationId)?.title ??
+					'Assistant')}
+		</h2>
+		<button
+			class={[
+				'text-muted-foreground hover:bg-accent hover:text-foreground grid size-7 place-items-center rounded-md',
+				showHistory && 'bg-accent text-foreground'
+			]}
+			aria-label="Conversation history"
+			aria-pressed={showHistory}
+			title="Conversation history"
+			onclick={() => (showHistory = !showHistory)}
+		>
+			<HistoryIcon class="size-4" />
+		</button>
+		<button
+			class="text-muted-foreground hover:bg-accent hover:text-foreground grid size-7 place-items-center rounded-md"
+			aria-label="New conversation"
+			title="New conversation"
+			onclick={() => {
+				assistant.newChat();
+				showHistory = false;
+				box?.focus();
 			}}
 		>
-			<option value="">New conversation</option>
-			{#each assistant.conversations as c (c.id)}
-				<option value={c.id}>{c.title}</option>
-			{/each}
-		</select>
-		<Button
-			variant="ghost"
-			size="icon"
-			aria-label="New conversation"
-			onclick={() => assistant.newChat()}
+			<PlusIcon class="size-4" />
+		</button>
+		<button
+			class="text-muted-foreground hover:bg-accent hover:text-foreground grid size-7 place-items-center rounded-md"
+			aria-label="Close assistant"
+			title="Close"
+			onclick={onclose}
 		>
-			<PlusIcon />
-		</Button>
-		{#if assistant.conversationId}
-			<Button
-				variant="ghost"
-				size="icon"
-				aria-label="Delete conversation"
-				onclick={() => assistant.conversationId && assistant.remove(assistant.conversationId)}
-			>
-				<TrashIcon />
-			</Button>
-		{/if}
-		<Button variant="ghost" size="icon" aria-label="Close assistant" onclick={onclose}>
-			<XIcon />
-		</Button>
+			<XIcon class="size-4" />
+		</button>
 	</header>
 
-	<div
-		class="min-h-0 flex-1 space-y-3 overflow-auto p-3"
-		bind:this={log}
-		data-testid="assistant-log"
-	>
-		{#if assistant.messages.length === 0}
-			<div class="text-muted-foreground space-y-2 text-xs">
-				<p>
-					Ask the assistant to write, fix or explain LaTeX. It can read your files, compile and look
-					up packages. Its changes arrive as suggestions you accept or reject.
-				</p>
-				{#each examples as example (example)}
+	{#if showHistory}
+		<ul class="min-h-0 flex-1 overflow-auto p-1.5" aria-label="Past conversations">
+			{#if assistant.conversations.length === 0}
+				<li class="text-muted-foreground px-2 py-3 text-xs">No conversations yet.</li>
+			{/if}
+			{#each assistant.conversations as c (c.id)}
+				<li class="group flex items-center rounded-md hover:bg-accent">
 					<button
-						class="hover:bg-accent block w-full rounded border px-2 py-1 text-left"
-						onclick={() => (draft = example)}
+						class="min-w-0 flex-1 px-2 py-1.5 text-left"
+						onclick={() => {
+							void assistant.open(c.id);
+							showHistory = false;
+						}}
 					>
-						{example}
+						<span class="block truncate text-[13px]">{c.title}</span>
+						<span class="text-muted-foreground block text-[11px]">
+							{formatRelative(c.updated_at)}
+						</span>
 					</button>
-				{/each}
-			</div>
-		{/if}
-		{#each assistant.messages as m (m.id)}
-			{#if m.role === 'user'}
-				<div
-					class="bg-primary text-primary-foreground ml-6 rounded-lg px-3 py-2 whitespace-pre-wrap"
-				>
-					{m.content}
-				</div>
-			{:else}
-				<div class="mr-2 space-y-1.5" data-testid="assistant-answer">
-					{#if m.steps.length > 0}
-						<ul class="text-muted-foreground space-y-0.5 text-xs" data-testid="assistant-steps">
-							{#each m.steps as step, i (i)}
-								<li class="flex items-center gap-1.5">
-									{#if step.ok === undefined}
-										<Spinner class="size-3" />
-									{:else if step.ok}
-										<CheckIcon class="size-3 text-green-600" />
-									{:else}
-										<XIcon class="size-3 text-red-600" />
-									{/if}
-									<span class="truncate">{step.summary}</span>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if m.content}
-						<div class="whitespace-pre-wrap" data-testid="assistant-text">{m.content}</div>
-					{:else if assistant.running && m === assistant.messages.at(-1)}
-						<Spinner class="size-4" />
-					{/if}
+					<button
+						class="text-muted-foreground hover:text-foreground mr-1 grid size-7 shrink-0 place-items-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+						aria-label="Delete conversation {c.title}"
+						title="Delete"
+						onclick={() => assistant.remove(c.id)}
+					>
+						<TrashIcon class="size-3.5" />
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<div class="min-h-0 flex-1 overflow-auto px-3 py-3" bind:this={log} data-testid="assistant-log">
+			{#if chat.messages.length === 0}
+				<div class="flex h-full flex-col justify-end gap-3 pb-2">
+					<div>
+						<p class="text-[13px] font-medium">What should we work on?</p>
+						<p class="text-muted-foreground mt-1 text-xs leading-relaxed">
+							{mode.hint}. It reads your files, compiles and checks packages on its own.
+						</p>
+					</div>
+					<div class="flex flex-col gap-1">
+						{#each examples as example (example)}
+							<button
+								class="hover:bg-accent text-muted-foreground hover:text-foreground rounded-md border px-2.5 py-1.5 text-left text-xs"
+								onclick={() => {
+									draft = example;
+									box?.focus();
+								}}
+							>
+								{example}
+							</button>
+						{/each}
+					</div>
 				</div>
 			{/if}
-		{/each}
-		{#if assistant.suggested > 0 && !assistant.running}
-			<Button size="sm" variant="outline" onclick={onreview}>
-				Review {assistant.suggested} suggestion{assistant.suggested === 1 ? '' : 's'}
-			</Button>
-		{/if}
-		{#if assistant.error}
-			<Alert variant="destructive"><AlertDescription>{assistant.error}</AlertDescription></Alert>
-		{/if}
-	</div>
+			<div class="space-y-4">
+				{#each chat.messages as m, mi (m.id)}
+					{#if m.role === 'user'}
+						<div class="bg-muted/60 rounded-lg border px-3 py-2" data-testid="assistant-question">
+							{#if m.metadata?.file || m.metadata?.lines}
+								<div class="mb-1.5 flex flex-wrap gap-1">
+									{#if m.metadata?.file}
+										<span
+											class="bg-background text-muted-foreground inline-flex h-5 items-center gap-1 rounded border px-1.5 text-[11px]"
+										>
+											<FileTextIcon class="size-3" />{m.metadata.file.split('/').pop()}
+										</span>
+									{/if}
+									{#if m.metadata?.lines}
+										<span
+											class="bg-background text-muted-foreground inline-flex h-5 items-center gap-1 rounded border px-1.5 text-[11px]"
+										>
+											<TextSelectIcon class="size-3" />{m.metadata.lines} line{m.metadata.lines ===
+											1
+												? ''
+												: 's'}
+										</span>
+									{/if}
+								</div>
+							{/if}
+							{#each m.parts as p, i (i)}
+								{#if p.type === 'text'}<p class="text-[13px] whitespace-pre-wrap">{p.text}</p>{/if}
+							{/each}
+						</div>
+					{:else}
+						<div class="space-y-2" data-testid="assistant-answer">
+							<ul class="space-y-0.5 empty:hidden" data-testid="assistant-steps">
+								{#each m.parts as p, i (i)}
+									{#if p.type === 'dynamic-tool'}
+										<AssistantStep part={p} {workspace} />
+									{/if}
+								{/each}
+							</ul>
+							{#each m.parts as p, i (i)}
+								{#if p.type === 'text' && p.text.trim()}
+									<div
+										class="assistant-md text-[13px] leading-relaxed"
+										data-testid="assistant-text"
+									>
+										<Markdown md={p.text} />
+									</div>
+								{:else if p.type === 'data-suggestions'}
+									<div class="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs">
+										<GitPullRequestArrowIcon class="text-muted-foreground size-3.5" />
+										<span class="flex-1">
+											Suggested {p.data.count} change{p.data.count === 1 ? '' : 's'} in {p.data.files.join(
+												', '
+											)}
+										</span>
+										<button class="font-medium hover:underline" onclick={onreview}>
+											Review {p.data.count} suggestion{p.data.count === 1 ? '' : 's'}
+										</button>
+									</div>
+								{:else if p.type === 'data-undo'}
+									<div
+										class="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs"
+										data-testid="assistant-changes"
+									>
+										<CheckIcon class="size-3.5 text-emerald-600" />
+										<span class="text-muted-foreground flex-1">
+											{p.data.undone
+												? 'Changes undone'
+												: `Changed ${p.data.files.length ? p.data.files.join(', ') : 'your document'}`}
+										</span>
+										{#if !p.data.undone && workspace.canEdit}
+											<button
+												class="inline-flex items-center gap-1 font-medium hover:underline"
+												onclick={() => assistant.undo(p.data.message_id)}
+											>
+												<Undo2Icon class="size-3.5" /> Undo
+											</button>
+										{/if}
+									</div>
+								{/if}
+							{/each}
+							{#if assistant.running && mi === chat.messages.length - 1}
+								<div class="text-muted-foreground flex items-center gap-2 text-xs" role="status">
+									<span class="size-1.5 animate-pulse rounded-full bg-amber-500"></span>
+									Working…
+								</div>
+							{/if}
+						</div>
+					{/if}
+				{/each}
+				{#if chat.status === 'submitted' && chat.messages.at(-1)?.role === 'user'}
+					<div class="text-muted-foreground flex items-center gap-2 text-xs" role="status">
+						<span class="size-1.5 animate-pulse rounded-full bg-amber-500"></span>
+						Thinking…
+					</div>
+				{/if}
+				{#if assistant.error}
+					<p
+						class="border-destructive/30 bg-destructive/5 text-destructive rounded-md border px-2.5 py-2 text-xs"
+						role="alert"
+					>
+						{assistant.error}
+					</p>
+				{/if}
+			</div>
+		</div>
+	{/if}
 
 	<form
-		class="space-y-1 border-t p-2"
+		class="shrink-0 p-2 pt-0"
 		onsubmit={(e) => {
 			e.preventDefault();
 			send();
 		}}
 	>
-		<Textarea
-			bind:value={draft}
-			rows={3}
-			placeholder="Ask the assistant…"
-			aria-label="Message to the assistant"
-			onkeydown={keydown}
-			disabled={!workspace.ai.available}
-		/>
-		<div class="flex items-center justify-between gap-2">
-			<span class="text-muted-foreground text-xs" data-testid="assistant-credits">
-				{#if !workspace.ai.available && workspace.ai.status}
-					AI is not available here.
-				{:else if assistant.spent != null}
-					Used {credits(assistant.spent)} credits.
+		<div
+			class="bg-background focus-within:border-ring focus-within:ring-ring/30 rounded-lg border shadow-xs focus-within:ring-2"
+		>
+			<textarea
+				bind:this={box}
+				bind:value={draft}
+				rows="2"
+				class="placeholder:text-muted-foreground block max-h-[200px] w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-[13px] outline-none disabled:opacity-50"
+				placeholder={assistant.running ? 'Queue another message…' : 'Ask or describe a change…'}
+				aria-label="Message to the assistant"
+				onkeydown={keydown}
+				disabled={!workspace.ai.available}></textarea>
+			<div class="flex min-w-0 items-center gap-1 px-1.5 pb-1.5">
+				{#if openFile}
+					<span
+						class="text-muted-foreground inline-flex h-6 max-w-28 min-w-0 items-center gap-1 rounded-md px-1.5 text-[11px] whitespace-nowrap"
+						title="The assistant sees the open file"
+					>
+						<FileTextIcon class="size-3 shrink-0" /><span class="truncate">
+							{openFile.split('/').pop()}
+						</span>
+					</span>
 				{/if}
-			</span>
-			{#if assistant.running}
-				<Button size="sm" variant="outline" type="button" onclick={() => assistant.stop()}>
-					Stop
-				</Button>
-			{:else}
-				<Button size="sm" type="submit" disabled={!draft.trim() || !workspace.ai.available}>
-					<SendIcon /> Send
-				</Button>
-			{/if}
+				{#if selectedLines > 0 && !excludeSelection}
+					<span
+						class="bg-muted text-muted-foreground inline-flex h-6 shrink-0 items-center gap-1 rounded-md pr-0.5 pl-1.5 text-[11px] whitespace-nowrap"
+						data-testid="assistant-selection"
+					>
+						<TextSelectIcon class="size-3" />{selectedLines} line{selectedLines === 1 ? '' : 's'}
+						<button
+							type="button"
+							class="hover:text-foreground grid size-4 place-items-center rounded"
+							aria-label="Leave the selection out"
+							onclick={() => (excludeSelection = true)}
+						>
+							<XIcon class="size-3" />
+						</button>
+					</span>
+				{/if}
+				<span class="flex-1"></span>
+				<DropdownMenu>
+					<DropdownMenuTrigger>
+						{#snippet child({ props })}
+							<button
+								{...props}
+								type="button"
+								class="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] whitespace-nowrap"
+								aria-label="Mode: {mode.label}"
+								title={mode.hint}
+							>
+								<mode.icon class="size-3.5" /><span class="hidden @[18rem]:inline">
+									{mode.label}
+								</span><ChevronDownIcon class="size-3" />
+							</button>
+						{/snippet}
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end" class="w-64">
+						{#each MODES as m (m.id)}
+							<DropdownMenuItem
+								disabled={(m.id !== 'ask' && !workspace.canSuggest) ||
+									(m.id === 'agent' && !workspace.canEdit)}
+								onSelect={() => (assistant.mode = m.id)}
+							>
+								<m.icon class="size-4" />
+								<span class="flex flex-col">
+									<span class="text-[13px]">{m.label}</span>
+									<span class="text-muted-foreground text-[11px]">{m.hint}</span>
+								</span>
+								{#if m.id === mode.id}<CheckIcon class="ml-auto size-4" />{/if}
+							</DropdownMenuItem>
+						{/each}
+						<DropdownMenuItem onSelect={() => (assistant.follow = !assistant.follow)}>
+							<EyeIcon class="size-4" />
+							<span class="text-[13px]">Follow edits in the editor</span>
+							{#if assistant.follow}<CheckIcon class="ml-auto size-4" />{/if}
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+				{#if assistant.running && !draft.trim()}
+					<button
+						type="button"
+						class="bg-foreground text-background grid size-7 shrink-0 place-items-center rounded-md hover:opacity-90"
+						aria-label="Stop"
+						title="Stop"
+						onclick={() => assistant.stop()}
+					>
+						<SquareIcon class="size-3 fill-current" />
+					</button>
+				{:else}
+					<button
+						type="submit"
+						class="bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-md hover:opacity-90 disabled:opacity-40"
+						aria-label="Send"
+						title="Send (Enter)"
+						disabled={!draft.trim() || !workspace.ai.available}
+					>
+						<ArrowUpIcon class="size-4" />
+					</button>
+				{/if}
+			</div>
 		</div>
+		<p class="text-muted-foreground mt-1 h-4 px-1 text-[11px]" data-testid="assistant-credits">
+			{#if workspace.ai.status && !workspace.ai.available}
+				AI is not available here.
+			{:else if spent != null}
+				Used {credits(spent)} credits.
+			{/if}
+		</p>
 	</form>
 </section>
+
+<style>
+	.assistant-md :global(p) {
+		margin: 0 0 0.5rem;
+	}
+	.assistant-md :global(p:last-child) {
+		margin-bottom: 0;
+	}
+	.assistant-md :global(ul),
+	.assistant-md :global(ol) {
+		margin: 0 0 0.5rem;
+		padding-left: 1.25rem;
+	}
+	.assistant-md :global(ul) {
+		list-style: disc;
+	}
+	.assistant-md :global(ol) {
+		list-style: decimal;
+	}
+	.assistant-md :global(code) {
+		font-family: var(--font-mono, ui-monospace, monospace);
+		font-size: 0.85em;
+		background: var(--color-muted);
+		border-radius: 0.25rem;
+		padding: 0.05rem 0.3rem;
+	}
+	.assistant-md :global(pre) {
+		background: var(--color-muted);
+		border: 1px solid var(--color-border);
+		border-radius: 0.375rem;
+		padding: 0.5rem 0.625rem;
+		overflow-x: auto;
+		margin: 0 0 0.5rem;
+		font-size: 12px;
+		line-height: 1.45;
+	}
+	.assistant-md :global(pre code) {
+		background: none;
+		padding: 0;
+	}
+	.assistant-md :global(h1),
+	.assistant-md :global(h2),
+	.assistant-md :global(h3) {
+		font-weight: 600;
+		margin: 0.75rem 0 0.25rem;
+		font-size: 13px;
+	}
+	.assistant-md :global(a) {
+		text-decoration: underline;
+	}
+</style>

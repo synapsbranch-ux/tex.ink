@@ -1,7 +1,7 @@
 <script lang="ts">
+	import NibIcon from '#lib/icons/nib-icon.svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import XIcon from '@lucide/svelte/icons/x';
 	import type { PlacedSuggestion } from '@texink/collab-client';
 	import { Button } from '@texink/ui';
@@ -114,7 +114,7 @@
 						title="Show in the editor"
 					>
 						<span class="text-muted-foreground flex items-center gap-1 text-xs">
-							{#if s.origin === 'ai'}<SparklesIcon class="size-3" />{/if}
+							{#if s.origin === 'ai'}<NibIcon class="size-3" />{/if}
 							{s.author_name} · {workspace.pathOf(s.file)}
 						</span>
 						{#if s.original}

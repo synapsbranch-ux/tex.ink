@@ -1,10 +1,10 @@
 <script lang="ts">
+	import NibIcon from '#lib/icons/nib-icon.svelte';
 	import type { EditorView } from '@codemirror/view';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CommandIcon from '@lucide/svelte/icons/command';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import { page } from '$app/state';
 	import { DEFAULT_SETTINGS, type EditorSettings } from '@texink/editor';
 	import {
@@ -176,7 +176,7 @@
 					aria-pressed={assistantOpen}
 					onclick={() => (assistantOpen = !assistantOpen)}
 				>
-					<SparklesIcon /> Assistant
+					<NibIcon class="size-4" /> Assistant
 				</Button>
 				<Button
 					variant="ghost"

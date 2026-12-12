@@ -1,8 +1,10 @@
 //! The editing agent: a conversation with the large model that can look at
-//! the project, change a private working copy, compile it and read the
-//! errors, step by step, until the task is done. What it changed reaches
-//! the project only as suggestions the user accepts or rejects; the caller
-//! (the API) turns the working copy into suggestions when the run ends.
+//! the project, change it, compile it and read the errors, step by step,
+//! until the task is done. The caller (the API) decides where changes go:
+//! in agent mode they are written into the live document as they are made,
+//! while the user watches, and the turn can be undone in one step; in
+//! suggest mode they stay in a working copy that becomes suggestions when
+//! the run ends; in ask mode the agent only reads.
 
 use std::future::Future;
 use std::time::Duration;
@@ -27,21 +29,55 @@ pub const HISTORY: usize = 20;
 pub const MAX_MESSAGE_CHARS: usize = 8000;
 pub const MAX_SELECTION_CHARS: usize = 20_000;
 
+/// Where the agent's changes go.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    /// Read and answer only.
+    Ask,
+    /// Write into the live document while the user watches.
+    #[default]
+    Agent,
+    /// Changes become suggestions to accept or reject.
+    Suggest,
+}
+
 /// What happened during a run, as streamed to the browser.
 #[derive(Debug, Clone, PartialEq, Serialize, ToSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum AgentEvent {
     /// The conversation this run belongs to (sent first).
     Conversation { id: Uuid, title: String },
+    /// A model call starts.
+    StepStart,
+    /// A model call and its tools are done.
+    StepEnd,
     /// More of the agent's reply.
     Delta { text: String },
     /// The agent started using a tool.
-    Tool { name: String, summary: String },
+    Tool {
+        id: String,
+        name: String,
+        summary: String,
+        /// The arguments, with long texts shortened.
+        #[schema(value_type = Object)]
+        input: Value,
+    },
     /// The tool finished.
     ToolDone {
+        id: String,
         name: String,
         ok: bool,
         summary: String,
+        /// Extra facts for the browser, such as the lines an edit changed.
+        #[schema(value_type = Option<Object>)]
+        detail: Option<Value>,
+    },
+    /// Named data for the browser (`edit`, `undo`, ...).
+    Data {
+        name: String,
+        #[schema(value_type = Object)]
+        data: Value,
     },
     /// The working copy was recorded as suggestions.
     Suggestions {
@@ -56,8 +92,7 @@ pub enum AgentEvent {
         millicredits: i64,
         credits: CreditBalance,
     },
-    /// The run failed; what it did until then was still billed, and its
-    /// changes still became suggestions.
+    /// The run failed; what it did until then was still billed and kept.
     Error { code: String, message: String },
 }
 
@@ -67,6 +102,9 @@ pub struct Step {
     pub tool: String,
     pub ok: bool,
     pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Option<Object>)]
+    pub detail: Option<Value>,
 }
 
 /// The answer of a tool call.
@@ -77,6 +115,8 @@ pub struct ToolOutcome {
     pub output: String,
     /// One line for the user.
     pub summary: String,
+    /// Extra facts for the browser.
+    pub detail: Option<Value>,
 }
 
 impl ToolOutcome {
@@ -85,6 +125,7 @@ impl ToolOutcome {
             ok: true,
             output: output.into(),
             summary: summary.into(),
+            detail: None,
         }
     }
 
@@ -93,7 +134,13 @@ impl ToolOutcome {
             ok: false,
             output: output.into(),
             summary: summary.into(),
+            detail: None,
         }
+    }
+
+    pub fn with_detail(mut self, detail: Value) -> Self {
+        self.detail = Some(detail);
+        self
     }
 }
 
@@ -113,8 +160,10 @@ pub struct Turn {
     pub selection: Option<String>,
     /// Earlier messages, oldest first: (`user` or `assistant`, text).
     pub history: Vec<(String, String)>,
-    /// The agent may change the working copy (editors and reviewers).
+    /// The agent may change the project (editors and reviewers).
     pub can_edit: bool,
+    /// Changes are written into the live document as they are made.
+    pub live: bool,
 }
 
 /// How a run ended.
@@ -186,19 +235,30 @@ pub fn tools(can_edit: bool) -> Vec<Tool> {
     tools
 }
 
-fn system_prompt(marker: &str, can_edit: bool) -> String {
+fn system_prompt(marker: &str, can_edit: bool, live: bool) -> String {
+    let destination = if live {
+        "Your changes are written into the user's document as you make them, while they \
+         watch, and they can undo your whole turn in one step. Prefer several focused \
+         edit_file calls in reading order over rewriting whole files, so the user can \
+         follow along. Compile to check your work."
+    } else {
+        "Your changes go to a working copy: when you finish, every change is shown to the \
+         user as a suggestion they accept or reject, so nothing in their project changes \
+         without their consent. Compile to check your work; the compile builds the \
+         working copy."
+    };
     let editing = if can_edit {
-        "You can change documents with edit_file and write_file. Your changes go to a \
-         working copy: when you finish, every change is shown to the user as a suggestion \
-         they accept or reject, so nothing in their project changes without their consent. \
-         Compile to check your work; the compile builds the working copy. When asked to \
+        format!(
+            "You can change documents with edit_file and write_file. {destination} When asked to \
          fix a document, compile, read the errors, fix them and compile again until it \
          compiles or you cannot make progress (at most 5 compiles). Change only what the \
          task needs; keep the author's style, macros, labels and comments. Check package \
          names with find_package before adding \\usepackage."
+        )
     } else {
-        "You cannot change the project: this member may only read it. Answer questions \
-         and explain; if a change is needed, describe it."
+        "You cannot change the project in this conversation: you only read it. Answer \
+         questions and explain; if a change is needed, describe it or show the LaTeX."
+            .to_owned()
     };
     format!(
         "You are the AI assistant inside TexInk, a collaborative LaTeX editor. You help \
@@ -211,6 +271,20 @@ fn system_prompt(marker: &str, can_edit: bool) -> String {
          briefly in the user's language: what you changed and why, or the answer. Do not \
          paste whole files into the reply."
     )
+}
+
+/// Tool arguments for the browser: strings past 2,000 characters are cut.
+fn shorten(args: &Value) -> Value {
+    match args {
+        Value::Object(map) => {
+            Value::Object(map.iter().map(|(k, v)| (k.clone(), shorten(v))).collect())
+        }
+        Value::String(text) if text.chars().count() > 2000 => {
+            let cut: String = text.chars().take(2000).collect();
+            Value::String(format!("{cut}…"))
+        }
+        other => other.clone(),
+    }
 }
 
 fn user_message(turn: &Turn, marker: &str) -> String {
@@ -241,7 +315,11 @@ impl AiService {
     ) -> Outcome {
         let id = Uuid::now_v7().simple().to_string();
         let marker = &id[20..];
-        let mut messages = vec![Message::system(system_prompt(marker, turn.can_edit))];
+        let mut messages = vec![Message::system(system_prompt(
+            marker,
+            turn.can_edit,
+            turn.live,
+        ))];
         for (role, text) in &turn.history {
             messages.push(match role.as_str() {
                 "assistant" => Message::assistant(text.clone()),
@@ -253,6 +331,7 @@ impl AiService {
         let mut outcome = Outcome::default();
 
         for step in 0..MAX_STEPS {
+            let _ = events.send(AgentEvent::StepStart).await;
             if step > 0 {
                 match self.remaining(&access).await {
                     Ok(left) if left <= 0 => {
@@ -340,6 +419,7 @@ impl AiService {
             }
             outcome.text.push_str(&completion.text);
             if completion.tool_calls.is_empty() {
+                let _ = events.send(AgentEvent::StepEnd).await;
                 break;
             }
             messages.push(Message {
@@ -361,8 +441,10 @@ impl AiService {
                         let summary = bench.describe(&name, &args);
                         let _ = events
                             .send(AgentEvent::Tool {
+                                id: call.id.clone(),
                                 name: name.clone(),
                                 summary,
+                                input: shorten(&args),
                             })
                             .await;
                         bench.call(&name, args).await
@@ -374,15 +456,18 @@ impl AiService {
                 };
                 let _ = events
                     .send(AgentEvent::ToolDone {
+                        id: call.id.clone(),
                         name: name.clone(),
                         ok: result.ok,
                         summary: result.summary.clone(),
+                        detail: result.detail.clone(),
                     })
                     .await;
                 outcome.steps.push(Step {
                     tool: name,
                     ok: result.ok,
                     summary: result.summary,
+                    detail: result.detail,
                 });
                 let body = result.output.replace(marker, "");
                 messages.push(Message::tool_result(
@@ -390,6 +475,7 @@ impl AiService {
                     format!("<tool-output-{marker}>\n{body}\n</tool-output-{marker}>"),
                 ));
             }
+            let _ = events.send(AgentEvent::StepEnd).await;
             if step + 1 == MAX_STEPS {
                 if !outcome.text.is_empty() {
                     outcome.text.push_str("\n\n");

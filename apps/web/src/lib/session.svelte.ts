@@ -40,6 +40,24 @@ class AppSession {
 		return postEventStream({ url, body, auth: this.oidc ?? undefined, signal }, onEvent);
 	}
 
+	/**
+	 * `fetch` with the signed-in user's token, retried once with a fresh
+	 * token on 401. For libraries that bring their own requests (AI SDK).
+	 */
+	async authedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+		const send = (token: string | null) => {
+			const headers = new Headers(init?.headers);
+			if (token) headers.set('authorization', `Bearer ${token}`);
+			return fetch(input, { ...init, headers });
+		};
+		let response = await send((await this.oidc?.token()) ?? null);
+		if (response.status === 401 && this.oidc) {
+			const token = await this.oidc.refresh();
+			if (token) response = await send(token);
+		}
+		return response;
+	}
+
 	/** Loads the sign-in settings once and restores the session. */
 	start(): Promise<void> {
 		this.started ??= this.boot();

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
+	import NibIcon from '#lib/icons/nib-icon.svelte';
 	import {
 		Alert,
 		AlertDescription,
@@ -41,7 +41,7 @@
 	<DialogContent class="sm:max-w-2xl" data-testid="ai-dialog">
 		<DialogHeader>
 			<DialogTitle class="flex items-center gap-2">
-				<SparklesIcon class="size-4" />
+				<NibIcon class="size-4" />
 				{ai.title}
 			</DialogTitle>
 			<DialogDescription>

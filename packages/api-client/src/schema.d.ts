@@ -296,12 +296,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sends a message to the assistant and streams its work as server-sent
-         *     events: `conversation`, then any number of `delta`, `tool` and
-         *     `tool_done`, then `suggestions` when it changed files, then `done` or
-         *     `error`. The agent works on a private copy of the project; its changes
-         *     arrive as suggestions (marked `origin: "ai"`) for the member to accept or
-         *     reject. Viewers get an assistant that can only read.
+         * Sends a message to the assistant and streams its work in the AI SDK UI
+         *     message stream protocol (v1): `start` (metadata: `conversation_id`,
+         *     `title`, `mode`), steps with text and dynamic tool parts, `data-edit`
+         *     (transient: a live edit is landing, to follow it), `data-suggestions`,
+         *     `data-undo` (`message_id` of a live turn that can be undone), then
+         *     `finish` or `error`, then `[DONE]`. In agent mode changes are written into
+         *     the live document while the member watches; in suggest mode they arrive
+         *     as suggestions (marked `origin: "ai"`); in ask mode the agent only reads.
          */
         post: operations["run_agent"];
         delete?: never;
@@ -339,6 +341,26 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["delete_conversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/ai/conversations/{conversation}/messages/{message}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puts the documents a live turn changed back as they were, keeping what
+         *     people typed since where it does not touch the same lines.
+         */
+        post: operations["undo_turn"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -909,20 +931,37 @@ export interface components {
             /** @enum {string} */
             type: "conversation";
         } | {
+            /** @enum {string} */
+            type: "step_start";
+        } | {
+            /** @enum {string} */
+            type: "step_end";
+        } | {
             text: string;
             /** @enum {string} */
             type: "delta";
         } | {
+            id: string;
+            /** @description The arguments, with long texts shortened. */
+            input: Record<string, never>;
             name: string;
             summary: string;
             /** @enum {string} */
             type: "tool";
         } | {
+            /** @description Extra facts for the browser, such as the lines an edit changed. */
+            detail?: Record<string, never> | null;
+            id: string;
             name: string;
             ok: boolean;
             summary: string;
             /** @enum {string} */
             type: "tool_done";
+        } | {
+            data: Record<string, never>;
+            name: string;
+            /** @enum {string} */
+            type: "data";
         } | {
             /** @description Changes left out because someone edited the same lines meanwhile. */
             conflicts: number;
@@ -952,6 +991,12 @@ export interface components {
             /** @description Path of the file open in the editor. */
             file?: string | null;
             message: string;
+            /**
+             * @description `agent` (default): write into the document live; `suggest`: changes
+             *     become suggestions; `ask`: read only. Members who cannot edit get
+             *     `suggest` (reviewers) or `ask` (viewers).
+             */
+            mode?: components["schemas"]["Mode"];
             /** @description Text selected in the editor. */
             selection?: string | null;
         };
@@ -975,6 +1020,10 @@ export interface components {
             role: string;
             /** @description What the assistant did on the way to this answer. */
             steps: Record<string, never>[];
+            /** @description The turn wrote into the live documents and can still be undone. */
+            undoable: boolean;
+            /** @description The turn's changes were undone. */
+            undone: boolean;
         };
         /**
          * @description What a browser app needs before sign-in. Holds no secrets: the web app is
@@ -1328,6 +1377,11 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /**
+         * @description Where the agent's changes go.
+         * @enum {string}
+         */
+        Mode: "ask" | "agent" | "suggest";
         MoveProject: {
             /** Format: uuid */
             workspace_id: string;
@@ -1583,6 +1637,7 @@ export interface components {
         };
         /** @description One thing the agent did, kept with its answer. */
         Step: {
+            detail?: Record<string, never> | null;
             ok: boolean;
             summary: string;
             tool: string;
@@ -1647,6 +1702,12 @@ export interface components {
          * @enum {string}
          */
         Unavailable: "not_configured" | "disabled_by_user" | "disabled_by_team" | "no_credits";
+        UndoResult: {
+            /** @description Changes left in place because people edited the same lines since. */
+            conflicts: number;
+            /** @description Documents put back. */
+            files: string[];
+        };
         UpdateEntry: {
             name?: string | null;
             /**
@@ -2560,6 +2621,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    undo_turn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                conversation: string;
+                message: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoResult"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
             404: {
                 headers: {

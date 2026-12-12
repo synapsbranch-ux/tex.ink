@@ -969,7 +969,7 @@
         "tags": [
           "ai"
         ],
-        "summary": "Sends a message to the assistant and streams its work as server-sent\nevents: `conversation`, then any number of `delta`, `tool` and\n`tool_done`, then `suggestions` when it changed files, then `done` or\n`error`. The agent works on a private copy of the project; its changes\narrive as suggestions (marked `origin: \"ai\"`) for the member to accept or\nreject. Viewers get an assistant that can only read.",
+        "summary": "Sends a message to the assistant and streams its work in the AI SDK UI\nmessage stream protocol (v1): `start` (metadata: `conversation_id`,\n`title`, `mode`), steps with text and dynamic tool parts, `data-edit`\n(transient: a live edit is landing, to follow it), `data-suggestions`,\n`data-undo` (`message_id` of a live turn that can be undone), then\n`finish` or `error`, then `[DONE]`. In agent mode changes are written into\nthe live document while the member watches; in suggest mode they arrive\nas suggestions (marked `origin: \"ai\"`); in ask mode the agent only reads.",
         "operationId": "run_agent",
         "parameters": [
           {
@@ -1192,6 +1192,78 @@
         ],
         "responses": {
           "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/ai/conversations/{conversation}/messages/{message}/undo": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Puts the documents a live turn changed back as they were, keeping what\npeople typed since where it does not touch the same lines.",
+        "operationId": "undo_turn",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conversation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "message",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndoResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "content": {
               "application/json": {
@@ -3433,6 +3505,36 @@
           },
           {
             "type": "object",
+            "description": "A model call starts.",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "step_start"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A model call and its tools are done.",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "step_end"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
             "description": "More of the agent's reply.",
             "required": [
               "text",
@@ -3454,11 +3556,20 @@
             "type": "object",
             "description": "The agent started using a tool.",
             "required": [
+              "id",
               "name",
               "summary",
+              "input",
               "type"
             ],
             "properties": {
+              "id": {
+                "type": "string"
+              },
+              "input": {
+                "type": "object",
+                "description": "The arguments, with long texts shortened."
+              },
               "name": {
                 "type": "string"
               },
@@ -3477,12 +3588,23 @@
             "type": "object",
             "description": "The tool finished.",
             "required": [
+              "id",
               "name",
               "ok",
               "summary",
               "type"
             ],
             "properties": {
+              "detail": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Extra facts for the browser, such as the lines an edit changed."
+              },
+              "id": {
+                "type": "string"
+              },
               "name": {
                 "type": "string"
               },
@@ -3496,6 +3618,29 @@
                 "type": "string",
                 "enum": [
                   "tool_done"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Named data for the browser (`edit`, `undo`, ...).",
+            "required": [
+              "name",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "type": "object"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "data"
                 ]
               }
             }
@@ -3563,7 +3708,7 @@
           },
           {
             "type": "object",
-            "description": "The run failed; what it did until then was still billed, and its\nchanges still became suggestions.",
+            "description": "The run failed; what it did until then was still billed and kept.",
             "required": [
               "code",
               "message",
@@ -3610,6 +3755,10 @@
           },
           "message": {
             "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode",
+            "description": "`agent` (default): write into the document live; `suggest`: changes\nbecome suggestions; `ask`: read only. Members who cannot edit get\n`suggest` (reviewers) or `ask` (viewers)."
           },
           "selection": {
             "type": [
@@ -3661,7 +3810,9 @@
           "role",
           "content",
           "steps",
-          "created_at"
+          "created_at",
+          "undoable",
+          "undone"
         ],
         "properties": {
           "content": {
@@ -3685,6 +3836,14 @@
               "type": "object"
             },
             "description": "What the assistant did on the way to this answer."
+          },
+          "undoable": {
+            "type": "boolean",
+            "description": "The turn wrote into the live documents and can still be undone."
+          },
+          "undone": {
+            "type": "boolean",
+            "description": "The turn's changes were undone."
           }
         }
       },
@@ -4702,6 +4861,15 @@
           }
         }
       },
+      "Mode": {
+        "type": "string",
+        "description": "Where the agent's changes go.",
+        "enum": [
+          "ask",
+          "agent",
+          "suggest"
+        ]
+      },
       "MoveProject": {
         "type": "object",
         "required": [
@@ -5375,6 +5543,12 @@
           "summary"
         ],
         "properties": {
+          "detail": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "ok": {
             "type": "boolean"
           },
@@ -5554,6 +5728,27 @@
           "disabled_by_team",
           "no_credits"
         ]
+      },
+      "UndoResult": {
+        "type": "object",
+        "required": [
+          "files",
+          "conflicts"
+        ],
+        "properties": {
+          "conflicts": {
+            "type": "integer",
+            "description": "Changes left in place because people edited the same lines since.",
+            "minimum": 0
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Documents put back."
+          }
+        }
       },
       "UpdateEntry": {
         "type": "object",

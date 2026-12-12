@@ -2,6 +2,7 @@
 //! and relays between replicas.
 
 pub mod hub;
+pub mod live;
 pub mod protocol;
 mod room;
 pub mod socket;

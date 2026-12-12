@@ -71,7 +71,7 @@ test('product screenshots', async ({ page }) => {
 	await page.waitForTimeout(500);
 	await shot(page, '07-suggestions-review');
 
-	// The assistant fixes an error; its change arrives as a suggestion.
+	// The assistant fixes an error live in the document, step by step.
 	await page.getByRole('tab', { name: /Review/ }).click();
 	await page.getByTestId('review-panel').getByRole('button', { name: 'Reject all' }).click();
 	await page.getByRole('button', { name: 'Editing' }).click();
@@ -83,16 +83,23 @@ test('product screenshots', async ({ page }) => {
 	});
 	await page.getByRole('button', { name: 'Assistant' }).click();
 	const assistant = page.getByTestId('assistant');
+	await page.waitForTimeout(300);
+	await shot(page, '08-assistant-empty');
+	await cursorOnLine(page, 'We study');
+	await page.keyboard.press('Shift+ArrowDown');
 	await assistant.getByLabel('Message to the assistant').fill('Fix the compile errors');
-	await assistant.getByRole('button', { name: 'Send' }).click();
+	await assistant.getByLabel('Message to the assistant').press('Enter');
 	await expect(assistant.getByTestId('assistant-text').last()).toContainText('compiles now', {
 		timeout: 90_000
 	});
+	const edit = assistant.getByTestId('assistant-step').filter({ hasText: 'Edited' });
+	await edit.getByRole('button', { name: 'Show the change' }).click();
 	await page.waitForTimeout(500);
-	await shot(page, '08-assistant-fixed-error');
-	await assistant.getByRole('button', { name: /Review 1 suggestion/ }).click();
-	await page.waitForTimeout(500);
-	await shot(page, '09-assistant-suggestion-review');
+	await shot(page, '09-assistant-live-fix');
+	await assistant.getByRole('button', { name: 'Mode: Agent' }).click();
+	await page.waitForTimeout(300);
+	await shot(page, '10-assistant-modes');
+	await page.keyboard.press('Escape');
 });
 
 test('spellcheck screenshot', async ({ page }) => {
@@ -107,7 +114,7 @@ test('spellcheck screenshot', async ({ page }) => {
 	await errors.first().click({ button: 'right' });
 	await expect(page.getByRole('menu', { name: 'Spelling of sentense' })).toBeVisible();
 	await page.waitForTimeout(300);
-	await shot(page, '10-spellcheck');
+	await shot(page, '12-spellcheck');
 });
 
 test('comments screenshot', async ({ page }) => {
