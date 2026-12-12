@@ -29,3 +29,7 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - The first `.tex` document containing `\documentclass` becomes the main document when the project has none.
 - Orphaned blobs are deleted after a one-hour grace period by a maintenance pass on the `jobs` role, serialised across replicas with a PostgreSQL advisory lock.
 - In development an empty `security.encryption_key` is replaced by a random per-process key; production refuses to start without one.
+- Zip import limits: 500 MiB archive, 10,000 entries, 100 MiB per file, 1 GiB expanded, 100:1 ratio for entries over 1 MiB, depth 20. Symlinks and archiver junk (`__MACOSX`, `.DS_Store`, `._*`, `.git`) are skipped; traversal, encrypted entries and case-insensitive duplicates fail the import.
+- An archive is spooled to a temporary file and unpacked one entry at a time on a blocking thread, each read capped at its declared size, so lying headers cannot exhaust memory.
+- A zip whose files all sit in one folder is imported without that folder.
+- A copy goes to the caller's personal workspace and shares blobs with the source (reference counts), so copying costs no object storage.

@@ -48,7 +48,8 @@ pub enum NewEntry<'a> {
 pub struct Upload {
     pub id: Uuid,
     pub user_id: Uuid,
-    pub project_id: Uuid,
+    /// `None` for a zip import, which creates its project on confirmation.
+    pub project_id: Option<Uuid>,
     pub parent_id: Option<Uuid>,
     pub name: String,
     pub sha256: String,
@@ -59,7 +60,7 @@ pub struct Upload {
 
 pub struct NewUpload<'a> {
     pub user_id: Uuid,
-    pub project_id: Uuid,
+    pub project_id: Option<Uuid>,
     pub parent_id: Option<Uuid>,
     pub name: &'a str,
     pub sha256: &'a str,
@@ -282,8 +283,8 @@ impl Files<'_> {
     pub async fn create_upload(&self, new: NewUpload<'_>) -> DbResult<Upload> {
         Ok(sqlx::query_as!(
             Upload,
-            r#"INSERT INTO uploads (id, user_id, project_id, parent_id, name, sha256, size, replace, expires_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            r#"INSERT INTO uploads (id, user_id, project_id, parent_id, name, sha256, size, replace, expires_at, purpose)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $3::uuid IS NULL THEN 'import' ELSE 'file' END)
                RETURNING id, user_id, project_id, parent_id, name, sha256, size, replace, expires_at"#,
             new_id(),
             new.user_id,
@@ -324,6 +325,35 @@ impl Files<'_> {
         )
         .fetch_one(self.pool)
         .await?)
+    }
+
+    /// Registers a blob that nothing references, such as an imported
+    /// archive once it has been unpacked. The sweeper deletes it later.
+    pub async fn register_orphan(&self, sha256: &str, size: i64) -> DbResult<()> {
+        sqlx::query!(
+            "INSERT INTO blobs (sha256, size, refcount, orphaned_at) VALUES ($1, $2, 0, now())
+             ON CONFLICT (sha256) DO UPDATE
+               SET orphaned_at = CASE WHEN blobs.refcount = 0 THEN now() ELSE blobs.orphaned_at END",
+            sha256,
+            size
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Creates many entries at once under the root, making folders along
+    /// each path. All or nothing.
+    pub async fn create_tree(
+        &self,
+        project_id: Uuid,
+        created_by: Uuid,
+        items: &[TreeItem],
+    ) -> DbResult<Vec<(String, Entry)>> {
+        let mut tx = self.pool.begin().await?;
+        let created = insert_tree(&mut tx, project_id, created_by, items).await?;
+        tx.commit().await?;
+        Ok(created)
     }
 
     /// Deletes expired uploads. Returns how many were removed.
@@ -473,4 +503,61 @@ pub(crate) async fn create_in(
     .execute(&mut **tx)
     .await?;
     Ok(entry)
+}
+
+/// One file of a tree created in bulk.
+pub struct TreeItem {
+    /// Path components from the project root; the last one is the name.
+    pub path: Vec<String>,
+    pub content: TreeContent,
+}
+
+pub enum TreeContent {
+    Doc { state: Vec<u8>, size: i64 },
+    File { sha256: String, size: i64 },
+}
+
+pub(crate) async fn insert_tree(
+    tx: &mut Transaction<'_, Postgres>,
+    project_id: Uuid,
+    created_by: Uuid,
+    items: &[TreeItem],
+) -> DbResult<Vec<(String, Entry)>> {
+    let mut folders: std::collections::HashMap<Vec<String>, Uuid> =
+        std::collections::HashMap::new();
+    let mut created = Vec::with_capacity(items.len());
+    for item in items {
+        let Some((name, dirs)) = item.path.split_last() else {
+            continue;
+        };
+        let mut parent: Option<Uuid> = None;
+        for depth in 1..=dirs.len() {
+            let key = dirs[..depth].to_vec();
+            if let Some(id) = folders.get(&key) {
+                parent = Some(*id);
+                continue;
+            }
+            let folder = create_in(
+                tx,
+                project_id,
+                parent,
+                &dirs[depth - 1],
+                created_by,
+                NewEntry::Folder,
+            )
+            .await?;
+            folders.insert(key, folder.id);
+            parent = Some(folder.id);
+        }
+        let new = match &item.content {
+            TreeContent::Doc { state, size } => NewEntry::Doc { state, size: *size },
+            TreeContent::File { sha256, size } => NewEntry::File {
+                sha256,
+                size: *size,
+            },
+        };
+        let entry = create_in(tx, project_id, parent, name, created_by, new).await?;
+        created.push((item.path.join("/"), entry));
+    }
+    Ok(created)
 }

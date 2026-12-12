@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO project_entries (id, project_id, parent_id, kind, name, blob_sha256, size, created_by)\n                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "entry_kind",
+            "kind": {
+              "Enum": [
+                "folder",
+                "doc",
+                "file"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Text",
+        "Int8",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f6766aa72991bd2802b3b0e535da4c80c0c368047e2afcf66c5194610d29bb6a"
+}

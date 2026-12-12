@@ -33,6 +33,7 @@ tracing.workspace = true
 utoipa.workspace = true
 
 [dev-dependencies]
+zip.workspace = true
 sha2.workspace = true
 tower.workspace = true
 uuid.workspace = true

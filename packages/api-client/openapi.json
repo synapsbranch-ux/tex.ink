@@ -9,6 +9,114 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/imports/zip": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Starts a zip import: returns a presigned request for the archive.",
+        "operationId": "start_zip_import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartZipImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadTicket"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/imports/zip/{upload}/confirm": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Unpacks an uploaded archive into a new project. The archive is checked\nbefore anything is stored: sizes, entry count, compression ratio, path\ntraversal, symlinks and names.",
+        "operationId": "confirm_zip_import",
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmZipImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -595,6 +703,102 @@
                   "$ref": "#/components/schemas/Project"
                 }
               }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/copy": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Copies a project the caller can read into their personal workspace.",
+        "operationId": "copy_project",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyProject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/download": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Downloads the current project as a zip archive.",
+        "operationId": "download_zip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
             }
           },
           "404": {
@@ -1382,6 +1586,37 @@
           "latex"
         ]
       },
+      "ConfirmZipImport": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Project name; defaults to the archive name without `.zip`."
+          },
+          "workspace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Workspace for the project; defaults to the personal workspace."
+          }
+        }
+      },
+      "CopyProject": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "CreateEntry": {
         "type": "object",
         "required": [
@@ -2160,6 +2395,30 @@
             "type": "integer",
             "format": "int64",
             "description": "Size in bytes.",
+            "minimum": 0
+          }
+        }
+      },
+      "StartZipImport": {
+        "type": "object",
+        "required": [
+          "size",
+          "sha256",
+          "file_name"
+        ],
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "description": "File name of the archive; the project name defaults to it."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Lowercase hex SHA-256 of the archive."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Size of the archive in bytes, at most 500 MiB.",
             "minimum": 0
           }
         }

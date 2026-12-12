@@ -27,6 +27,8 @@ http = "1"
 bytes = "1"
 object_store = { version = "0.14", features = ["aws"] }
 subtle = "2"
+tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 jsonwebtoken = { version = "12", features = ["rust_crypto"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "query", "form"] }
 sha2 = "0.11"

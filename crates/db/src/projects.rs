@@ -314,6 +314,100 @@ impl Projects<'_> {
         Ok(())
     }
 
+    /// Copies a project: settings, every folder, document and file. Files
+    /// share their blobs with the source; documents get their own state.
+    pub async fn copy(&self, source: Uuid, new: NewProject<'_>) -> DbResult<Uuid> {
+        let mut tx = self.pool.begin().await?;
+        let settings = sqlx::query!(
+            r#"SELECT compiler AS "compiler: Compiler", spellcheck_language, main_document_id
+               FROM projects WHERE id = $1"#,
+            source
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(DbError::NotFound("project"))?;
+        let id = new_id();
+        sqlx::query!(
+            "INSERT INTO projects (id, workspace_id, owner_id, name, compiler, spellcheck_language)
+             VALUES ($1, $2, $3, $4, $5, $6)",
+            id,
+            new.workspace_id,
+            new.owner_id,
+            new.name,
+            settings.compiler as Compiler,
+            settings.spellcheck_language,
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, 'owner')",
+            id,
+            new.owner_id
+        )
+        .execute(&mut *tx)
+        .await?;
+
+        // Parents before children: order by depth.
+        let entries = sqlx::query!(
+            r#"WITH RECURSIVE tree(id, depth) AS (
+                 SELECT id, 0 FROM project_entries WHERE project_id = $1 AND parent_id IS NULL
+                 UNION ALL
+                 SELECT e.id, t.depth + 1 FROM project_entries e JOIN tree t ON e.parent_id = t.id
+               )
+               SELECT e.id, e.parent_id AS "parent_id?", e.kind AS "kind: crate::files::EntryKind", e.name,
+                      e.blob_sha256, e.size, d.state AS "state?"
+               FROM tree t JOIN project_entries e ON e.id = t.id
+               LEFT JOIN doc_states d ON d.doc_id = e.id
+               ORDER BY t.depth"#,
+            source
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        let mut ids: std::collections::HashMap<Uuid, Uuid> = std::collections::HashMap::new();
+        for e in entries {
+            let new_entry = new_id();
+            let parent = e.parent_id.and_then(|p| ids.get(&p).copied());
+            if let Some(sha) = &e.blob_sha256 {
+                crate::files::retain_blob(&mut tx, sha, e.size).await?;
+            }
+            sqlx::query!(
+                "INSERT INTO project_entries (id, project_id, parent_id, kind, name, blob_sha256, size, created_by)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                new_entry,
+                id,
+                parent,
+                e.kind as crate::files::EntryKind,
+                e.name,
+                e.blob_sha256,
+                e.size,
+                new.owner_id,
+            )
+            .execute(&mut *tx)
+            .await?;
+            if let Some(state) = e.state {
+                sqlx::query!(
+                    "INSERT INTO doc_states (doc_id, state) VALUES ($1, $2)",
+                    new_entry,
+                    state
+                )
+                .execute(&mut *tx)
+                .await?;
+            }
+            ids.insert(e.id, new_entry);
+        }
+        if let Some(main) = settings.main_document_id.and_then(|m| ids.get(&m).copied()) {
+            sqlx::query!(
+                "UPDATE projects SET main_document_id = $2 WHERE id = $1",
+                id,
+                main
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(id)
+    }
+
     pub async fn touch(&self, project_id: Uuid) -> DbResult<()> {
         sqlx::query!(
             "UPDATE projects SET last_activity_at = now() WHERE id = $1",

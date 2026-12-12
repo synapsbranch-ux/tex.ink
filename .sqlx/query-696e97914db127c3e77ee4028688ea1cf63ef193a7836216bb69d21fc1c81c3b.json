@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO uploads (id, user_id, project_id, parent_id, name, sha256, size, replace, expires_at)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\n               RETURNING id, user_id, project_id, parent_id, name, sha256, size, replace, expires_at",
+  "query": "INSERT INTO uploads (id, user_id, project_id, parent_id, name, sha256, size, replace, expires_at, purpose)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $3::uuid IS NULL THEN 'import' ELSE 'file' END)\n               RETURNING id, user_id, project_id, parent_id, name, sha256, size, replace, expires_at",
   "describe": {
     "columns": [
       {
@@ -119,7 +119,7 @@
     "nullable": [
       false,
       false,
-      false,
+      true,
       true,
       false,
       false,
@@ -128,5 +128,5 @@
       false
     ]
   },
-  "hash": "0b01b88683cae40d65bf009244eff6d1f648b61ee8d23b29afcef7a01d1431bd"
+  "hash": "696e97914db127c3e77ee4028688ea1cf63ef193a7836216bb69d21fc1c81c3b"
 }

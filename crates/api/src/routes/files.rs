@@ -24,6 +24,11 @@ use crate::{ApiContext, Bucket, CurrentUser};
 /// Largest single uploaded file.
 pub const MAX_UPLOAD_BYTES: u64 = 100 * 1024 * 1024;
 /// Largest file that becomes an editable text document.
+/// Extensions opened as text, for other modules.
+pub fn text_extensions() -> &'static [&'static str] {
+    TEXT_EXTENSIONS
+}
+
 pub const MAX_DOC_BYTES: usize = 4 * 1024 * 1024;
 const UPLOAD_TTL: Duration = Duration::days(1);
 const URL_TTL: StdDuration = StdDuration::from_secs(15 * 60);
@@ -528,7 +533,7 @@ pub async fn start_upload(
         .files()
         .create_upload(NewUpload {
             user_id: principal.user_id(),
-            project_id: id,
+            project_id: Some(id),
             parent_id: body.parent_id,
             name,
             sha256: hash.as_str(),
@@ -577,7 +582,7 @@ pub async fn confirm_upload(
         .files()
         .take_upload(upload_id, principal.user_id())
         .await?;
-    if upload.project_id != id {
+    if upload.project_id != Some(id) {
         return Err(ApiError::not_found("upload"));
     }
     let hash = BlobHash::parse(&upload.sha256).map_err(ApiError::internal)?;

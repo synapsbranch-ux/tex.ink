@@ -43,6 +43,7 @@ where
     Router::new()
         .merge(routes::me::router())
         .merge(routes::files::router())
+        .merge(routes::imports::router())
         .merge(routes::plans::router())
         .merge(routes::projects::router())
         .merge(routes::tokens::router())
@@ -63,6 +64,10 @@ where
         routes::files::start_upload,
         routes::files::confirm_upload,
         routes::files::storage_usage,
+        routes::imports::start_zip_import,
+        routes::imports::confirm_zip_import,
+        routes::imports::download_zip,
+        routes::imports::copy_project,
         routes::projects::list_projects,
         routes::projects::create_project,
         routes::projects::get_project,
@@ -93,6 +98,9 @@ where
         routes::files::UploadTicket,
         routes::files::PresignedRequestInfo,
         routes::files::StorageUsage,
+        routes::imports::StartZipImport,
+        routes::imports::ConfirmZipImport,
+        routes::imports::CopyProject,
         routes::projects::Project,
         routes::projects::UserRef,
         routes::projects::CompilerName,

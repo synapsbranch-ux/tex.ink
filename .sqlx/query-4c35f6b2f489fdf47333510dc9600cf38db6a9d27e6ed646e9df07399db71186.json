@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO blobs (sha256, size, refcount, orphaned_at) VALUES ($1, $2, 0, now())\n             ON CONFLICT (sha256) DO UPDATE\n               SET orphaned_at = CASE WHEN blobs.refcount = 0 THEN now() ELSE blobs.orphaned_at END",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c35f6b2f489fdf47333510dc9600cf38db6a9d27e6ed646e9df07399db71186"
+}
