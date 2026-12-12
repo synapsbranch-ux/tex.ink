@@ -57,3 +57,13 @@ export {
 	type TableModel,
 	tableToLatex
 } from './tools/table';
+export {
+	applyFormula,
+	type FormulaField,
+	type FormulaFieldOptions,
+	type FormulaTarget,
+	formulaAt,
+	MATH_ENVIRONMENTS,
+	mountFormulaField
+} from './formula';
+export { visualMode } from './visual';
