@@ -27,6 +27,7 @@ pub fn build_router(state: AppState) -> Router {
         auth: state.auth().clone(),
         limits: state.limits().clone(),
         storage: state.storage().clone(),
+        collab_tokens: state.collab_tokens().clone(),
     })
     .route(
         "/openapi.json",
@@ -39,6 +40,17 @@ pub fn build_router(state: AppState) -> Router {
         .route("/health/ready", get(health::ready))
         .route("/metrics", get(health::metrics))
         .nest("/api/v1", api);
+
+    if state.runs(crate::Role::Collab) {
+        let config = state.config();
+        let allowed_origin = (config.mode == texink_config::Mode::Production)
+            .then(|| origin_of(&config.server.public_url));
+        router = router.merge(texink_collab::router(texink_collab::CollabState {
+            hub: state.hub().clone(),
+            tokens: state.collab_tokens().clone(),
+            allowed_origin,
+        }));
+    }
 
     if let Some(dir) = state.config().server.web_dir.clone() {
         let index = dir.join("index.html");
@@ -75,6 +87,19 @@ pub fn build_router(state: AppState) -> Router {
                 )),
         )
         .with_state(state)
+}
+
+/// `scheme://host[:port]` of a URL, the form browsers send in `Origin`.
+fn origin_of(url: &str) -> String {
+    let url = url.trim_end_matches('/');
+    match url.find("://") {
+        Some(scheme_end) => {
+            let rest = &url[scheme_end + 3..];
+            let host_end = rest.find('/').map_or(url.len(), |i| scheme_end + 3 + i);
+            url[..host_end].to_owned()
+        }
+        None => url.to_owned(),
+    }
 }
 
 async fn api_not_found() -> Response {

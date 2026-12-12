@@ -16,6 +16,17 @@ use texink_db::Db;
 use texink_server::{AppState, Role, build_router};
 use tower::ServiceExt;
 
+/// Live-document tuning that keeps tests fast.
+pub fn room_options() -> texink_collab::RoomOptions {
+    texink_collab::RoomOptions {
+        flush_interval: std::time::Duration::from_millis(20),
+        compact_after: 4,
+        idle_unload: std::time::Duration::from_millis(300),
+        resync_interval: std::time::Duration::from_millis(500),
+        outbox_capacity: 512,
+    }
+}
+
 pub struct TestApp {
     pub router: Router,
     pub db: Db,
@@ -37,13 +48,15 @@ impl TestApp {
         let dir = std::env::temp_dir().join(format!("texink-test-{}", uuid::Uuid::now_v7()));
         let storage =
             texink_storage::Storage::local(&dir, "http://localhost", b"test-secret").unwrap();
-        let state = AppState::new(
+        let state = AppState::with_room_options(
             config,
             db.clone(),
             auth,
             storage,
+            b"test-secret",
             Role::expand(&[Role::All]),
             handle,
+            room_options(),
         );
         Self {
             router: build_router(state.clone()),

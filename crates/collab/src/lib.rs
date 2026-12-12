@@ -1,7 +1,17 @@
 //! Real-time collaboration: `yrs` documents, the y-sync protocol, leases
 //! and relays between replicas.
 
+pub mod hub;
+pub mod protocol;
+mod room;
+pub mod socket;
 pub mod text;
+pub mod token;
+
+pub use hub::{Hub, JoinError};
+pub use room::RoomOptions;
+pub use socket::{CollabState, router};
+pub use token::{CollabClaims, CollabTokens, TokenError};
 
 use texink_db::{Db, DbError};
 use uuid::Uuid;
@@ -24,13 +34,13 @@ impl From<CollabError> for texink_contracts::ApiError {
     }
 }
 
-/// Loads a project's text document from storage (snapshot and log).
-pub async fn load_project_doc(db: &Db, project_id: Uuid) -> Result<(Doc, i64), CollabError> {
-    let (stored, snapshot_id) = db.collab().load(project_id).await?;
-    let last = stored.last_id(snapshot_id);
+/// Loads a project's text document from storage (snapshot and log), with
+/// the ids of the log rows it includes.
+pub async fn load_project_doc(db: &Db, project_id: Uuid) -> Result<(Doc, Vec<i64>), CollabError> {
+    let stored = db.collab().load(project_id).await?;
     let doc = text::load(
         stored.snapshot.as_deref(),
         stored.updates.iter().map(|(_, d)| d.as_slice()),
     )?;
-    Ok((doc, last))
+    Ok((doc, stored.update_ids()))
 }

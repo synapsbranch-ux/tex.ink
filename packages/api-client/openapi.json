@@ -722,6 +722,51 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/collab-token": {
+      "post": {
+        "tags": [
+          "collaboration"
+        ],
+        "summary": "Issues a short-lived token for the collaboration socket. Read-only API\ntokens get a viewer socket.",
+        "operationId": "create_collab_token",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollabToken"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/copy": {
       "post": {
         "tags": [
@@ -1577,6 +1622,28 @@
   },
   "components": {
     "schemas": {
+      "CollabToken": {
+        "type": "object",
+        "required": [
+          "token",
+          "expires_at",
+          "role"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ProjectRole",
+            "description": "Role the socket opens with."
+          },
+          "token": {
+            "type": "string",
+            "description": "Pass as `token` in the `/collab` WebSocket URL."
+          }
+        }
+      },
       "CompilerName": {
         "type": "string",
         "enum": [

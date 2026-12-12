@@ -23,6 +23,8 @@ struct Inner {
     auth: Authenticator,
     limits: texink_api::RateLimiter,
     storage: texink_storage::Storage,
+    collab_tokens: texink_collab::CollabTokens,
+    hub: texink_collab::Hub,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -35,9 +37,35 @@ impl AppState {
         db: Db,
         auth: Authenticator,
         storage: texink_storage::Storage,
+        secret: &[u8],
         roles: BTreeSet<Role>,
         metrics: PrometheusHandle,
     ) -> Self {
+        Self::with_room_options(
+            config,
+            db,
+            auth,
+            storage,
+            secret,
+            roles,
+            metrics,
+            texink_collab::RoomOptions::default(),
+        )
+    }
+
+    /// Like [`AppState::new`] with custom live-document tuning.
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_room_options(
+        config: Config,
+        db: Db,
+        auth: Authenticator,
+        storage: texink_storage::Storage,
+        secret: &[u8],
+        roles: BTreeSet<Role>,
+        metrics: PrometheusHandle,
+        room_options: texink_collab::RoomOptions,
+    ) -> Self {
+        let hub = texink_collab::Hub::new(db.clone(), room_options);
         Self {
             inner: Arc::new(Inner {
                 config,
@@ -45,6 +73,8 @@ impl AppState {
                 auth,
                 limits: texink_api::RateLimiter::new(),
                 storage,
+                collab_tokens: texink_collab::CollabTokens::new(secret),
+                hub,
                 roles,
                 metrics,
                 shutting_down: AtomicBool::new(false),
@@ -71,6 +101,15 @@ impl AppState {
 
     pub fn storage(&self) -> &texink_storage::Storage {
         &self.inner.storage
+    }
+
+    pub fn collab_tokens(&self) -> &texink_collab::CollabTokens {
+        &self.inner.collab_tokens
+    }
+
+    /// Live documents served by this process.
+    pub fn hub(&self) -> &texink_collab::Hub {
+        &self.inner.hub
     }
 
     pub fn roles(&self) -> &BTreeSet<Role> {

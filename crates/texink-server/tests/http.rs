@@ -26,6 +26,7 @@ fn state(pool: PgPool, config: Config) -> AppState {
         db,
         auth,
         storage,
+        b"k",
         Role::expand(&[Role::All]),
         handle,
     )

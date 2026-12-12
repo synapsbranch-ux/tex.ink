@@ -60,9 +60,12 @@ async fn main() -> anyhow::Result<()> {
     let roles = Role::expand(&args.roles);
     let grace = Duration::from_secs(config.server.shutdown_grace_secs);
     let bind = config.server.bind;
-    let state = AppState::new(config, db, auth, storage, roles, metrics);
+    let state = AppState::new(config, db, auth, storage, &secret, roles, metrics);
     if state.runs(Role::Jobs) {
         texink_server::maintenance::spawn(state.clone());
+    }
+    if state.runs(Role::Collab) {
+        tokio::spawn(state.hub().clone().listen());
     }
     let app = build_router(state.clone());
 

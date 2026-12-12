@@ -27,4 +27,4 @@ just check      # format, lint and type checks
 - `apps/`: web app, admin console, landing site
 - `packages/`: editor, collaboration client, generated API client, UI kit
 - `deploy/`: Docker Compose, PaaS and Kubernetes topologies
-- `docs/`: plan, decisions, configuration, deployment and security
+- `docs/`: plan, decisions, configuration, deployment, security and the collaboration socket protocol

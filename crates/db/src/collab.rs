@@ -9,14 +9,15 @@ use crate::DbResult;
 #[derive(Debug, Default)]
 pub struct StoredDoc {
     pub snapshot: Option<Vec<u8>>,
-    /// Updates after the snapshot, oldest first, with their ids.
+    /// Every update still in the log, oldest first, with its id. Updates
+    /// are idempotent, so one already merged into the snapshot is harmless.
     pub updates: Vec<(i64, Vec<u8>)>,
 }
 
 impl StoredDoc {
-    /// Id of the newest update included, or the snapshot's.
-    pub fn last_id(&self, snapshot_id: i64) -> i64 {
-        self.updates.last().map_or(snapshot_id, |(id, _)| *id)
+    /// Ids of the updates included.
+    pub fn update_ids(&self) -> Vec<i64> {
+        self.updates.iter().map(|(id, _)| *id).collect()
     }
 }
 
@@ -28,56 +29,59 @@ pub struct Collab<'a> {
 /// `<project id>`.
 pub const UPDATES_CHANNEL: &str = "texink_collab_updates";
 
+/// Name of the notification channel announcing access changes (role
+/// changes, removals, bans, deletions), sent by database triggers. The
+/// payload is [`AccessChange`] as JSON.
+pub const ACCESS_CHANNEL: &str = "texink_access";
+
+/// Payload of [`ACCESS_CHANNEL`]. A missing project means every project of
+/// the user; a missing user means every member of the project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+pub struct AccessChange {
+    pub project_id: Option<Uuid>,
+    pub user_id: Option<Uuid>,
+}
+
 impl Collab<'_> {
-    /// Loads the snapshot and every update after it.
-    pub async fn load(&self, project_id: Uuid) -> DbResult<(StoredDoc, i64)> {
-        let snapshot = sqlx::query!(
-            "SELECT state, last_update_id FROM collab_snapshots WHERE project_id = $1",
+    /// Loads the snapshot and every update in the log.
+    pub async fn load(&self, project_id: Uuid) -> DbResult<StoredDoc> {
+        let snapshot = sqlx::query_scalar!(
+            "SELECT state FROM collab_snapshots WHERE project_id = $1",
             project_id
         )
         .fetch_optional(self.pool)
         .await?;
-        let after = snapshot.as_ref().map_or(0, |s| s.last_update_id);
-        let updates = self.updates_after(project_id, after).await?;
-        Ok((
-            StoredDoc {
-                snapshot: snapshot.map(|s| s.state),
-                updates,
-            },
-            after,
-        ))
-    }
-
-    /// Updates with an id above `after`, oldest first.
-    pub async fn updates_after(
-        &self,
-        project_id: Uuid,
-        after: i64,
-    ) -> DbResult<Vec<(i64, Vec<u8>)>> {
-        Ok(sqlx::query!(
-            "SELECT id, data FROM collab_updates WHERE project_id = $1 AND id > $2 ORDER BY id",
-            project_id,
-            after
+        let updates = sqlx::query!(
+            "SELECT id, data FROM collab_updates WHERE project_id = $1 ORDER BY id",
+            project_id
         )
         .fetch_all(self.pool)
         .await?
         .into_iter()
         .map(|r| (r.id, r.data))
-        .collect())
+        .collect();
+        Ok(StoredDoc { snapshot, updates })
     }
 
-    /// Updates from other replicas with an id above `after`.
-    pub async fn foreign_updates_after(
+    /// Updates written by other origins that a live document may not have
+    /// seen: ids above `after`, plus any written in the last `window_secs`
+    /// seconds, because ids are assigned before commit and a slow
+    /// transaction can commit a lower id after a higher one.
+    pub async fn recent_foreign(
         &self,
         project_id: Uuid,
         after: i64,
+        window_secs: i32,
         origin: &str,
     ) -> DbResult<Vec<(i64, Vec<u8>)>> {
         Ok(sqlx::query!(
             "SELECT id, data FROM collab_updates
-             WHERE project_id = $1 AND id > $2 AND origin <> $3 ORDER BY id",
+             WHERE project_id = $1 AND origin <> $4
+               AND (id > $2 OR created_at > now() - make_interval(secs => $3))
+             ORDER BY id",
             project_id,
             after,
+            f64::from(window_secs),
             origin
         )
         .fetch_all(self.pool)
@@ -103,15 +107,34 @@ impl Collab<'_> {
         Ok(last)
     }
 
-    /// Replaces the snapshot with `state`, which includes every update up to
-    /// `up_to`, and trims those updates from the log.
-    pub async fn compact(&self, project_id: Uuid, state: &[u8], up_to: i64) -> DbResult<()> {
+    /// Folds the updates `merged` into the snapshot and removes exactly
+    /// those updates from the log. `fold` receives the stored snapshot,
+    /// locked for the transaction, and returns the new one; it must keep
+    /// everything in the old snapshot, so concurrent compactions never lose
+    /// text.
+    pub async fn compact(
+        &self,
+        project_id: Uuid,
+        merged: &[i64],
+        fold: impl FnOnce(Option<&[u8]>) -> Option<Vec<u8>>,
+    ) -> DbResult<bool> {
         let mut tx = self.pool.begin().await?;
+        let current = sqlx::query_scalar!(
+            "SELECT state FROM collab_snapshots WHERE project_id = $1 FOR UPDATE",
+            project_id
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(state) = fold(current.as_deref()) else {
+            return Ok(false);
+        };
+        let up_to = merged.iter().copied().max().unwrap_or(0);
         sqlx::query!(
             "INSERT INTO collab_snapshots (project_id, state, last_update_id) VALUES ($1, $2, $3)
              ON CONFLICT (project_id) DO UPDATE
-               SET state = EXCLUDED.state, last_update_id = EXCLUDED.last_update_id, updated_at = now()
-               WHERE collab_snapshots.last_update_id <= EXCLUDED.last_update_id",
+               SET state = EXCLUDED.state,
+                   last_update_id = GREATEST(collab_snapshots.last_update_id, EXCLUDED.last_update_id),
+                   updated_at = now()",
             project_id,
             state,
             up_to
@@ -119,14 +142,14 @@ impl Collab<'_> {
         .execute(&mut *tx)
         .await?;
         sqlx::query!(
-            "DELETE FROM collab_updates WHERE project_id = $1 AND id <= $2",
+            "DELETE FROM collab_updates WHERE project_id = $1 AND id = ANY($2)",
             project_id,
-            up_to
+            merged
         )
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(())
+        Ok(true)
     }
 
     /// Number of updates waiting to be compacted, per project, for projects

@@ -33,7 +33,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Phase 3. Collaboration
 
-- [ ] **C1. Collab server.** `collab` crate: `yrs` document per project, y-sync + awareness over one socket per tab, TexInk event channel, short-lived collab tokens bound to user, project and role, update log batching, snapshots, compaction, eviction. Depends on: A3, F7.
+- [x] **C1. Collab server.** `collab` crate: `yrs` document per project, y-sync + awareness over one socket per tab, TexInk event channel, short-lived collab tokens bound to user, project and role, update log batching, snapshots, compaction, eviction. Depends on: A3, F7.
 - [ ] **C2. Multi-replica.** Document lease rows, socket relay to the owner replica, lease expiry and rebuild, live role change and removal. Yjs (Node) <-> `yrs` cross-implementation test with reconnect and concurrent edits. Depends on: C1.
 - [ ] **C3. Collab client.** `collab-client` package: provider, reconnect with backoff, offline buffer, presence, follow mode, connection banner. Depends on: C1, W3.
 
@@ -99,9 +99,9 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 - A3: closed except create-from-template (S4) and the invitations list on the dashboard (S1).
 
-- A1: closed. The fake OIDC issuer for browser tests comes with X4; banned users on open sockets are closed by C1.
+- A1: closed. The fake OIDC issuer for browser tests comes with X4. Banned users on open sockets are closed (C1).
 - A2: closed. Usage counters land with the features they count (storage A4, compiles K3, credits I1); each feature applies its own rate-limit bucket.
 
 - F3: logs and Prometheus metrics are done; OTLP trace export is still open.
-- F6: health, readiness, metrics, OpenAPI, request ids, timeouts, security headers, static SPA serving and graceful shutdown are done; `/collab` and `/mcp` mount with C1 and I3.
+- F6: health, readiness, metrics, OpenAPI, request ids, timeouts, security headers, static SPA serving and graceful shutdown are done; `/collab` is mounted (C1); `/mcp` mounts with I3.
 - F8: Rust checks with PostgreSQL, OpenAPI drift and secret scanning run; pnpm checks join with W1.

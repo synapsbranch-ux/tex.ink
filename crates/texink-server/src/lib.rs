@@ -40,6 +40,9 @@ pub async fn shutdown_signal(state: AppState) {
         () = terminate => {},
     }
     state.begin_shutdown();
+    // Live documents are saved and their sockets told to reconnect before
+    // the HTTP server stops.
+    state.hub().shutdown().await;
 }
 
 /// The key that signs local-storage URLs and encrypts tokens at rest:
