@@ -102,7 +102,7 @@
 <DropdownMenu>
 	<DropdownMenuTrigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="ghost" size="sm" class="h-7 gap-1 px-2" aria-label="AI">
+			<Button {...props} variant="ghost" size="sm" class="gap-1.5 px-2" aria-label="AI">
 				<NibIcon class="size-4" /> AI
 			</Button>
 		{/snippet}

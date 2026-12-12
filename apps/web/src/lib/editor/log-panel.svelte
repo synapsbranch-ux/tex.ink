@@ -4,7 +4,7 @@
 	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import { Badge, Button } from '@texink/ui';
+	import { Button } from '@texink/ui';
 
 	import MissingFileHint from './missing-file-hint.svelte';
 	import type { CompileInfo, Workspace } from './workspace.svelte.ts';
@@ -56,35 +56,44 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col text-sm" data-testid="log-panel">
-	<div class="flex flex-wrap items-center gap-2 border-b px-2 py-1.5">
+	<div class="flex h-10 shrink-0 items-center gap-2 border-b pr-1.5 pl-3">
 		{#if compile}
-			<span class="font-medium" data-testid="compile-status">
+			<span class="shrink-0 font-medium whitespace-nowrap" data-testid="compile-status">
 				{STATUS[compile.status] ?? compile.status}
 			</span>
 			{#if compile.duration_ms != null}
-				<span class="text-muted-foreground">{(compile.duration_ms / 1000).toFixed(1)} s</span>
+				<span class="text-muted-foreground shrink-0 text-xs">
+					{(compile.duration_ms / 1000).toFixed(1)} s
+				</span>
 			{/if}
 			{#if compile.queue_position}
 				<span class="text-muted-foreground">{compile.queue_position} ahead</span>
 			{/if}
 		{:else}
-			<span class="text-muted-foreground">No compile yet</span>
+			<span class="text-muted-foreground whitespace-nowrap">No compile yet</span>
 		{/if}
-		<div class="ml-auto flex gap-1">
+		<div class="no-scrollbar ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto">
 			{#each [['all', 'All', entries.length], ['error', 'Errors', counts.error], ['warning', 'Warnings', counts.warning], ['typesetting', 'Layout', counts.typesetting]] as const as [key, label, n] (key)}
-				<Button
-					size="sm"
-					variant={filter === key ? 'secondary' : 'ghost'}
+				<button
+					class={[
+						'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors',
+						filter === key
+							? 'bg-secondary text-foreground'
+							: 'text-muted-foreground hover:bg-accent hover:text-foreground'
+					]}
+					aria-pressed={filter === key}
 					onclick={() => (filter = key)}
 				>
 					{label}
-					<Badge variant="outline">{n}</Badge>
-				</Button>
+					<span class="text-muted-foreground tabular-nums">{n}</span>
+				</button>
 			{/each}
-			{#if compile?.outputs.log}
-				<Button size="sm" variant="ghost" onclick={loadRaw}>{showRaw ? 'Hide' : 'Raw'} log</Button>
-			{/if}
 		</div>
+		{#if compile?.outputs.log}
+			<Button size="sm" variant="ghost" class="h-7 shrink-0 px-2 text-xs" onclick={loadRaw}>
+				{showRaw ? 'Hide' : 'Raw'} log
+			</Button>
+		{/if}
 	</div>
 	<div class="min-h-0 flex-1 overflow-auto">
 		{#if showRaw}

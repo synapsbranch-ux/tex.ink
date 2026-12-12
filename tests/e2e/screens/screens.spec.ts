@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-import { cursorOnLine, editor, newProject, signIn, someone } from '../specs/helpers';
+import {
+	cursorOnLine,
+	editor,
+	newProject,
+	signIn,
+	someone,
+	editMode,
+	tool
+} from '../specs/helpers';
 
 const dir = process.env.SCREENS_DIR ?? 'screens-output';
 const shot = (page: import('@playwright/test').Page, name: string) =>
@@ -26,7 +34,7 @@ test('product screenshots', async ({ page }) => {
 	await page.waitForTimeout(1500);
 	await shot(page, '02-editor-and-pdf');
 
-	await page.getByRole('button', { name: 'Packages' }).click();
+	await tool(page, 'Packages');
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('textbox').first().fill('tikz');
 	await page.waitForTimeout(1200);
@@ -61,7 +69,7 @@ test('product screenshots', async ({ page }) => {
 	await page.keyboard.press('Delete');
 
 	// Track changes.
-	await page.getByRole('button', { name: 'Suggesting' }).click();
+	await editMode(page, 'Suggesting');
 	await cursorOnLine(page, 'We study');
 	await page.keyboard.press('End');
 	await page.keyboard.type(' Its history is reviewed in Section 2.');
@@ -72,9 +80,8 @@ test('product screenshots', async ({ page }) => {
 	await shot(page, '07-suggestions-review');
 
 	// The assistant fixes an error live in the document, step by step.
-	await page.getByRole('tab', { name: /Review/ }).click();
 	await page.getByTestId('review-panel').getByRole('button', { name: 'Reject all' }).click();
-	await page.getByRole('button', { name: 'Editing' }).click();
+	await editMode(page, 'Editing');
 	await cursorOnLine(page, 'We study');
 	await page.keyboard.insertText('\\undefinedcommand\n');
 	await page.getByRole('button', { name: 'Compile', exact: true }).click();

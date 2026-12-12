@@ -167,7 +167,7 @@
 	data-testid="assistant"
 	aria-label="AI assistant"
 >
-	<header class="flex h-10 shrink-0 items-center gap-1 border-b pr-1 pl-3">
+	<header class="flex h-11 shrink-0 items-center gap-0.5 border-b pr-1.5 pl-3">
 		<NibIcon class="text-foreground size-4 shrink-0" />
 		<h2 class="min-w-0 flex-1 truncate text-[13px] font-medium">
 			{showHistory

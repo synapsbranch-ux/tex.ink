@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PanelHeader from './panel-header.svelte';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import FileIcon from '@lucide/svelte/icons/file';
@@ -23,7 +24,11 @@
 	import { buildTree, type FileEntry, isInside, targetFolder, visibleNodes } from './tree.ts';
 	import type { Workspace } from './workspace.svelte.ts';
 
-	let { workspace }: { workspace: Workspace } = $props();
+	let {
+		workspace,
+		onhide,
+		compact = false
+	}: { workspace: Workspace; onhide?: () => void; compact?: boolean } = $props();
 
 	const expanded = new SvelteSet<string>();
 	const tree = $derived(buildTree(workspace.files));
@@ -126,17 +131,19 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col" data-testid="file-tree">
-	<div class="flex items-center gap-0.5 border-b px-2 py-1">
-		<span class="text-muted-foreground mr-auto text-xs font-medium tracking-wide uppercase">
-			Files
-		</span>
+	<PanelHeader title="Files" {onhide} {compact}>
 		{#if editable}
-			<Button variant="ghost" size="icon" aria-label="New file" onclick={() => (creating = 'doc')}>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				aria-label="New file"
+				onclick={() => (creating = 'doc')}
+			>
 				<FilePlusIcon />
 			</Button>
 			<Button
 				variant="ghost"
-				size="icon"
+				size="icon-sm"
 				aria-label="New folder"
 				onclick={() => (creating = 'folder')}
 			>
@@ -144,7 +151,7 @@
 			</Button>
 			<Button
 				variant="ghost"
-				size="icon"
+				size="icon-sm"
 				aria-label="Upload files"
 				onclick={() => uploadInput?.click()}
 			>
@@ -163,7 +170,7 @@
 				}}
 			/>
 		{/if}
-	</div>
+	</PanelHeader>
 	<div
 		class={['min-h-0 flex-1 overflow-auto py-1 text-sm', dropTarget === null && 'bg-accent/50']}
 		role="tree"

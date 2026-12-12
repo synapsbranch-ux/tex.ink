@@ -1,1 +1,43 @@
 @import '@texink/ui/theme.css';
+
+/* Scrollable strips (tab rows on small screens) without a visible scrollbar. */
+@utility no-scrollbar {
+	scrollbar-width: none;
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+/* Pane dividers: a hairline with a wider grab area. */
+@utility resizer-v {
+	position: relative;
+	width: 1px;
+	background-color: var(--color-border);
+	transition: background-color 150ms;
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0 -4px;
+	}
+	&:hover,
+	&[data-active='pointer'],
+	&[data-active='keyboard'] {
+		background-color: color-mix(in oklab, var(--color-primary) 50%, transparent);
+	}
+}
+@utility resizer-h {
+	position: relative;
+	height: 1px;
+	background-color: var(--color-border);
+	transition: background-color 150ms;
+	&::after {
+		content: '';
+		position: absolute;
+		inset: -4px 0;
+	}
+	&:hover,
+	&[data-active='pointer'],
+	&[data-active='keyboard'] {
+		background-color: color-mix(in oklab, var(--color-primary) 50%, transparent);
+	}
+}

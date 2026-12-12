@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { tool } from '../specs/helpers';
 
 // A narrated tour of TexInk for the product video. Each step shows a caption,
 // then does what it says in the real app (real server, real compiles).
@@ -75,13 +76,13 @@ test('TexInk walkthrough', async ({ page, context }) => {
 	await page.keyboard.press('End');
 	await page.keyboard.press('ArrowLeft');
 	for (let i = 0; i < 7; i++) await page.keyboard.press('Shift+ArrowLeft');
-	await page.getByRole('button', { name: 'Bold' }).click();
+	await tool(page, 'Bold');
 	await page.waitForTimeout(800);
 
 	// --- Table and formula tools ---
 	await lineStart(page, '\\end{document}');
 	await caption(page, 'Insert a table without writing tabular by hand', 900);
-	await page.getByRole('button', { name: 'Insert a table' }).click();
+	await tool(page, 'Insert a table');
 	await page.waitForTimeout(900);
 	await page.getByRole('dialog').getByPlaceholder('Caption').fill('Measurements');
 	await page.waitForTimeout(500);
@@ -94,7 +95,7 @@ test('TexInk walkthrough', async ({ page, context }) => {
 	await page.keyboard.press('ArrowUp');
 	await type(page, 'A formula: ');
 	await caption(page, 'The formula editor: type math visually', 900);
-	await page.getByRole('button', { name: 'Formula editor' }).click();
+	await tool(page, 'Formula editor');
 	await page.waitForTimeout(1200);
 	await type(page, 'x^2');
 	await page.keyboard.press('ArrowRight');

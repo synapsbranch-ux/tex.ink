@@ -170,28 +170,38 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
-	<div class="flex items-center gap-1 border-b px-2 py-1 text-sm">
-		<Button variant="ghost" size="icon" aria-label="Zoom out" onclick={() => setZoom(scale - 0.1)}>
+	<div class="flex h-11 shrink-0 items-center gap-0.5 border-b px-2 text-sm">
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			aria-label="Zoom out"
+			onclick={() => setZoom(scale - 0.1)}
+		>
 			<MinusIcon />
 		</Button>
 		<button
 			disabled={pages.length === 0}
-			class="hover:bg-accent min-w-14 rounded px-1 tabular-nums"
+			class="hover:bg-accent h-8 min-w-14 rounded-md px-1.5 text-xs font-medium tabular-nums"
 			title="Fit width"
 			onclick={() => (zoom = 'fit')}
 		>
 			{Math.round(scale * 100)}%
 		</button>
-		<Button variant="ghost" size="icon" aria-label="Zoom in" onclick={() => setZoom(scale + 0.1)}>
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			aria-label="Zoom in"
+			onclick={() => setZoom(scale + 0.1)}
+		>
 			<PlusIcon />
 		</Button>
-		<span class="text-muted-foreground ml-2">
+		<span class="text-muted-foreground ml-2 text-xs">
 			{#if pages.length}{pages.length} page{pages.length === 1 ? '' : 's'}{/if}
 		</span>
 		{#if url}
 			<Button
 				variant="ghost"
-				size="icon"
+				size="icon-sm"
 				class="ml-auto"
 				href={url}
 				download="output.pdf"

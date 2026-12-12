@@ -83,10 +83,11 @@
 			Suggestions ({list.length})
 		</h3>
 		{#if list.length > 0 && editor}
-			<div class="flex gap-1 border-b px-2 py-1.5">
+			<div class="flex gap-1 border-b px-3 py-1.5">
 				<Button
 					size="sm"
 					variant="outline"
+					class="h-7 px-2 text-xs"
 					onclick={() => workspace.suggestions?.acceptAll(list.map((s) => s.id))}
 				>
 					Accept all
@@ -94,6 +95,7 @@
 				<Button
 					size="sm"
 					variant="outline"
+					class="h-7 px-2 text-xs"
 					onclick={() => workspace.suggestions?.rejectAll(list.map((s) => s.id))}
 				>
 					Reject all
@@ -126,9 +128,14 @@
 							<span class="block text-green-700 dark:text-green-400">{clip(s.insert)}</span>
 						{/if}
 					</button>
-					<div class="mt-1 flex gap-1">
+					<div class="mt-1.5 -ml-1.5 flex flex-wrap gap-0.5">
 						{#if editor}
-							<Button size="sm" variant="ghost" onclick={() => accept(s)}>
+							<Button
+								size="sm"
+								variant="ghost"
+								class="h-7 gap-1 px-1.5 text-xs"
+								onclick={() => accept(s)}
+							>
 								<CheckIcon /> Accept
 							</Button>
 						{/if}
@@ -136,13 +143,19 @@
 							<Button
 								size="sm"
 								variant="ghost"
+								class="h-7 gap-1 px-1.5 text-xs"
 								onclick={() => workspace.comments.startSuggestionDraft(s)}
 							>
 								<MessageSquareIcon /> Comment
 							</Button>
 						{/if}
 						{#if editor || s.author_id === me}
-							<Button size="sm" variant="ghost" onclick={() => reject(s)}>
+							<Button
+								size="sm"
+								variant="ghost"
+								class="h-7 gap-1 px-1.5 text-xs"
+								onclick={() => reject(s)}
+							>
 								<XIcon />
 								{editor ? 'Reject' : 'Withdraw'}
 							</Button>

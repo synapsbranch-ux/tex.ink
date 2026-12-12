@@ -258,14 +258,18 @@
 	</div>
 
 	<div class="flex flex-wrap items-center gap-3">
-		<Tabs value={view} onValueChange={(value) => setParam('view', value, 'all')}>
+		<Tabs
+			value={view}
+			onValueChange={(value) => setParam('view', value, 'all')}
+			class="no-scrollbar max-w-full overflow-x-auto"
+		>
 			<TabsList>
 				{#each VIEWS as item (item.value)}
 					<TabsTrigger value={item.value}>{item.label}</TabsTrigger>
 				{/each}
 			</TabsList>
 		</Tabs>
-		<div class="ml-auto flex flex-wrap items-center gap-2">
+		<div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
 			{#if workspaces.length > 1}
 				<Select
 					aria-label="Workspace"
@@ -287,7 +291,7 @@
 					<option value={item.value}>{item.label}</option>
 				{/each}
 			</Select>
-			<div class="relative">
+			<div class="relative min-w-40 flex-1 sm:flex-none">
 				<SearchIcon
 					class="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4"
 				/>
@@ -295,7 +299,7 @@
 					type="search"
 					placeholder="Search by name"
 					aria-label="Search projects by name"
-					class="w-56 pl-8"
+					class="w-full pl-8 sm:w-56"
 					bind:value={query}
 					oninput={onSearch}
 				/>
@@ -345,6 +349,9 @@
 									{#if project.role !== 'owner'}
 										<Badge variant="secondary">{project.role}</Badge>
 									{/if}
+								</div>
+								<div class="text-muted-foreground text-xs md:hidden">
+									{formatRelative(project.last_activity_at)}
 								</div>
 							</td>
 							<td class="text-muted-foreground hidden px-4 py-2 sm:table-cell">

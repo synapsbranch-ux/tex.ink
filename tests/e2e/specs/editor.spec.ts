@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-import { cursorOnLine, editor, newProject, signIn, someone, source, watchConsole } from './helpers';
+import {
+	cursorOnLine,
+	editor,
+	newProject,
+	signIn,
+	someone,
+	source,
+	watchConsole,
+	tool
+} from './helpers';
 
 // The editor screen against the real server, collaboration socket and a real
 // latexmk worker: editing, live sync between tabs, files, compiles, the log,
@@ -118,7 +127,7 @@ test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
 	await page.keyboard.type('word\n');
 	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('Shift+End');
-	await page.getByRole('button', { name: 'Bold' }).click();
+	await tool(page, 'Bold');
 	await expect.poll(() => source(page)).toContain('\\textbf{word}');
 
 	// Visual mode hides the markup.
@@ -135,11 +144,11 @@ test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
 
 	// Table: inserted with booktabs, which the package manager then lists.
 	await cursorOnLine(page, '\\end{document}');
-	await page.getByRole('button', { name: 'Insert a table' }).click();
+	await tool(page, 'Insert a table');
 	await page.getByRole('dialog').getByRole('button', { name: 'Insert' }).click();
 	await expect.poll(() => source(page)).toContain('\\toprule');
 	await expect.poll(() => source(page)).toContain('\\usepackage{booktabs}');
-	await page.getByRole('button', { name: 'Packages' }).click();
+	await tool(page, 'Packages');
 	await expect(page.getByTestId('package-list')).toContainText('booktabs');
 
 	// TeX Live search: describe what you need, add the package it suggests.
@@ -186,7 +195,7 @@ test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
 	await expect.poll(() => source(page)).toContain('\\usepackage{tikz-cd}\n\\usepackage{geometry}');
 
 	// Markdown converts as you type.
-	await page.getByRole('button', { name: 'Paste Markdown as LaTeX' }).click();
+	await tool(page, 'Paste Markdown as LaTeX');
 	await page.getByLabel('Markdown', { exact: true }).fill('## Plan\n- **one**');
 	await expect(page.getByTestId('markdown-preview')).toContainText('\\subsection{Plan}');
 	await page.getByRole('dialog').getByRole('button', { name: 'Insert' }).click();
@@ -199,7 +208,7 @@ test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
 	await page.getByRole('tab', { name: 'Files' }).click();
 
 	// The formula editor loads MathLive under the strict CSP.
-	await page.getByRole('button', { name: 'Formula editor' }).click();
+	await tool(page, 'Formula editor');
 	await expect(page.getByTestId('formula-field').locator('math-field')).toBeVisible();
 	await page.keyboard.press('Escape');
 

@@ -128,3 +128,12 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Live edits are applied to the Yjs document as a diff against the turn's starting text, cut into at most 24 line chunks sent 35 ms apart with origin `ai-agent`, so the text appears progressively and concurrent typing is preserved (positions are rebased like suggestions).
 - Each turn stores its before/after text per file in `ai_messages.changes`. Undo (`POST .../messages/{id}/undo`, editor role, own conversation) applies the after→before diff on top of the current text, so later edits by people survive; conflicting hunks are skipped and reported. A turn is undone at most once.
 - No sparkle icons: the assistant uses a pen-nib icon; Explain and Fix use a lightbulb and a wrench.
+
+## Layout, phones and visual audit (W6, W7)
+
+- The editor has its own full-width header (logo back to projects, name, role, Assistant, palette, settings, Compile, account menu); the site header is not shown in the editor. All panel top rows are 44px high so they line up across columns.
+- Wide screens (1024px and up): a VS Code style activity bar on the left switches Files, Outline, Search and Review; clicking the active one collapses the side panel. Its bottom buttons show or hide the side panel, the PDF column and the compile log. Columns are paneforge panes with `collapsible` and `collapsedSize=0`; sizes persist per browser.
+- Below 1024px: one panel at a time (Files, Write, PDF, Assistant) chosen from a bottom bar; Compile becomes an icon and palette/settings move into a ⋯ menu. Jumping from the PDF goes back to Write.
+- The formatting toolbar never scrolls or clips: buttons that do not fit the pane width move, from the end, into a "More tools" menu (widths are computed from the pane width; every icon button is 32px). Editing/Suggesting is a dropdown like Google Docs instead of two text buttons.
+- Native selects keep the platform behavior (accessibility, phones) but are drawn like inputs with our own chevron. Account pages align with the header; tab strips scroll sideways on phones.
+- `tests/e2e/screens/audit.spec.ts` shoots every main screen at 1440, 820 and 390px wide (AUDIT_TAG=before/after).

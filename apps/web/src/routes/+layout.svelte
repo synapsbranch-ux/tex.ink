@@ -21,6 +21,8 @@
 
 	/** Pages that work without a session. */
 	const isPublic = $derived(page.url.pathname.startsWith('/auth/'));
+	/** The editor fills the window and has its own header. */
+	const isEditor = $derived(page.url.pathname.startsWith('/project/'));
 
 	onMount(() => {
 		void session.start();
@@ -48,8 +50,8 @@
 	{:else if session.status === 'signed-out'}
 		<SignIn />
 	{:else}
-		<div class="flex min-h-screen flex-col">
-			<AppHeader />
+		<div class="flex min-h-dvh flex-col">
+			{#if !isEditor}<AppHeader />{/if}
 			<main class="flex-1">{@render children()}</main>
 		</div>
 	{/if}

@@ -48,3 +48,19 @@ export async function cursorOnLine(page: Page, text: string) {
 	await editor(page).locator('.cm-line', { hasText: text }).first().click();
 	await page.keyboard.press('Home');
 }
+
+/** Runs a toolbar command, from the More menu when the pane is too narrow to show it. */
+export async function tool(page: Page, name: string) {
+	const toolbar = page.getByRole('toolbar', { name: 'Formatting' });
+	const button = toolbar.getByRole('button', { name, exact: true });
+	if (await button.isVisible()) return button.click();
+	await toolbar.getByRole('button', { name: 'More tools' }).click();
+	await page.getByRole('menuitem', { name }).click();
+}
+
+/** Switches between editing directly and suggesting changes. */
+export async function editMode(page: Page, mode: 'Editing' | 'Suggesting') {
+	await page.getByRole('button', { name: /^Editing mode/ }).click();
+	await page.getByRole('menuitem', { name: new RegExp(`^${mode}`) }).click();
+	await expect(page.getByRole('button', { name: `Editing mode: ${mode}` })).toBeVisible();
+}

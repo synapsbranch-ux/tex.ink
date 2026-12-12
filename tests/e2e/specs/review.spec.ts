@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-import { cursorOnLine, editor, newProject, signIn, someone, source, watchConsole } from './helpers';
+import {
+	cursorOnLine,
+	editor,
+	newProject,
+	signIn,
+	someone,
+	source,
+	watchConsole,
+	editMode
+} from './helpers';
 
 // Track changes: in Suggesting mode typing becomes suggestions that leave the
 // text alone until accepted; AI edits can arrive as suggestions too.
@@ -14,11 +23,7 @@ test('suggestions are recorded, accepted and rejected', async ({ page }) => {
 	// A sentence typed directly, then a suggested addition.
 	await cursorOnLine(page, '\\end{document}');
 	await page.keyboard.type('Plain text.\n');
-	await page.getByRole('button', { name: 'Suggesting' }).click();
-	await expect(page.getByRole('button', { name: 'Suggesting' })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
+	await editMode(page, 'Suggesting');
 	await cursorOnLine(page, 'Plain text.');
 	await page.keyboard.press('End');
 	await page.keyboard.type(' Extra words.');
@@ -45,7 +50,7 @@ test('suggestions are recorded, accepted and rejected', async ({ page }) => {
 	expect(await source(page)).toContain('Plain text. Extra words.');
 
 	// Back to editing: typing changes the text directly again.
-	await page.getByRole('button', { name: 'Editing' }).click();
+	await editMode(page, 'Editing');
 	await cursorOnLine(page, 'Plain text.');
 	await page.keyboard.type('Now ');
 	await expect.poll(() => source(page)).toContain('Now Plain text. Extra words.');

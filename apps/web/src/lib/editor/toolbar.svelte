@@ -1,6 +1,10 @@
 <script lang="ts">
 	import BoldIcon from '@lucide/svelte/icons/bold';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import CodeIcon from '@lucide/svelte/icons/code';
+	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
+	import FileDownIcon from '@lucide/svelte/icons/file-down';
 	import ImageIcon from '@lucide/svelte/icons/image';
 	import ItalicIcon from '@lucide/svelte/icons/italic';
 	import LinkIcon from '@lucide/svelte/icons/link';
@@ -8,20 +12,32 @@
 	import ListOrderedIcon from '@lucide/svelte/icons/list-ordered';
 	import MessageSquarePlusIcon from '@lucide/svelte/icons/message-square-plus';
 	import PackageIcon from '@lucide/svelte/icons/package';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import PencilLineIcon from '@lucide/svelte/icons/pencil-line';
 	import QuoteIcon from '@lucide/svelte/icons/quote';
 	import RadicalIcon from '@lucide/svelte/icons/radical';
 	import SigmaIcon from '@lucide/svelte/icons/sigma';
 	import TableIcon from '@lucide/svelte/icons/table';
 	import TagIcon from '@lucide/svelte/icons/tag';
 	import UnderlineIcon from '@lucide/svelte/icons/underline';
-	import FileDownIcon from '@lucide/svelte/icons/file-down';
 	import type { EditorView } from '@codemirror/view';
 	import { ACTIONS, type Action, shortcutLabel } from '@texink/editor';
-	import { Separator } from '@texink/ui';
+	import {
+		Button,
+		DropdownMenu,
+		DropdownMenuContent,
+		DropdownMenuItem,
+		DropdownMenuLabel,
+		DropdownMenuSeparator,
+		DropdownMenuTrigger
+	} from '@texink/ui';
 	import type { Component } from 'svelte';
 
 	import AiMenu from './ai-menu.svelte';
 	import type { Workspace } from './workspace.svelte.ts';
+
+	// The editor toolbar. Buttons that do not fit the pane's width move, in order from
+	// the end, into the "More" menu, so nothing is ever clipped or scrolled away.
 
 	interface Props {
 		view: EditorView | null;
@@ -48,10 +64,84 @@
 		image: ImageIcon
 	};
 
+	const GROUP_LABELS: Record<string, string> = {
+		format: 'Text',
+		structure: 'Lists',
+		math: 'Math',
+		insert: 'Insert',
+		tools: 'Tools'
+	};
+
 	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-	const groups = ['format', 'structure', 'math', 'insert'] as const;
-	const buttons = (group: string) =>
-		ACTIONS.filter((a) => a.group === group && a.icon && a.icon !== 'table');
+
+	interface Item {
+		id: string;
+		label: string;
+		title: string;
+		group: string;
+		icon: Component;
+		action?: Action;
+		/** Tools open a dialog and stay usable while the document is read-only. */
+		always?: boolean;
+		run: () => void;
+	}
+
+	function runAction(action: Action) {
+		if (!view) return;
+		action.run(view);
+		view.focus();
+	}
+
+	const items: Item[] = [
+		...(['format', 'structure', 'math', 'insert'] as const).flatMap((group) =>
+			ACTIONS.filter((a) => a.group === group && a.icon && a.icon !== 'table').map((a) => ({
+				id: a.id,
+				label: a.label,
+				title: a.shortcut ? `${a.label} (${shortcutLabel(a.shortcut, mac)})` : a.label,
+				group,
+				icon: ICONS[a.icon ?? ''] ?? CodeIcon,
+				action: a,
+				run: () => runAction(a)
+			}))
+		),
+		{
+			id: 'tool.formula',
+			label: 'Formula editor',
+			title: 'Formula editor',
+			group: 'math',
+			icon: RadicalIcon,
+			run: () => ontool('formula')
+		},
+		{
+			id: 'tool.table',
+			label: 'Insert a table',
+			title: 'Insert a table',
+			group: 'insert',
+			icon: TableIcon,
+			run: () => ontool('table')
+		},
+		{
+			id: 'tool.markdown',
+			label: 'Paste Markdown as LaTeX',
+			title: 'Paste Markdown as LaTeX',
+			group: 'tools',
+			icon: FileDownIcon,
+			run: () => ontool('markdown')
+		},
+		{
+			id: 'tool.packages',
+			label: 'Packages',
+			title: 'Packages',
+			group: 'tools',
+			icon: PackageIcon,
+			always: true,
+			run: () => ontool('packages')
+		}
+	];
+	// Groups keep their order; items are listed group by group.
+	const ordered = ['format', 'structure', 'math', 'insert', 'tools'].flatMap((g) =>
+		items.filter((i) => i.group === g)
+	);
 
 	let tick = $state(0);
 	// Re-evaluate active states when the selection moves.
@@ -67,136 +157,201 @@
 		};
 	});
 
-	function active(action: Action): boolean {
+	function active(item: Item): boolean {
 		void tick;
-		return !!view && !!action.active?.(view.state);
+		return !!view && !!item.action?.active?.(view.state);
 	}
 
-	function run(action: Action) {
-		if (!view) return;
-		action.run(view);
-		view.focus();
-	}
-
-	const title = (a: Action) =>
-		a.shortcut ? `${a.label} (${shortcutLabel(a.shortcut, mac)})` : a.label;
+	// Width bookkeeping: every icon button is 32px plus a 2px gap; a group divider is 9px.
+	const BUTTON = 34;
+	const DIVIDER = 11;
+	let width = $state(0);
+	let leftWidth = $state(0);
+	let rightWidth = $state(0);
+	const fixedWidth = $derived(leftWidth + rightWidth);
+	const visibleCount = $derived.by(() => {
+		const room = width - fixedWidth - 28;
+		const cost = (n: number) => {
+			let total = 0;
+			for (let i = 0; i < n; i++) {
+				total += BUTTON;
+				if (i > 0 && ordered[i]?.group !== ordered[i - 1]?.group) total += DIVIDER;
+			}
+			return total;
+		};
+		if (cost(ordered.length) <= room) return ordered.length;
+		let n = ordered.length;
+		// Leave room for the More button.
+		while (n > 0 && cost(n) + DIVIDER + BUTTON > room) n--;
+		return n;
+	});
+	const shown = $derived(ordered.slice(0, visibleCount));
+	const hidden = $derived(ordered.slice(visibleCount));
+	const compact = $derived(width > 0 && width < 420);
 </script>
 
-<div
-	class="flex items-center gap-0.5 overflow-x-auto border-b px-2 py-1"
-	role="toolbar"
-	aria-label="Formatting"
->
-	<div class="bg-muted mr-2 flex rounded-md p-0.5 text-xs" role="group" aria-label="Editor mode">
+{#snippet modeSwitch()}
+	<div
+		class="bg-muted flex h-8 items-center rounded-md p-0.5 text-xs font-medium"
+		role="group"
+		aria-label="Editor mode"
+	>
 		<button
-			class={['rounded px-2 py-0.5', !visual && 'bg-background shadow-sm']}
+			class={[
+				'h-full rounded-[5px] px-2.5 transition-colors',
+				!visual
+					? 'bg-background text-foreground shadow-xs'
+					: 'text-muted-foreground hover:text-foreground'
+			]}
 			aria-pressed={!visual}
 			onclick={() => onvisual(false)}
 		>
 			Code
 		</button>
 		<button
-			class={['rounded px-2 py-0.5', visual && 'bg-background shadow-sm']}
+			class={[
+				'h-full rounded-[5px] px-2.5 transition-colors',
+				visual
+					? 'bg-background text-foreground shadow-xs'
+					: 'text-muted-foreground hover:text-foreground'
+			]}
 			aria-pressed={visual}
 			onclick={() => onvisual(true)}
 		>
 			Visual
 		</button>
 	</div>
-	{#if workspace.canSuggest}
-		<div
-			class="bg-muted mr-2 flex rounded-md p-0.5 text-xs"
-			role="group"
-			aria-label="Track changes"
-		>
-			<button
-				class={[
-					'rounded px-2 py-0.5 disabled:opacity-50',
-					!workspace.suggesting && 'bg-background shadow-sm'
-				]}
-				aria-pressed={!workspace.suggesting}
+{/snippet}
+
+{#snippet editMode()}
+	{@const label = workspace.suggesting ? 'Suggesting' : 'Editing'}
+	<DropdownMenu>
+		<DropdownMenuTrigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					variant="ghost"
+					size="sm"
+					class={[
+						'gap-1.5 px-2',
+						workspace.suggesting && 'text-primary bg-primary/10 hover:bg-primary/15'
+					]}
+					aria-label={`Editing mode: ${label}`}
+				>
+					{#if workspace.suggesting}<PencilLineIcon />{:else}<PencilIcon />{/if}
+					{#if !compact}<span>{label}</span>{/if}
+					<ChevronDownIcon class="text-muted-foreground size-3.5" />
+				</Button>
+			{/snippet}
+		</DropdownMenuTrigger>
+		<DropdownMenuContent align="start" class="w-72">
+			<DropdownMenuItem
 				disabled={workspace.readOnly}
-				title={workspace.readOnly ? 'Reviewers can only suggest changes' : 'Edit the text directly'}
-				onclick={() => (workspace.suggestMode = false)}
+				onSelect={() => (workspace.suggestMode = false)}
+				class="items-start"
 			>
-				Editing
-			</button>
-			<button
-				class={['rounded px-2 py-0.5', workspace.suggesting && 'bg-background shadow-sm']}
-				aria-pressed={workspace.suggesting}
-				title="Typing becomes suggestions that an editor accepts or rejects"
-				onclick={() => (workspace.suggestMode = true)}
+				<PencilIcon class="mt-0.5" />
+				<div class="flex-1">
+					<div>Editing</div>
+					<div class="text-muted-foreground text-xs">
+						{workspace.readOnly ? 'Reviewers can only suggest changes' : 'Edit the text directly'}
+					</div>
+				</div>
+				{#if !workspace.suggesting}<CheckIcon class="mt-0.5" />{/if}
+			</DropdownMenuItem>
+			<DropdownMenuItem onSelect={() => (workspace.suggestMode = true)} class="items-start">
+				<PencilLineIcon class="mt-0.5" />
+				<div class="flex-1">
+					<div>Suggesting</div>
+					<div class="text-muted-foreground text-xs">
+						Typing becomes suggestions that an editor accepts or rejects
+					</div>
+				</div>
+				{#if workspace.suggesting}<CheckIcon class="mt-0.5" />{/if}
+			</DropdownMenuItem>
+		</DropdownMenuContent>
+	</DropdownMenu>
+{/snippet}
+
+<div
+	class="flex h-11 shrink-0 items-center gap-0.5 border-b px-2"
+	role="toolbar"
+	aria-label="Formatting"
+	bind:clientWidth={width}
+>
+	<div class="flex shrink-0 items-center gap-1 pr-1.5" bind:clientWidth={leftWidth}>
+		{@render modeSwitch()}
+		{#if workspace.canSuggest}{@render editMode()}{/if}
+	</div>
+	<div class="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
+		{#each shown as item, i (item.id)}
+			{#if i === 0 || item.group !== shown[i - 1]?.group}
+				<span class="bg-border mx-1 h-5 w-px shrink-0" aria-hidden="true"></span>
+			{/if}
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				class={[active(item) && 'bg-accent text-accent-foreground']}
+				title={item.title}
+				aria-label={item.label}
+				aria-pressed={item.action?.active ? active(item) : undefined}
+				disabled={disabled && !item.always}
+				onclick={item.run}
 			>
-				Suggesting
-			</button>
-		</div>
-	{/if}
-	<AiMenu {view} {workspace} />
-	{#if workspace.canComment}
-		<button
-			class="hover:bg-accent rounded p-1.5 disabled:opacity-40"
-			title="Comment on the selection (Ctrl+Alt+M)"
-			aria-label="Add comment"
-			disabled={!view || workspace.status !== 'connected'}
-			onclick={() => view && workspace.comments.startFromView(view)}
-		>
-			<MessageSquarePlusIcon class="size-4" />
-		</button>
-	{/if}
-	<Separator orientation="vertical" class="mx-1 h-5" />
-	{#each groups as group, gi (group)}
-		{#if gi > 0}<Separator orientation="vertical" class="mx-1 h-5" />{/if}
-		{#each buttons(group) as action (action.id)}
-			{@const Icon = ICONS[action.icon ?? '']}
-			<button
-				class={[
-					'hover:bg-accent rounded p-1.5 disabled:opacity-40',
-					active(action) && 'bg-accent text-accent-foreground'
-				]}
-				title={title(action)}
-				aria-label={action.label}
-				aria-pressed={action.active ? active(action) : undefined}
-				{disabled}
-				onclick={() => run(action)}
-			>
-				{#if Icon}<Icon class="size-4" />{/if}
-			</button>
+				<item.icon />
+			</Button>
 		{/each}
-	{/each}
-	<Separator orientation="vertical" class="mx-1 h-5" />
-	<button
-		class="hover:bg-accent rounded p-1.5 disabled:opacity-40"
-		title="Formula editor"
-		aria-label="Formula editor"
-		{disabled}
-		onclick={() => ontool('formula')}
-	>
-		<RadicalIcon class="size-4" />
-	</button>
-	<button
-		class="hover:bg-accent rounded p-1.5 disabled:opacity-40"
-		title="Insert a table"
-		aria-label="Insert a table"
-		{disabled}
-		onclick={() => ontool('table')}
-	>
-		<TableIcon class="size-4" />
-	</button>
-	<button
-		class="hover:bg-accent rounded p-1.5 disabled:opacity-40"
-		title="Paste Markdown as LaTeX"
-		aria-label="Paste Markdown as LaTeX"
-		{disabled}
-		onclick={() => ontool('markdown')}
-	>
-		<FileDownIcon class="size-4" />
-	</button>
-	<button
-		class="hover:bg-accent rounded p-1.5 disabled:opacity-40"
-		title="Packages"
-		aria-label="Packages"
-		onclick={() => ontool('packages')}
-	>
-		<PackageIcon class="size-4" />
-	</button>
+		{#if hidden.length > 0}
+			<span class="bg-border mx-1 h-5 w-px shrink-0" aria-hidden="true"></span>
+			<DropdownMenu>
+				<DropdownMenuTrigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="ghost"
+							size="icon-sm"
+							aria-label="More tools"
+							title="More tools"
+						>
+							<EllipsisIcon />
+						</Button>
+					{/snippet}
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="start" class="max-h-96 w-60 overflow-y-auto">
+					{#each hidden as item, i (item.id)}
+						{#if i === 0 || item.group !== hidden[i - 1]?.group}
+							{#if i > 0}<DropdownMenuSeparator />{/if}
+							<DropdownMenuLabel class="text-muted-foreground text-xs font-normal">
+								{GROUP_LABELS[item.group]}
+							</DropdownMenuLabel>
+						{/if}
+						<DropdownMenuItem disabled={disabled && !item.always} onSelect={item.run}>
+							<item.icon />
+							<span class="flex-1">{item.label}</span>
+							{#if item.action?.shortcut}
+								<span class="text-muted-foreground text-xs">
+									{shortcutLabel(item.action.shortcut, mac)}
+								</span>
+							{/if}
+						</DropdownMenuItem>
+					{/each}
+				</DropdownMenuContent>
+			</DropdownMenu>
+		{/if}
+	</div>
+	<div class="flex shrink-0 items-center gap-0.5 pl-1" bind:clientWidth={rightWidth}>
+		{#if workspace.canComment}
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				title="Comment on the selection (Ctrl+Alt+M)"
+				aria-label="Add comment"
+				disabled={!view || workspace.status !== 'connected'}
+				onclick={() => view && workspace.comments.startFromView(view)}
+			>
+				<MessageSquarePlusIcon />
+			</Button>
+		{/if}
+		<AiMenu {view} {workspace} />
+	</div>
 </div>
