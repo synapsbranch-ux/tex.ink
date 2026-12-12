@@ -1,5 +1,6 @@
 //! Wiring of the TexInk server: shared state, roles and the HTTP router.
 
+pub mod events;
 mod health;
 mod http;
 pub mod maintenance;
@@ -43,6 +44,10 @@ pub async fn shutdown_signal(state: AppState) {
     // Live documents are saved and their sockets told to reconnect before
     // the HTTP server stops.
     state.hub().shutdown().await;
+    // Compiles running on this server's workers go back to the queue.
+    if state.runs(Role::Compile) {
+        state.scheduler().shutdown().await;
+    }
 }
 
 /// The key that signs local-storage URLs and encrypts tokens at rest:

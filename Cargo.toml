@@ -58,6 +58,7 @@ http-body-util = "0.1"
 texink-api = { path = "crates/api" }
 texink-collab = { path = "crates/collab" }
 texink-compile = { path = "crates/compile" }
+texink-compiler = { path = "crates/texink-compiler" }
 texink-ai = { path = "crates/ai" }
 texink-mcp = { path = "crates/mcp" }
 texink-ingest = { path = "crates/ingest" }

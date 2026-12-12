@@ -66,6 +66,10 @@ async fn main() -> anyhow::Result<()> {
     }
     if state.runs(Role::Collab) {
         tokio::spawn(state.hub().clone().listen());
+        tokio::spawn(texink_server::events::forward_compile_events(state.clone()));
+    }
+    if state.runs(Role::Compile) {
+        tokio::spawn(state.scheduler().clone().run());
     }
     let app = build_router(state.clone());
 

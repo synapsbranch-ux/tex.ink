@@ -18,7 +18,7 @@ use yrs::updates::decoder::Decode;
 use yrs::{ClientID, Doc, ReadTxn, Transact, Update};
 
 use crate::hub::HubShared;
-use crate::protocol::{self, ServerEvent, close};
+use crate::protocol::{self, ClientEvent, ServerEvent, close};
 use crate::text;
 
 pub(crate) type ConnId = u64;
@@ -270,7 +270,15 @@ impl Room {
                 outbox,
                 reply,
             } => self.join(conn, user_id, role, outbox, reply),
-            Command::Frame { conn, data } => self.frame(conn, &data),
+            Command::Frame { conn, data } => {
+                let saves = self.frame(conn, &data);
+                if !saves.is_empty() {
+                    let ok = self.flush().await;
+                    for id in saves {
+                        self.send(conn, protocol::event(&ServerEvent::Saved { id, ok }));
+                    }
+                }
+            }
             Command::Leave { conn } => {
                 if let Some(frame) = self.drop_conn(conn, None) {
                     self.broadcast(None, frame);
@@ -322,16 +330,19 @@ impl Room {
         self.empty_since = None;
     }
 
-    fn frame(&mut self, conn: ConnId, data: &[u8]) {
+    /// Handles one client frame. Returns the ids of `save` requests in it,
+    /// answered once pending edits are in the log.
+    fn frame(&mut self, conn: ConnId, data: &[u8]) -> Vec<u64> {
+        let mut saves = Vec::new();
         if !self.conns.contains_key(&conn) {
-            return;
+            return saves;
         }
         let messages = match protocol::decode_frame(data) {
             Ok(messages) => messages,
             Err(error) => {
                 tracing::debug!(%error, "undecodable collab frame");
                 self.kick(conn, close::BAD_MESSAGE, "undecodable message");
-                return;
+                return saves;
             }
         };
         for message in messages {
@@ -342,7 +353,7 @@ impl Room {
                 }
                 Message::Sync(SyncMessage::SyncStep2(update) | SyncMessage::Update(update)) => {
                     if !self.edit(conn, update) {
-                        return;
+                        return Vec::new();
                     }
                 }
                 Message::Awareness(update) => self.awareness(conn, update),
@@ -350,9 +361,15 @@ impl Room {
                     let full = protocol::awareness(self.full_awareness());
                     self.send(conn, full);
                 }
+                Message::Custom(protocol::EVENT_TAG, json) => {
+                    if let Ok(ClientEvent::Save { id }) = serde_json::from_slice(&json) {
+                        saves.push(id);
+                    }
+                }
                 Message::Auth(_) | Message::Custom(..) => {}
             }
         }
+        saves
     }
 
     /// Applies a client edit. Returns false when the socket was closed.

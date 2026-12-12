@@ -59,3 +59,5 @@ The worker is configured by flags or environment variables.
 | `--sandbox` | `TEXINK_COMPILER_SANDBOX` | `auto` | `auto`, `namespaces` or `plain` |
 | `--memory-mib` | `TEXINK_COMPILER_MEMORY_MIB` | `4096` | Address-space limit per compile |
 
+
+Workers dial the server at `<server-url>/internal/worker`; that route exists only on servers running the `compile` role with `compile.worker_key` set. Point `--server-url` at the compile servers' internal address (it may be a load balancer over them); keep `/internal/` off the public internet. A worker that loses its connection reconnects, and its unfinished compiles are queued again.

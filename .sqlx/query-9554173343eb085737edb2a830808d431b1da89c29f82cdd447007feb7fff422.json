@@ -1,0 +1,332 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE compiles SET state = 'replaced', finished_at = now()\n               WHERE project_id = $1 AND state = 'queued' RETURNING id, project_id, workspace_id, requested_by, state AS \"state: CompileState\", auto, clean, engine, main_file, timeout_secs, weight, max_running, manifest, attempts, worker_name, server_origin, queued_at, started_at, finished_at, duration_ms, pages, produced, entries, detail, outputs_deleted",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "project_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "project_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "workspace_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "workspace_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "requested_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "requested_by"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "state: CompileState",
+        "type_info": {
+          "Custom": {
+            "name": "compile_state",
+            "kind": {
+              "Enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "failed",
+                "timed_out",
+                "stopped",
+                "errored",
+                "replaced"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "auto",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "auto"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "clean",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "clean"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "engine",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "engine"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "main_file",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "main_file"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "timeout_secs",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "timeout_secs"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "weight",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "weight"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "max_running",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "max_running"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "manifest",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "manifest"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "worker_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "worker_name"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "server_origin",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "server_origin"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "queued_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "queued_at"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "finished_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "finished_at"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "duration_ms",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "duration_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "pages",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "pages"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "produced",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "produced"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "entries",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "entries"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "detail",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "detail"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "outputs_deleted",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "outputs_deleted"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "9554173343eb085737edb2a830808d431b1da89c29f82cdd447007feb7fff422"
+}

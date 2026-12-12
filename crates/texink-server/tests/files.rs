@@ -28,7 +28,7 @@ async fn create(app: &TestApp, token: &str, pid: &str, body: Value) -> (StatusCo
 
 /// Sends bytes to a presigned URL by routing it through the app.
 async fn send_bytes(app: &TestApp, url: &str, data: &[u8]) -> StatusCode {
-    let path = url.strip_prefix("http://localhost").unwrap();
+    let path = &url[url.find("/api/").unwrap()..];
     let request = Request::builder()
         .method(Method::PUT)
         .uri(path)
@@ -269,12 +269,8 @@ async fn uploads_binary_and_text_files(pool: PgPool) {
         )
         .await;
     assert_eq!(content["content_type"], "image/png");
-    let url = content["url"]
-        .as_str()
-        .unwrap()
-        .strip_prefix("http://localhost")
-        .unwrap()
-        .to_owned();
+    let url = content["url"].as_str().unwrap();
+    let url = url[url.find("/api/").unwrap()..].to_owned();
     let (status, _) = app.get(&url, None).await;
     assert_eq!(status, StatusCode::OK);
 

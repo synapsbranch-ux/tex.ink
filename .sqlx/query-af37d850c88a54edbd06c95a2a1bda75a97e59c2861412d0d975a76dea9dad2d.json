@@ -1,0 +1,86 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.project_id, c.workspace_id, c.weight, c.queued_at, a.worker_name AS \"affinity?\"\n               FROM compiles c LEFT JOIN compile_affinity a ON a.project_id = c.project_id\n               WHERE c.state = 'queued'\n                 AND NOT EXISTS (SELECT 1 FROM compiles r\n                                 WHERE r.project_id = c.project_id AND r.state = 'running')\n                 AND (SELECT count(*) FROM compiles r\n                      WHERE r.workspace_id = c.workspace_id AND r.state = 'running') < c.max_running\n               ORDER BY c.queued_at LIMIT 200\n               FOR UPDATE OF c SKIP LOCKED",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "project_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "project_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "workspace_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "workspace_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "weight",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "weight"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "queued_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "queued_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "affinity?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "compile_affinity",
+            "name": "worker_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "af37d850c88a54edbd06c95a2a1bda75a97e59c2861412d0d975a76dea9dad2d"
+}

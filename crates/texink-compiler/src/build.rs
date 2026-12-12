@@ -174,6 +174,10 @@ struct Outputs {
     synctex: PathBuf,
     log: PathBuf,
     blg: PathBuf,
+    /// latexmk's record of the last run. It says "up to date" from this
+    /// record alone, even with the PDF gone, so it is removed too: every
+    /// build runs the engine at least once.
+    fdb: PathBuf,
 }
 
 impl Outputs {
@@ -183,11 +187,12 @@ impl Outputs {
             synctex: dir.join(format!("{stem}.synctex.gz")),
             log: dir.join(format!("{stem}.log")),
             blg: dir.join(format!("{stem}.blg")),
+            fdb: dir.join(format!("{stem}.fdb_latexmk")),
         }
     }
 
     fn remove_all(&self) {
-        for path in [&self.pdf, &self.synctex, &self.log, &self.blg] {
+        for path in [&self.pdf, &self.synctex, &self.log, &self.blg, &self.fdb] {
             let _ = std::fs::remove_file(path);
         }
     }

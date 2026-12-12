@@ -5,7 +5,7 @@
 //! is a JSON object with a `type` field. Clients written against
 //! `y-protocols` ignore the tag; the TexInk client reads it.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use texink_contracts::ProjectRole;
 use uuid::Uuid;
 use yrs::encoding::write::Write;
@@ -55,6 +55,17 @@ pub enum ServerEvent {
     Role { role: ProjectRole, read_only: bool },
     /// A request was refused. The socket stays open unless a close follows.
     Error { code: &'static str, message: String },
+    /// Answer to a client `save`: every edit the socket sent before it is
+    /// stored (`ok`), so a compile started now includes them.
+    Saved { id: u64, ok: bool },
+}
+
+/// Events a client sends.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ClientEvent {
+    /// Store this socket's edits now; answered with `saved`.
+    Save { id: u64 },
 }
 
 /// A message produced by a client frame.

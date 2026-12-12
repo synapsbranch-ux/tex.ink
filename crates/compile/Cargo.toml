@@ -8,3 +8,20 @@ publish = false
 workspace = true
 
 [dependencies]
+axum.workspace = true
+futures-util.workspace = true
+metrics.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+texink-contracts.workspace = true
+texink-db.workspace = true
+texink-latex-log.workspace = true
+texink-storage.workspace = true
+texink-telemetry.workspace = true
+time.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+uuid.workspace = true

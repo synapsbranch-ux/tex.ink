@@ -1,5 +1,5 @@
-//! Periodic housekeeping run by the `jobs` role: expired uploads and
-//! orphaned blobs. A PostgreSQL advisory lock keeps it to one replica at a
+//! Periodic housekeeping run by the `jobs` role: expired uploads,
+//! orphaned blobs and old compile outputs. A PostgreSQL advisory lock keeps it to one replica at a
 //! time.
 
 use std::time::Duration;
@@ -13,6 +13,8 @@ const INTERVAL: Duration = Duration::from_secs(600);
 /// restore racing with the sweeper can still claim it.
 const ORPHAN_GRACE_SECS: i64 = 3600;
 const BATCH: i64 = 500;
+/// Compile outputs (PDF, logs) are kept this long after the compile.
+const OUTPUT_DAYS: i32 = 7;
 const LOCK_KEY: i64 = 0x7465_7869_6e6b_0001;
 
 pub fn spawn(state: AppState) {
@@ -61,11 +63,19 @@ async fn sweep(state: &AppState) -> anyhow::Result<(u64, usize)> {
             deleted += 1;
         }
     }
-    if uploads > 0 || deleted > 0 {
+    let compiles = state.db().compiles();
+    let mut outputs = 0;
+    for id in compiles.expired_outputs(OUTPUT_DAYS, BATCH).await? {
+        state.storage().delete_outputs(id).await?;
+        compiles.mark_outputs_deleted(id).await?;
+        outputs += 1;
+    }
+    if uploads > 0 || deleted > 0 || outputs > 0 {
         tracing::info!(
             uploads,
             blobs = deleted,
-            "maintenance: removed expired uploads and orphaned blobs"
+            outputs,
+            "maintenance: removed expired uploads, orphaned blobs and old compile outputs"
         );
     }
     Ok((uploads, deleted))

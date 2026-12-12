@@ -24,7 +24,7 @@ encoding (lib0 v1): `varUint tag, payload`.
 | 1 | Awareness update | both |
 | 2 | Auth | ignored |
 | 3 | Awareness query | client to server |
-| 100 | TexInk event: `varUint8Array` holding a JSON object with `type` | server to client |
+| 100 | TexInk event: `varUint8Array` holding a JSON object with `type` | both |
 
 The project is one Yjs document. Each text file is the shared text
 `doc:<file id>`; bind CodeMirror to `ydoc.getText("doc:" + fileId)`.
@@ -40,8 +40,16 @@ with step 2, which uploads edits made while offline.
 | `hello` | `user_id`, `project_id`, `role`, `read_only` | First message on every socket. |
 | `role` | `role`, `read_only` | The member's role changed while connected. |
 | `error` | `code`, `message` | A request was refused; the socket stays open. Viewers and reviewers get `forbidden` once when they try to edit text. |
+| `saved` | `id`, `ok` | Answer to the client's `save` with the same `id`. With `ok: true`, every edit this socket sent before `save` is stored. |
+| `compile` | `compile_id`, `state` | A compile of the project changed state: `queued`, `running`, `succeeded`, `failed`, `timed_out`, `stopped`, `errored` or `replaced`. Fetch `GET /api/v1/projects/{id}/compiles/{compile_id}` for results. |
 
-Later items add compile, chat, comment and notification events on the same
+The client sends one event:
+
+| `type` | Fields | Meaning |
+|---|---|---|
+| `save` | `id` (integer) | Store this socket's edits now. Send it before `POST /api/v1/projects/{id}/compile` and wait for `saved`, so the compile includes the latest keystrokes. |
+
+Later items add chat, comment and notification events on the same
 tag.
 
 ## Presence

@@ -49,8 +49,10 @@ impl TestApp {
         let auth = Authenticator::with_verifier(issuer.verifier(), db.clone());
         let handle = PrometheusBuilder::new().build_recorder().handle();
         let dir = std::env::temp_dir().join(format!("texink-test-{}", uuid::Uuid::now_v7()));
+        // Signed storage URLs point at the server, as in production.
         let storage =
-            texink_storage::Storage::local(&dir, "http://localhost", b"test-secret").unwrap();
+            texink_storage::Storage::local(&dir, &config.server.public_url, b"test-secret")
+                .unwrap();
         let state = AppState::with_room_options(
             config,
             db.clone(),

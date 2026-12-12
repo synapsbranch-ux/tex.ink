@@ -25,6 +25,7 @@ struct Inner {
     storage: texink_storage::Storage,
     collab_tokens: texink_collab::CollabTokens,
     hub: texink_collab::Hub,
+    scheduler: texink_compile::Scheduler,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -66,6 +67,14 @@ impl AppState {
         room_options: texink_collab::RoomOptions,
     ) -> Self {
         let hub = texink_collab::Hub::new(db.clone(), room_options, config.server.internal_url());
+        let scheduler = texink_compile::Scheduler::new(
+            db.clone(),
+            storage.clone(),
+            texink_compile::SchedulerOptions::new(
+                config.server.internal_url(),
+                config.compile.worker_key.clone(),
+            ),
+        );
         Self {
             inner: Arc::new(Inner {
                 config,
@@ -75,6 +84,7 @@ impl AppState {
                 storage,
                 collab_tokens: texink_collab::CollabTokens::new(secret),
                 hub,
+                scheduler,
                 roles,
                 metrics,
                 shutting_down: AtomicBool::new(false),
@@ -110,6 +120,11 @@ impl AppState {
     /// Live documents served by this process.
     pub fn hub(&self) -> &texink_collab::Hub {
         &self.inner.hub
+    }
+
+    /// Compile scheduler; it runs only with the compile role.
+    pub fn scheduler(&self) -> &texink_compile::Scheduler {
+        &self.inner.scheduler
     }
 
     pub fn roles(&self) -> &BTreeSet<Role> {

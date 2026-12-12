@@ -52,6 +52,10 @@ pub fn build_router(state: AppState) -> Router {
         }));
     }
 
+    if state.runs(crate::Role::Compile) {
+        router = router.merge(texink_compile::router(state.scheduler().clone()));
+    }
+
     if let Some(dir) = state.config().server.web_dir.clone() {
         let index = dir.join("index.html");
         router = router.fallback_service(ServeDir::new(dir).fallback(ServeFile::new(index)));

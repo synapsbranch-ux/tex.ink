@@ -3126,6 +3126,7 @@ dependencies = [
  "texink-db",
  "texink-entitlements",
  "texink-ingest",
+ "texink-latex-log",
  "texink-storage",
  "time",
  "tokio",
@@ -3202,6 +3203,25 @@ dependencies = [
 [[package]]
 name = "texink-compile"
 version = "2.0.0"
+dependencies = [
+ "axum",
+ "futures-util",
+ "metrics",
+ "serde_json",
+ "sqlx",
+ "subtle",
+ "texink-contracts",
+ "texink-db",
+ "texink-latex-log",
+ "texink-storage",
+ "texink-telemetry",
+ "thiserror",
+ "time",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
 
 [[package]]
 name = "texink-compiler"
@@ -3258,6 +3278,7 @@ name = "texink-db"
 version = "2.0.0"
 dependencies = [
  "serde",
+ "serde_json",
  "sqlx",
  "texink-config",
  "texink-contracts",
@@ -3326,13 +3347,17 @@ dependencies = [
  "http-body-util",
  "metrics",
  "metrics-exporter-prometheus",
+ "reqwest",
  "serde",
  "serde_json",
  "sha2",
  "sqlx",
+ "tempfile",
  "texink-api",
  "texink-auth",
  "texink-collab",
+ "texink-compile",
+ "texink-compiler",
  "texink-config",
  "texink-contracts",
  "texink-db",
@@ -3370,6 +3395,7 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
+ "uuid",
 ]
 
 [[package]]

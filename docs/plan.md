@@ -41,7 +41,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 - [x] **K1. Log parser.** `latex-log` crate: port of the v1 parser with fixtures (LaTeX, BibTeX, Biber). Depends on: F1.
 - [~] **K2. Compiler worker.** `texink-compiler`: dial-out connection with worker key, slots, manifest fetch by hash, per-project cache, latexmk run, sandbox tier detection and drivers (gVisor, bwrap, plain), presigned upload, stop and cache clear. TeX Live 2026 image hardening. Depends on: F5.
-- [ ] **K3. Scheduler.** `compile` crate: queue table, deficit round robin by account weight, concurrency per plan, replace-waiting rule, one compile per project, warm-worker affinity, freshness flush before compile, results pushed to editors, output expiry. Depends on: K1, K2, C1, A2.
+- [x] **K3. Scheduler.** `compile` crate: queue table, deficit round robin by account weight, concurrency per plan, replace-waiting rule, one compile per project, warm-worker affinity, freshness flush before compile, results pushed to editors, output expiry. Depends on: K1, K2, C1, A2.
 - [ ] **K4. SyncTeX.** `synctex` crate and both jump directions in the editor. Depends on: K3, W4.
 - [ ] **K5. Sandbox suite.** `tests/sandbox/` malicious documents run in CI against the compiler image; texcount, pandoc and figure previews through the same sandbox. Depends on: K2.
 

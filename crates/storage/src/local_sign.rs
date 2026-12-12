@@ -15,8 +15,21 @@ type HmacSha256 = Hmac<Sha256>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SignedRequest {
-    Put { hash: BlobHash, size: u64 },
-    Get { hash: BlobHash },
+    Put {
+        hash: BlobHash,
+        size: u64,
+    },
+    Get {
+        hash: BlobHash,
+    },
+    PutOutput {
+        compile: uuid::Uuid,
+        kind: crate::OutputKind,
+    },
+    GetOutput {
+        compile: uuid::Uuid,
+        kind: crate::OutputKind,
+    },
 }
 
 #[derive(Clone)]
@@ -55,6 +68,12 @@ impl LocalSigner {
         match request {
             SignedRequest::Put { hash, size } => format!("PUT\n{hash}\n{size}\n{expires}"),
             SignedRequest::Get { hash } => format!("GET\n{hash}\n\n{expires}"),
+            SignedRequest::PutOutput { compile, kind } => {
+                format!("OUTPUT-PUT\n{compile}/{}\n\n{expires}", kind.name())
+            }
+            SignedRequest::GetOutput { compile, kind } => {
+                format!("OUTPUT-GET\n{compile}/{}\n\n{expires}", kind.name())
+            }
         }
     }
 
@@ -72,6 +91,16 @@ impl LocalSigner {
                     self.base
                 )
             }
+            SignedRequest::PutOutput { compile, kind } => format!(
+                "{}/api/v1/outputs/{compile}/{}?op=put&expires={expires}&sig={sig}",
+                self.base,
+                kind.name()
+            ),
+            SignedRequest::GetOutput { compile, kind } => format!(
+                "{}/api/v1/outputs/{compile}/{}?op=get&expires={expires}&sig={sig}",
+                self.base,
+                kind.name()
+            ),
         }
     }
 
@@ -98,6 +127,27 @@ impl LocalSigner {
         if expected.is_empty() || sig.is_empty() {
             return None;
         }
+        bool::from(expected.as_bytes().ct_eq(sig.as_bytes())).then_some(request)
+    }
+
+    /// Checks a signed output request.
+    pub fn verify_output(
+        &self,
+        compile: uuid::Uuid,
+        kind: crate::OutputKind,
+        op: &str,
+        expires: i64,
+        sig: &str,
+    ) -> Option<SignedRequest> {
+        if expires < OffsetDateTime::now_utc().unix_timestamp() || sig.is_empty() {
+            return None;
+        }
+        let request = match op {
+            "put" => SignedRequest::PutOutput { compile, kind },
+            "get" => SignedRequest::GetOutput { compile, kind },
+            _ => return None,
+        };
+        let expected = self.mac(&Self::message(&request, expires));
         bool::from(expected.as_bytes().ct_eq(sig.as_bytes())).then_some(request)
     }
 

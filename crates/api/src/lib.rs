@@ -43,6 +43,7 @@ where
 {
     Router::new()
         .merge(routes::collab::router())
+        .merge(routes::compile::router())
         .merge(routes::me::router())
         .merge(routes::files::router())
         .merge(routes::imports::router())
@@ -56,6 +57,10 @@ where
 #[openapi(
     paths(
         routes::collab::create_collab_token,
+        routes::compile::start_compile,
+        routes::compile::latest_compile,
+        routes::compile::get_compile,
+        routes::compile::stop_compile,
         routes::me::get_me,
         routes::me::get_entitlements,
         routes::plans::list_plans,
@@ -90,6 +95,13 @@ where
     ),
     components(schemas(
         routes::collab::CollabToken,
+        routes::compile::StartCompile,
+        routes::compile::CompileStatus,
+        routes::compile::CompileOutputs,
+        routes::compile::CompileInfo,
+        texink_latex_log::Entry,
+        texink_latex_log::Level,
+        texink_latex_log::Tool,
         routes::me::Me,
         routes::plans::PlanInfo,
         routes::files::FileEntry,

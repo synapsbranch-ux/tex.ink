@@ -78,7 +78,7 @@ async fn import(
         .await;
     assert_eq!(status, StatusCode::CREATED, "{ticket}");
     if let Some(url) = ticket["request"]["url"].as_str() {
-        let path = url.strip_prefix("http://localhost").unwrap();
+        let path = &url[url.find("/api/").unwrap()..];
         let (status, _) = raw(app, Method::PUT, path, None, archive.to_vec()).await;
         assert_eq!(status, StatusCode::OK);
     }

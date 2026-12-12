@@ -4,6 +4,7 @@
 //! URLs whose size (and, on S3, checksum) is part of the signature.
 
 mod local_sign;
+mod outputs;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,6 +22,7 @@ use sha2::{Digest, Sha256};
 use texink_config::{StorageBackend, StorageConfig};
 
 pub use local_sign::{LocalSigner, SignedRequest};
+pub use outputs::OutputKind;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StorageError {

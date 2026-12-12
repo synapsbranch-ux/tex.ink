@@ -29,10 +29,16 @@ pub const WAIT: Duration = Duration::from_secs(5);
 
 /// Starts a server on a real port, advertising that port to other servers.
 pub async fn start(pool: PgPool) -> (TestApp, SocketAddr) {
+    start_with(pool, Config::default()).await
+}
+
+/// Like [`start`] with a base configuration; the server's URLs are filled
+/// in.
+pub async fn start_with(pool: PgPool, mut config: Config) -> (TestApp, SocketAddr) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let mut config = Config::default();
     config.server.internal_url = Some(format!("http://{addr}"));
+    config.server.public_url = format!("http://{addr}");
     let app = TestApp::with_config(pool, config);
     let router = app.router.clone();
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
