@@ -218,6 +218,16 @@ test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
 	await page.getByRole('button', { name: 'Compile', exact: true }).click();
 	await expect(page.getByTestId('compile-status')).toHaveText('Compiled', { timeout: 60_000 });
 
+	// \usepackage{ completes from the whole TeX Live catalog, not just a fixed list.
+	await cursorOnLine(page, '\\usepackage{geometry}');
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowUp');
+	await page.keyboard.type('\\usepackage{tikz-c');
+	const completions = page.locator('.cm-tooltip-autocomplete');
+	await expect(completions.getByRole('option', { name: /tikz-cd/ })).toBeVisible();
+	await page.keyboard.press('Enter');
+	await expect.poll(() => source(page)).toContain('\\usepackage{tikz-cd}\n\\usepackage{geometry}');
+
 	// Markdown converts as you type.
 	await page.getByRole('button', { name: 'Paste Markdown as LaTeX' }).click();
 	await page.getByLabel('Markdown', { exact: true }).fill('## Plan\n- **one**');

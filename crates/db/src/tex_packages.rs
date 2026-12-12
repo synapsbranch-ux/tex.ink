@@ -96,7 +96,8 @@ impl TexPackages<'_> {
     }
 
     /// Search by name, by the `\usepackage` names it provides, and by its description.
-    /// An exact name comes first, then name prefixes, then text relevance.
+    /// An exact name or `.sty` comes first, then names and `.sty` files starting
+    /// with the query, then text relevance.
     pub async fn search(&self, query: &str, limit: i64) -> DbResult<Vec<TexPackageInfo>> {
         let q = query.trim().to_lowercase();
         if q.is_empty() {
@@ -111,12 +112,15 @@ impl TexPackages<'_> {
         Ok(sqlx::query_as!(
             TexPackageInfo,
             r#"SELECT name, title, description, topics, license, version, ctan, provides
-               FROM tex_packages
+               FROM tex_packages p
                WHERE name LIKE $2
                   OR $1 || '.sty' = ANY(provides)
+                  OR EXISTS (SELECT 1 FROM tex_package_files f
+                             WHERE f.package = p.name AND f.file LIKE $2 AND f.file LIKE '%.sty')
                   OR search @@ websearch_to_tsquery('english', $1)
                ORDER BY (name = $1 OR $1 || '.sty' = ANY(provides)) DESC,
-                        (name LIKE $2) DESC,
+                        (name LIKE $2 OR EXISTS (SELECT 1 FROM tex_package_files f
+                             WHERE f.package = p.name AND f.file LIKE $2 AND f.file LIKE '%.sty')) DESC,
                         ts_rank(search, websearch_to_tsquery('english', $1)) DESC,
                         name
                LIMIT $3"#,

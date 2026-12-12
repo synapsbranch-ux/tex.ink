@@ -25,6 +25,7 @@
 		EMPTY_INDEX,
 		latex,
 		latexCompletions,
+		packageCatalog,
 		projectIndex,
 		type ProjectIndex,
 		scanBib,
@@ -33,6 +34,7 @@
 	} from '@texink/editor';
 	import { onDestroy } from 'svelte';
 
+	import { searchPackageCatalog } from './package-catalog.ts';
 	import type { Workspace } from './workspace.svelte.ts';
 
 	interface Props {
@@ -111,6 +113,7 @@
 				history(),
 				latex(),
 				projectIndex.of(currentIndex),
+				packageCatalog.of(searchPackageCatalog),
 				autocompletion({ override: [latexCompletions] }),
 				actionKeymap(),
 				keymap.of([

@@ -6,6 +6,7 @@ import { latex } from '../lang';
 import {
 	EMPTY_INDEX,
 	latexCompletions,
+	packageCatalog,
 	projectIndex,
 	type ProjectIndex,
 	scanBib,
@@ -18,6 +19,21 @@ function complete(doc: string, index: Partial<ProjectIndex> = {}): CompletionRes
 	const state = EditorState.create({
 		doc: text,
 		extensions: [latex(), projectIndex.of(() => ({ ...EMPTY_INDEX, ...index }))]
+	});
+	// Without a catalog the answer is synchronous.
+	return latexCompletions(new CompletionContext(state, pos, false)) as CompletionResult | null;
+}
+
+async function completeWithCatalog(doc: string, catalog: (q: string) => Promise<string[]>) {
+	const pos = doc.indexOf('|');
+	const state = EditorState.create({
+		doc: doc.replace('|', ''),
+		extensions: [
+			latex(),
+			packageCatalog.of(async (q) =>
+				(await catalog(q)).map((name) => ({ name, detail: 'from TeX Live' }))
+			)
+		]
 	});
 	return latexCompletions(new CompletionContext(state, pos, false));
 }
@@ -90,5 +106,28 @@ describe('scanning', () => {
 			{ key: 'knuth84', author: 'Donald E. Knuth', title: 'The \\TeXbook', year: undefined },
 			{ key: 'doe20', author: undefined, title: 'A study', year: '2020' }
 		]);
+	});
+
+	it('adds TeX Live catalog packages after two letters', async () => {
+		const asked: string[] = [];
+		const catalog = async (q: string) => {
+			asked.push(q);
+			return ['tikz-cd', 'tikzpagenodes', 'amsmath'];
+		};
+		const r = await completeWithCatalog('\\usepackage{tik|}', catalog);
+		expect(asked).toEqual(['tik']);
+		expect(labels(r)).toEqual(expect.arrayContaining(['tikz-cd', 'tikzpagenodes', 'graphicx']));
+		// Common packages are not listed twice; catalog results are re-asked per prefix.
+		expect(labels(r).filter((l) => l === 'amsmath')).toHaveLength(1);
+		expect(r?.validFor).toBeUndefined();
+		// One letter: only the built-in list, no request.
+		const short = await completeWithCatalog('\\usepackage{t|}', catalog);
+		expect(asked).toEqual(['tik']);
+		expect(short?.validFor).toBeDefined();
+	});
+
+	it('falls back to the common list when the catalog fails', async () => {
+		const r = await completeWithCatalog('\\usepackage{ams|}', () => Promise.reject(new Error('x')));
+		expect(labels(r)).toContain('amsmath');
 	});
 });

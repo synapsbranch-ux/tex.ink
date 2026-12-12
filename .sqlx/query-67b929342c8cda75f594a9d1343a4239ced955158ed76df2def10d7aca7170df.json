@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT name, title, description, topics, license, version, ctan, provides\n               FROM tex_packages\n               WHERE name LIKE $2\n                  OR $1 || '.sty' = ANY(provides)\n                  OR search @@ websearch_to_tsquery('english', $1)\n               ORDER BY (name = $1 OR $1 || '.sty' = ANY(provides)) DESC,\n                        (name LIKE $2) DESC,\n                        ts_rank(search, websearch_to_tsquery('english', $1)) DESC,\n                        name\n               LIMIT $3",
+  "query": "SELECT name, title, description, topics, license, version, ctan, provides\n               FROM tex_packages p\n               WHERE name LIKE $2\n                  OR $1 || '.sty' = ANY(provides)\n                  OR EXISTS (SELECT 1 FROM tex_package_files f\n                             WHERE f.package = p.name AND f.file LIKE $2 AND f.file LIKE '%.sty')\n                  OR search @@ websearch_to_tsquery('english', $1)\n               ORDER BY (name = $1 OR $1 || '.sty' = ANY(provides)) DESC,\n                        (name LIKE $2 OR EXISTS (SELECT 1 FROM tex_package_files f\n                             WHERE f.package = p.name AND f.file LIKE $2 AND f.file LIKE '%.sty')) DESC,\n                        ts_rank(search, websearch_to_tsquery('english', $1)) DESC,\n                        name\n               LIMIT $3",
   "describe": {
     "columns": [
       {
@@ -110,5 +110,5 @@
       false
     ]
   },
-  "hash": "02705857f3ed9ebcf74c02c9be4f1e0e7a22e2b3dd5db14afdf184b3604bd73f"
+  "hash": "67b929342c8cda75f594a9d1343a4239ced955158ed76df2def10d7aca7170df"
 }

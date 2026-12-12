@@ -45,6 +45,10 @@ async fn packages_are_searched_and_looked_up(pool: PgPool) {
     let (_, found) = app.get("/api/v1/tex-packages?q=amscd", Some(&token)).await;
     assert_eq!(found[0]["name"], "amsmath");
 
+    // The start of a \usepackage name provided by a package with another name.
+    let (_, found) = app.get("/api/v1/tex-packages?q=amsc", Some(&token)).await;
+    assert_eq!(found[0]["name"], "amsmath");
+
     // Words from the description.
     let (_, found) = app
         .get("/api/v1/tex-packages?q=page%20margins", Some(&token))

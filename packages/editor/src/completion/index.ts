@@ -19,6 +19,27 @@ export const projectIndex = Facet.define<() => ProjectIndex, () => ProjectIndex>
 	combine: (values) => values[values.length - 1] ?? (() => EMPTY_INDEX)
 });
 
+/** A package the TeX Live catalog offers after `\\usepackage{`. */
+export interface CatalogPackage {
+	/** The name to load: a `.sty` file without its extension. */
+	name: string;
+	/** Short description, shown beside the name. */
+	detail?: string;
+	/** Longer description, shown in the info panel. */
+	info?: string;
+}
+
+/**
+ * Searches the TeX Live catalog for packages whose name starts with the typed
+ * text. Without one, only the built-in list of common packages is offered.
+ */
+export const packageCatalog = Facet.define<
+	(prefix: string) => Promise<CatalogPackage[]>,
+	((prefix: string) => Promise<CatalogPackage[]>) | null
+>({
+	combine: (values) => values[values.length - 1] ?? null
+});
+
 const REF_COMMANDS = /\\(?:ref|eqref|pageref|autoref|nameref|[cC]ref|vref|labelcref)\{([^{}]*)$/;
 const CITE_COMMANDS =
 	/\\(?:cite[a-zA-Z]*|[pP]arencite|[tT]extcite|[aA]utocite|footcite|nocite|citep|citet)\*?(?:\[[^\]]*\]){0,2}\{(?:[^{}]*,)?\s*([^{},]*)$/;
@@ -32,7 +53,9 @@ const TEX = /\.tex$/i;
 const BIB = /\.bib$/i;
 
 /** Completions for LaTeX: commands, environments, labels, citations, files, packages. */
-export function latexCompletions(context: CompletionContext): CompletionResult | null {
+export function latexCompletions(
+	context: CompletionContext
+): CompletionResult | null | Promise<CompletionResult | null> {
 	const line = context.state.doc.lineAt(context.pos);
 	const before = line.text.slice(0, context.pos - line.from);
 	const index = context.state.facet(projectIndex)();
@@ -87,11 +110,33 @@ export function latexCompletions(context: CompletionContext): CompletionResult |
 
 	const pkg = PACKAGE_COMMAND.exec(before);
 	if (pkg) {
-		return {
-			from: context.pos - (pkg[1]?.length ?? 0),
-			options: PACKAGES.map(([label, detail]) => ({ label, detail, type: 'namespace' })),
-			validFor: /^[a-zA-Z0-9-]*$/
-		};
+		const typed = pkg[1] ?? '';
+		const from = context.pos - typed.length;
+		const common: Completion[] = PACKAGES.map(([label, detail]) => ({
+			label,
+			detail,
+			type: 'namespace'
+		}));
+		const listed = { from, options: common, validFor: /^[a-zA-Z0-9-]*$/ };
+		const catalog = context.state.facet(packageCatalog);
+		if (!catalog || typed.length < 2) return listed;
+		// The catalog answers for this prefix only, so ask again as typing goes on.
+		return catalog(typed).then(
+			(found) => {
+				const known = new Set(common.map((o) => o.label));
+				const more = found
+					.filter((p) => !known.has(p.name))
+					.map((p) => ({
+						label: p.name,
+						detail: p.detail,
+						info: p.info,
+						type: 'namespace',
+						boost: -1
+					}));
+				return { from, options: [...common, ...more] };
+			},
+			() => listed
+		);
 	}
 
 	const env = BEGIN.exec(before);

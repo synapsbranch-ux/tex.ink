@@ -9,8 +9,10 @@ export {
 } from './lang';
 export { cleanTitle, outline, type OutlineEntry } from './outline';
 export {
+	type CatalogPackage,
 	EMPTY_INDEX,
 	latexCompletions,
+	packageCatalog,
 	projectIndex,
 	scanBib,
 	scanLatex,
