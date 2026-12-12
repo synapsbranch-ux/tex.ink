@@ -17,7 +17,8 @@ fn storage() -> Option<Storage> {
             bucket: std::env::var("TEXINK_TEST_S3_BUCKET").unwrap_or_else(|_| "texink".into()),
             region: "us-east-1".into(),
             endpoint: Some(endpoint),
-            access_key_id: std::env::var("TEXINK_TEST_S3_KEY").unwrap_or_else(|_| "texinkkey".into()),
+            access_key_id: std::env::var("TEXINK_TEST_S3_KEY")
+                .unwrap_or_else(|_| "texinkkey".into()),
             secret_access_key: std::env::var("TEXINK_TEST_S3_SECRET")
                 .unwrap_or_else(|_| "texinksecret123".into()),
             force_path_style: true,
@@ -35,7 +36,10 @@ async fn presigned_put_accepts_only_the_signed_content() {
     let client = reqwest::Client::new();
     let body = format!("texink presigned upload {}", std::process::id()).into_bytes();
     let hash = BlobHash::of(&body);
-    let put = storage.presign_put(&hash, body.len() as u64, Duration::from_secs(300)).await.unwrap();
+    let put = storage
+        .presign_put(&hash, body.len() as u64, Duration::from_secs(300))
+        .await
+        .unwrap();
 
     let send = |data: Vec<u8>| {
         let mut request = client.put(&put.url).body(data);
@@ -49,15 +53,34 @@ async fn presigned_put_accepts_only_the_signed_content() {
 
     // Different bytes under the same signed URL are refused.
     let tampered = send(b"something else entirely".to_vec()).await.unwrap();
-    assert!(!tampered.status().is_success(), "tampered upload accepted: {}", tampered.status());
+    assert!(
+        !tampered.status().is_success(),
+        "tampered upload accepted: {}",
+        tampered.status()
+    );
     assert_eq!(storage.size(&hash).await.unwrap(), None);
 
     let ok = send(body.clone()).await.unwrap();
-    assert!(ok.status().is_success(), "upload failed: {} {}", ok.status(), ok.text().await.unwrap());
+    assert!(
+        ok.status().is_success(),
+        "upload failed: {} {}",
+        ok.status(),
+        ok.text().await.unwrap()
+    );
     assert_eq!(storage.size(&hash).await.unwrap(), Some(body.len() as u64));
 
-    let get = storage.presign_get(&hash, Duration::from_secs(60)).await.unwrap();
-    let downloaded = client.get(&get).send().await.unwrap().bytes().await.unwrap();
+    let get = storage
+        .presign_get(&hash, Duration::from_secs(60))
+        .await
+        .unwrap();
+    let downloaded = client
+        .get(&get)
+        .send()
+        .await
+        .unwrap()
+        .bytes()
+        .await
+        .unwrap();
     assert_eq!(downloaded, Bytes::from(body));
     storage.delete(&hash).await.unwrap();
 }
