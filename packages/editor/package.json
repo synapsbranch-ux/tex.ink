@@ -1,0 +1,34 @@
+{
+	"name": "@texink/editor",
+	"version": "2.0.0",
+	"private": true,
+	"type": "module",
+	"description": "TexInk's CodeMirror 6 editor: LaTeX language, outline, completion, actions and editing helpers.",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"grammar": "lezer-generator src/lang/latex.grammar -o src/lang/parser.ts",
+		"check": "tsc",
+		"lint": "eslint src",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@codemirror/autocomplete": "6.20.4",
+		"@codemirror/commands": "6.11.2",
+		"@codemirror/language": "6.13.1",
+		"@codemirror/lint": "6.9.8",
+		"@codemirror/search": "6.7.3",
+		"@codemirror/state": "6.7.6",
+		"@codemirror/view": "6.44.3",
+		"@lezer/common": "1.5.7",
+		"@lezer/highlight": "1.2.5",
+		"@lezer/lr": "1.4.13"
+	},
+	"devDependencies": {
+		"@lezer/generator": "1.8.1",
+		"jsdom": "31.2.0",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	}
+}

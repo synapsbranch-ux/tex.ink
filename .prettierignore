@@ -11,3 +11,4 @@ docs/
 *.md
 .github/
 tests/sandbox/
+packages/editor/src/lang/parser*.ts

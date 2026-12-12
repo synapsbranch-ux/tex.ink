@@ -12,6 +12,7 @@ export default ts.config(
 			'**/build/**',
 			'**/dist/**',
 			'**/schema.d.ts',
+			'packages/editor/src/lang/parser*.ts',
 			'target/**'
 		]
 	},

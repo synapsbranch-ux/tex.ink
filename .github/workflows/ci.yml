@@ -129,6 +129,10 @@ jobs:
         run: |
           pnpm --filter @texink/api-client generate
           git diff --exit-code packages/api-client/src/schema.d.ts
+      - name: LaTeX grammar drift
+        run: |
+          pnpm --filter @texink/editor grammar
+          git diff --exit-code packages/editor/src/lang
 
   secrets:
     name: Secret scanning

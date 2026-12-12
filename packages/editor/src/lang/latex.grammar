@@ -1,0 +1,44 @@
+// A tolerant LaTeX grammar for highlighting, folding, bracket matching and
+// the outline. TeX cannot be parsed exactly without running it, so this
+// reads the common structure: commands, groups, environments (\begin and
+// \end), math and comments. Square brackets are plain punctuation, matched
+// by character. Anything unexpected is text, never an error that breaks the
+// rest of the document.
+
+@top Document { item* }
+
+item { Command | Begin | End | Group | Math | Text | Punctuation | Comment }
+
+// \name, \\ or \<symbol>.
+Command { CommandName }
+
+// \begin{name} and \end{name}. Folding pairs them by name.
+Begin { BeginCommand EnvGroup }
+End { EndCommand EnvGroup }
+EnvGroup { "{" EnvName? "}" }
+
+Group { "{" item* "}" }
+
+Math { InlineMath | DisplayMath | ParenMath | BracketMath }
+InlineMath { "$" mathItem* "$" }
+DisplayMath { "$$" mathItem* "$$" }
+ParenMath { "\\(" mathItem* "\\)" }
+BracketMath { "\\[" mathItem* "\\]" }
+mathItem { Command | MathGroup | Text | Punctuation | Comment | Begin | End }
+MathGroup { "{" mathItem* "}" }
+
+@tokens {
+  CommandName { "\\" ($[a-zA-Z@]+ | ![a-zA-Z@()\[\]\n]) }
+  BeginCommand { "\\begin" }
+  EndCommand { "\\end" }
+  @precedence { BeginCommand, EndCommand, CommandName }
+  EnvName { ![{}\\%\n$]+ }
+  Text { ![\\{}$%\[\]]+ }
+  Punctuation { $[\[\]] }
+  Comment { "%" ![\n]* }
+  "{" "}" "$" "$$" "\\(" "\\)" "\\[" "\\]"
+  @precedence { "$$", "$" }
+  @precedence { "\\(", "\\)", "\\[", "\\]", CommandName }
+}
+
+@detectDelim
