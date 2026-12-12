@@ -1,3 +1,4 @@
+pub mod client_config;
 pub mod collab;
 pub mod compile;
 pub mod files;

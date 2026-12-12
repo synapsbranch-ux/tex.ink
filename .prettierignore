@@ -1,0 +1,13 @@
+target/
+node_modules/
+.svelte-kit/
+build/
+pnpm-lock.yaml
+**/schema.d.ts
+**/openapi.json
+.sqlx/
+crates/
+docs/
+*.md
+.github/
+tests/sandbox/

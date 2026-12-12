@@ -11,6 +11,7 @@ workspace = true
 axum.workspace = true
 serde.workspace = true
 texink-auth.workspace = true
+texink-config.workspace = true
 texink-contracts.workspace = true
 texink-db.workspace = true
 texink-entitlements.workspace = true

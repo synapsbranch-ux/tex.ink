@@ -173,3 +173,18 @@ async fn token_input_is_validated(pool: PgPool) {
         assert_eq!(status, StatusCode::BAD_REQUEST);
     }
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn client_config_is_public(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (status, body) = app.get("/api/v1/client-config", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["issuer"], texink_auth::testing::ISSUER);
+    assert_eq!(body["web_client_id"], "texink-web");
+    let scopes = body["scopes"].as_array().unwrap();
+    assert!(scopes.contains(&json!("openid")));
+    assert!(scopes.contains(&json!(format!(
+        "urn:zitadel:iam:org:project:id:{}:aud",
+        texink_auth::testing::AUDIENCE
+    ))));
+}

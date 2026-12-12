@@ -97,6 +97,8 @@ pub struct AuthConfig {
     pub issuer: String,
     /// Accepted `aud` values of access tokens (the Zitadel project id).
     pub audiences: Vec<String>,
+    /// OIDC client id of the web app (a public PKCE client).
+    pub web_client_id: String,
     /// Seconds the signing keys are cached before refresh.
     pub jwks_cache_secs: u64,
 }
@@ -218,6 +220,7 @@ impl Default for AuthConfig {
         Self {
             issuer: "http://localhost:8081".into(),
             audiences: Vec::new(),
+            web_client_id: String::new(),
             jwks_cache_secs: 600,
         }
     }
@@ -314,6 +317,9 @@ impl Config {
             if self.auth.audiences.is_empty() {
                 missing.push("auth.audiences");
             }
+            if self.auth.web_client_id.trim().is_empty() {
+                missing.push("auth.web_client_id");
+            }
             if self.storage.backend == StorageBackend::S3
                 && (self.storage.s3.access_key_id.is_empty()
                     || self.storage.s3.secret_access_key.is_empty())
@@ -373,6 +379,7 @@ mod tests {
                 assert!(keys.contains(&"compile.worker_key"));
                 assert!(keys.contains(&"billing.stripe_secret_key"));
                 assert!(keys.contains(&"auth.audiences"));
+                assert!(keys.contains(&"auth.web_client_id"));
             }
             other => panic!("expected missing secrets, got {other:?}"),
         }

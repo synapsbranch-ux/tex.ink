@@ -29,6 +29,7 @@ pub fn build_router(state: AppState) -> Router {
         storage: state.storage().clone(),
         collab_tokens: state.collab_tokens().clone(),
         synctex: state.synctex().clone(),
+        client: texink_api::routes::client_config::ClientConfig::from_config(&state.config().auth),
     })
     .route(
         "/openapi.json",

@@ -24,6 +24,7 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `storage.s3.force_path_style` | `false` | | Path-style URLs (MinIO, SeaweedFS) |
 | `auth.issuer` | `http://localhost:8081` | yes | Zitadel issuer URL |
 | `auth.audiences` | empty | yes | Accepted token audiences (Zitadel project id) |
+| `auth.web_client_id` | empty | yes | OIDC client id of the web app (PKCE, no secret) |
 | `auth.jwks_cache_secs` | `600` | | Signing key cache lifetime |
 | `compile.worker_key` | empty | yes, 32+ chars | Key compile workers present |
 | `ai.openrouter_api_key` | empty | yes | OpenRouter API key |

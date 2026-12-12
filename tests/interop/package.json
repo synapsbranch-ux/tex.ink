@@ -1,11 +1,11 @@
 {
-  "name": "@texink/interop-tests",
-  "private": true,
-  "type": "module",
-  "description": "Yjs (the browser's CRDT library) against the Rust collaboration server. Driven by crates/texink-server/tests/collab_yjs.rs.",
-  "dependencies": {
-    "lib0": "0.2.121",
-    "y-protocols": "1.0.7",
-    "yjs": "13.6.33"
-  }
+	"name": "@texink/interop-tests",
+	"private": true,
+	"type": "module",
+	"description": "Yjs (the browser's CRDT library) against the Rust collaboration server. Driven by crates/texink-server/tests/collab_yjs.rs.",
+	"dependencies": {
+		"lib0": "0.2.121",
+		"y-protocols": "1.0.7",
+		"yjs": "13.6.33"
+	}
 }

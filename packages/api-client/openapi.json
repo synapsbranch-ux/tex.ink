@@ -9,6 +9,26 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/client-config": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Sign-in settings for the browser apps. No sign-in needed.",
+        "operationId": "client_config",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports/zip": {
       "post": {
         "tags": [
@@ -1996,6 +2016,32 @@
   },
   "components": {
     "schemas": {
+      "ClientConfig": {
+        "type": "object",
+        "description": "What a browser app needs before sign-in. Holds no secrets: the web app is\na public OIDC client that signs in with PKCE.",
+        "required": [
+          "issuer",
+          "web_client_id",
+          "scopes"
+        ],
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "description": "Zitadel issuer URL."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Scopes the web app requests."
+          },
+          "web_client_id": {
+            "type": "string",
+            "description": "OIDC client id of the web app."
+          }
+        }
+      },
       "CollabToken": {
         "type": "object",
         "required": [

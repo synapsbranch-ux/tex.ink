@@ -87,6 +87,33 @@ jobs:
           cargo run --quiet --locked -p texink-server -- --print-openapi > /tmp/openapi.json
           diff -u packages/api-client/openapi.json /tmp/openapi.json
 
+  web:
+    name: Web (format, typecheck, lint, test, API client drift)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Format
+        run: pnpm exec prettier --check .
+      - name: Typecheck
+        run: pnpm -r check
+      - name: Lint
+        run: pnpm -r lint
+      - name: Test
+        run: pnpm -r test
+      - name: API client drift
+        # The TypeScript types must match the committed openapi.json, which
+        # the Rust job checks against the server.
+        run: |
+          pnpm --filter @texink/api-client generate
+          git diff --exit-code packages/api-client/src/schema.d.ts
+
   secrets:
     name: Secret scanning
     runs-on: ubuntu-24.04

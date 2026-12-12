@@ -13,7 +13,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **F5. Storage.** `storage` crate over `object_store`: content-addressed blobs by SHA-256, reference counts, presigned PUT with signed size and GET, local disk and S3 backends, orphan sweeper job. Test harness with MinIO or the local backend. Depends on: F2, F4.
 - [~] **F6. Server shell.** `texink-server` binary: `--role` flag, module registry, Axum router at `/api/v1`, `/collab`, `/mcp`, `/health`, `/health/ready`, static file serving for built frontends, graceful shutdown, typed errors mapped to stable codes, OpenAPI via `utoipa`. Depends on: F2, F3, F4.
 - [x] **F7. Jobs.** `jobs` crate: job table read with `FOR UPDATE SKIP LOCKED`, retries with backoff, scheduled jobs, `LISTEN/NOTIFY` bus between replicas. Depends on: F4.
-- [~] **F8. CI.** GitHub Actions pinned by SHA: fmt, clippy `-D warnings`, `cargo test` with PostgreSQL service, pnpm lint, svelte-check, vitest, OpenAPI drift check, secret scanning. Depends on: F1, F6.
+- [x] **F8. CI.** GitHub Actions pinned by SHA: fmt, clippy `-D warnings`, `cargo test` with PostgreSQL service, pnpm lint, svelte-check, vitest, OpenAPI drift check, secret scanning. Depends on: F1, F6.
 
 ## Phase 1. Identity, entitlements, projects
 
@@ -25,7 +25,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Phase 2. Frontend base
 
-- [ ] **W1. Shared packages.** `ui` (Tailwind + shadcn-svelte, light and dark), `api-client` generated from OpenAPI, OIDC PKCE client with bounded refresh, fetch timeouts. Depends on: F6, A1.
+- [x] **W1. Shared packages.** `ui` (Tailwind + shadcn-svelte, light and dark), `api-client` generated from OpenAPI, OIDC PKCE client with bounded refresh, fetch timeouts. Depends on: F6, A1.
 - [ ] **W2. Web app shell and dashboard.** Sign-in flow, dashboard with every project action, invitations list, account pages (profile, security link-out to Zitadel, preferences, tokens, plan and usage, deletion). Depends on: W1, A3.
 - [ ] **W3. Editor package.** CodeMirror 6 LaTeX language, folding, matching, outline, autocompletion sources, action registry with toolbar, palette and shortcuts, visual mode, formula editor (MathLive), table generator, Markdown to LaTeX, package manager, preferences. Depends on: W1.
 - [ ] **W4. Editor screen.** Three resizable columns, file tree with drag and drop, search, PDF panel with pdf.js, log panel, side panel frame. Depends on: W2, W3, A4.
@@ -111,4 +111,5 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - A2: closed. Usage counters land with the features they count (storage A4, compiles K3, credits I1); each feature applies its own rate-limit bucket.
 
 - F6: health, readiness, metrics, OpenAPI, request ids, timeouts, security headers, static SPA serving and graceful shutdown are done; `/collab` is mounted (C1); `/mcp` mounts with I3.
-- F8: Rust checks with PostgreSQL, OpenAPI drift and secret scanning run; pnpm checks join with W1.
+- F8: Rust checks with PostgreSQL, OpenAPI drift and secret scanning run; a `web` job runs prettier, `pnpm -r check/lint/test` and a schema.d.ts drift check.
+- W1: `@texink/ui` (shadcn-svelte style on bits-ui 2, Tailwind 4, light/dark via mode-watcher), `@texink/api-client` (openapi-fetch, timeouts, bearer + one refresh retry, OIDC PKCE session with bounded single-flight refresh), `GET /api/v1/client-config` for the issuer, client id and scopes.

@@ -23,6 +23,7 @@ pub struct ApiContext {
     pub storage: texink_storage::Storage,
     pub collab_tokens: texink_collab::CollabTokens,
     pub synctex: routes::synctex::SynctexCache,
+    pub client: routes::client_config::ClientConfig,
 }
 
 impl FromRef<ApiContext> for Authenticator {
@@ -43,6 +44,7 @@ where
     S: Clone + Send + Sync + 'static,
 {
     Router::new()
+        .merge(routes::client_config::router())
         .merge(routes::collab::router())
         .merge(routes::compile::router())
         .merge(routes::synctex::router())
@@ -58,6 +60,7 @@ where
 #[derive(OpenApi)]
 #[openapi(
     paths(
+        routes::client_config::client_config,
         routes::collab::create_collab_token,
         routes::compile::start_compile,
         routes::compile::latest_compile,
@@ -98,6 +101,7 @@ where
         routes::tokens::revoke_token,
     ),
     components(schemas(
+        routes::client_config::ClientConfig,
         routes::collab::CollabToken,
         routes::compile::StartCompile,
         routes::compile::CompileStatus,

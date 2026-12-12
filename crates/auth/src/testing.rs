@@ -43,6 +43,7 @@ impl TestIssuer {
         AuthConfig {
             issuer: ISSUER.into(),
             audiences: vec![AUDIENCE.into()],
+            web_client_id: "texink-web".into(),
             jwks_cache_secs: 600,
         }
     }

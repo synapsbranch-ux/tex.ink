@@ -57,6 +57,7 @@ fn config() -> AuthConfig {
     AuthConfig {
         issuer: ISSUER.into(),
         audiences: vec![AUDIENCE.into()],
+        web_client_id: String::new(),
         jwks_cache_secs: 600,
     }
 }

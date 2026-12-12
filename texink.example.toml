@@ -33,6 +33,7 @@ force_path_style = true
 [auth]
 issuer = "http://localhost:8081"
 audiences = []
+web_client_id = ""
 jwks_cache_secs = 600
 
 [compile]

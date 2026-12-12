@@ -3234,6 +3234,7 @@ dependencies = [
  "tempfile",
  "texink-auth",
  "texink-collab",
+ "texink-config",
  "texink-contracts",
  "texink-db",
  "texink-entitlements",
