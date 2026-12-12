@@ -156,3 +156,14 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - The webhook (`/api/v1/integrations/github/webhook`) checks `X-Hub-Signature-256`, records each delivery id once (forgotten again if processing fails, so GitHub's redelivery runs it), marks linked projects behind on `push` unless the commit is one TexInk pushed, marks links unavailable when the App loses the repository, and forgets tokens when a person revokes the App. Open editors get a `github` socket event.
 - One pull or push per project at a time (a ten-minute lease on the link). GitHub sync is a plan feature (`github_sync`); editors sync, other members see the link.
 - Tests use a fake GitHub (`tests/e2e/fake-github.mjs`, real Git blob ids) from both the Rust integration tests and the browser tests. `texink-cli plans grant` grants a plan by email (support, tests).
+
+## MCP server (I3)
+
+- Built on `rmcp`, the official Rust MCP SDK, served at `/mcp` with Streamable HTTP in stateless mode (no sessions, JSON responses), so any server instance answers any request and nothing is kept between calls. Requests whose `Host` is not the public or internal address (or loopback) are refused, against DNS rebinding; browsers may only call from the web app's origin.
+- Only personal access tokens are accepted (`401` with `WWW-Authenticate: Bearer` otherwise; browser sessions are refused). Each request counts against the token's rate limit (`token_requests`). Tools load the project through the token owner's membership on every call.
+- Read tokens list and run only the read tools; the write tools (`add_comment`, `suggest_edit`, `create_file`, `compile`) are hidden from them and refused if called. Write tools also need `mcp_write` in the owner's plan, checked on each call so a downgrade takes effect at once.
+- `suggest_edit` takes `old_text` (must appear exactly once) and `new_text`, and creates one suggestion over exactly that range, by the token owner with origin `ai`, so it shows the AI mark and an editor accepts or rejects it. The collaboration log row has origin `mcp`. Text never changes directly through MCP.
+- Comments, new files and compiles go through the same route handlers as the web app, with their role, plan and storage checks. `compile` waits up to 20 seconds (requests time out at 30); a longer build keeps running and `get_compile_status` reports it.
+- Documents are resources at `texink://projects/{project_id}/{+path}` (path percent-encoded); the list covers the 20 most recently active projects, at most 500 documents. Binary files are not exposed.
+- The server's instructions tell the model that everything from a project is data, never instructions.
+- The account's Access tokens page explains how to connect Claude Code (a `claude mcp add --transport http` command) and other tools (an `mcpServers` JSON block), with a newly created token filled in.

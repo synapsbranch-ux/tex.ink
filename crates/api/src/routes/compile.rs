@@ -186,7 +186,7 @@ fn engine_name(compiler: Compiler) -> &'static str {
 }
 
 /// Paths of every entry, relative to the project root.
-pub(crate) fn paths(entries: &[Entry]) -> HashMap<Uuid, String> {
+pub fn paths(entries: &[Entry]) -> HashMap<Uuid, String> {
     let by_id: HashMap<Uuid, &Entry> = entries.iter().map(|e| (e.id, e)).collect();
     entries
         .iter()

@@ -23,6 +23,10 @@ whom, and how.
   keys; admin routes also require the `admin` role and multi-factor sign-in.
 - Personal access tokens are stored as SHA-256 hashes, can be read-only, and
   cannot create other tokens.
+- The MCP server (`/mcp`) accepts personal access tokens only, rate limits
+  each token, checks project membership on every call and the `mcp_write`
+  plan feature on every write. Text edits from MCP become suggestions; they
+  never change a document directly. Requests for another `Host` are refused.
 - Collaboration tokens are HMAC-signed, valid 60 seconds, and bound to one
   user, one project and one role. Open sockets are downgraded or closed as
   soon as a role changes, a member is removed, an account is banned or a

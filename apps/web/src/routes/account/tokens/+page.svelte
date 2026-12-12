@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import type { Schema } from '@texink/api-client';
 	import {
@@ -30,6 +31,28 @@
 	let busy = $state(false);
 	let revokeTarget = $state<Schema<'TokenInfo'> | null>(null);
 	let revokeOpen = $state(false);
+	let copied = $state<string | null>(null);
+
+	const mcpUrl = `${location.origin}/mcp`;
+	const secret = $derived(created ?? '<your token>');
+	const claudeCommand = $derived(
+		`claude mcp add --transport http texink ${mcpUrl} --header "Authorization: Bearer ${secret}"`
+	);
+	const jsonConfig = $derived(
+		JSON.stringify(
+			{ mcpServers: { texink: { url: mcpUrl, headers: { Authorization: `Bearer ${secret}` } } } },
+			null,
+			2
+		)
+	);
+
+	async function copy(label: string, text: string) {
+		await navigator.clipboard.writeText(text);
+		copied = label;
+		setTimeout(() => {
+			if (copied === label) copied = null;
+		}, 1500);
+	}
 
 	async function load() {
 		try {
@@ -131,6 +154,73 @@
 			{#if error}
 				<Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
 			{/if}
+		</CardContent>
+	</Card>
+
+	<Card data-testid="mcp-help">
+		<CardHeader>
+			<CardTitle>Connect an AI tool</CardTitle>
+			<CardDescription>
+				Claude, Cursor, VS Code and other tools that speak the Model Context Protocol (MCP) can open
+				your projects with a token. They read files, search, compile and read the log; with a
+				read-and-write token they also comment, create files and suggest edits. Suggested edits show
+				up in the editor for you to accept or reject.
+			</CardDescription>
+		</CardHeader>
+		<CardContent class="grid gap-4 text-sm">
+			<div class="grid gap-1.5">
+				<span class="font-medium">Server address</span>
+				<div class="flex items-center gap-2">
+					<code class="bg-muted flex-1 truncate rounded px-2 py-1 text-xs" data-testid="mcp-url">
+						{mcpUrl}
+					</code>
+					<Button
+						size="icon"
+						variant="outline"
+						aria-label="Copy server address"
+						onclick={() => copy('url', mcpUrl)}
+					>
+						{#if copied === 'url'}<CheckIcon />{:else}<CopyIcon />{/if}
+					</Button>
+				</div>
+			</div>
+			<div class="grid gap-1.5">
+				<span class="font-medium">Claude Code</span>
+				<div class="flex items-start gap-2">
+					<pre
+						class="bg-muted flex-1 overflow-x-auto rounded px-2 py-1.5 text-xs whitespace-pre-wrap break-all"
+						data-testid="mcp-claude">{claudeCommand}</pre>
+					<Button
+						size="icon"
+						variant="outline"
+						aria-label="Copy Claude Code command"
+						onclick={() => copy('claude', claudeCommand)}
+					>
+						{#if copied === 'claude'}<CheckIcon />{:else}<CopyIcon />{/if}
+					</Button>
+				</div>
+			</div>
+			<div class="grid gap-1.5">
+				<span class="font-medium">Other tools (JSON settings)</span>
+				<div class="flex items-start gap-2">
+					<pre
+						class="bg-muted flex-1 overflow-x-auto rounded px-2 py-1.5 text-xs">{jsonConfig}</pre>
+					<Button
+						size="icon"
+						variant="outline"
+						aria-label="Copy JSON settings"
+						onclick={() => copy('json', jsonConfig)}
+					>
+						{#if copied === 'json'}<CheckIcon />{:else}<CopyIcon />{/if}
+					</Button>
+				</div>
+			</div>
+			<p class="text-muted-foreground text-xs">
+				{created
+					? 'Your new token is already filled in above.'
+					: 'Create a token above and it is filled in here.'} Tools act with your permissions on each
+				project. Read-and-write tokens need a paid plan.
+			</p>
 		</CardContent>
 	</Card>
 

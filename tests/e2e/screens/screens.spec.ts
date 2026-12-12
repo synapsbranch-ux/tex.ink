@@ -9,6 +9,8 @@ import {
 	editMode,
 	fakeGitHub,
 	grantPlan,
+	createToken,
+	mcpTool,
 	tool
 } from '../specs/helpers';
 
@@ -220,4 +222,42 @@ test('github screenshots', async ({ page }) => {
 	await page.goto('/account/integrations');
 	await expect(page.getByTestId('github-integration')).toContainText('octo-writer');
 	await shot(page, '17-github-account');
+});
+
+test('mcp screenshots', async ({ page, request }) => {
+	const user = someone('sami');
+	await signIn(page, user);
+	grantPlan(user, 'pro');
+	await newProject(page, 'Thesis draft');
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText(
+		'\\section{Results}\nOur model reach 91 percent accuracy on the test set.\n\n'
+	);
+	await page.waitForTimeout(800);
+	const projectId = new URL(page.url()).pathname.split('/').pop() ?? '';
+	const projectUrl = page.url();
+	const token = await createToken(page, 'Claude Code', 'write');
+	await page.getByTestId('mcp-help').scrollIntoViewIfNeeded();
+	await page.waitForTimeout(300);
+	await shot(page, '18-mcp-connect');
+	const edit = await mcpTool(request, token, 'suggest_edit', {
+		project_id: projectId,
+		path: 'main.tex',
+		old_text: 'Our model reach 91 percent',
+		new_text: 'Our model reaches 91%'
+	});
+	expect(edit.isError, edit.text).toBe(false);
+	await mcpTool(request, token, 'add_comment', {
+		project_id: projectId,
+		path: 'main.tex',
+		quote: 'test set',
+		body: 'Which test set? Name it and cite its source.'
+	});
+	await page.goto(projectUrl);
+	await expect(page.getByTestId('review-count')).toHaveText('2');
+	await page.getByRole('tab', { name: /Review/ }).click();
+	await expect(page.getByTestId('review-panel').getByTestId('suggestion')).toHaveCount(1);
+	await cursorOnLine(page, 'Our model');
+	await page.waitForTimeout(500);
+	await shot(page, '19-mcp-suggestion');
 });

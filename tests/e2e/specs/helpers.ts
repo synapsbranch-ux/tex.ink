@@ -109,3 +109,43 @@ export const fakeGitHub = {
 		return (await fetch(`${this.base}/_test/log`)).json();
 	}
 };
+
+/**
+ * Calls a TexInk MCP tool the way an external AI client does: JSON-RPC
+ * over Streamable HTTP with a personal access token. Returns the tool's
+ * text and whether it reported an error.
+ */
+export async function mcpTool(
+	request: import('@playwright/test').APIRequestContext,
+	token: string,
+	name: string,
+	args: Record<string, unknown>
+): Promise<{ text: string; isError: boolean }> {
+	const headers = {
+		authorization: `Bearer ${token}`,
+		accept: 'application/json, text/event-stream',
+		'mcp-protocol-version': '2025-06-18'
+	};
+	const response = await request.post('/mcp', {
+		headers,
+		data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }
+	});
+	expect(response.status(), await response.text()).toBe(200);
+	const body = await response.json();
+	expect(body.error, JSON.stringify(body)).toBeUndefined();
+	const text = (body.result.content as { type: string; text: string }[])
+		.map((c) => c.text)
+		.join('\n');
+	return { text, isError: body.result.isError === true };
+}
+
+/** Creates a personal access token on the account page and returns it. */
+export async function createToken(page: Page, name: string, access: 'read' | 'write') {
+	await page.goto('/account/tokens');
+	await page.getByLabel('Name').fill(name);
+	await page.getByLabel('Access').selectOption(access);
+	await page.getByRole('button', { name: 'Create token' }).click();
+	const token = (await page.getByTestId('new-token').textContent())?.trim() ?? '';
+	expect(token).toMatch(/^tink_/);
+	return token;
+}

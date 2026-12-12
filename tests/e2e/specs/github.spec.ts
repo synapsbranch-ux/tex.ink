@@ -46,11 +46,11 @@ test('connect GitHub, link a repository, pull, push and settle a conflict', asyn
 	await expect(panel.getByTestId('git-notice')).toContainText('Pushed');
 	await expect(panel).toContainText('The project and the branch are the same.');
 	const log = await fakeGitHub.log();
-	expect(log[0].message).toBe('Start the thesis in TexInk');
+	expect(log[0]?.message).toBe('Start the thesis in TexInk');
 	expect((await fakeGitHub.files())['main.tex']).toContain('\\documentclass');
 
 	// Someone edits main.tex on GitHub while we edit it here.
-	const remote = (await fakeGitHub.files())['main.tex'].replace(
+	const remote = ((await fakeGitHub.files())['main.tex'] ?? '').replace(
 		'\\end{document}',
 		'Written on GitHub.\n\\end{document}'
 	);

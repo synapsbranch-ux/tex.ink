@@ -8,3 +8,19 @@ publish = false
 workspace = true
 
 [dependencies]
+axum.workspace = true
+http.workspace = true
+rmcp = { version = "3.13", default-features = false, features = ["server", "transport-streamable-http-server"] }
+serde_json.workspace = true
+texink-api.workspace = true
+texink-auth.workspace = true
+texink-collab.workspace = true
+texink-contracts.workspace = true
+texink-db.workspace = true
+texink-entitlements.workspace = true
+texink-storage.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+yrs.workspace = true

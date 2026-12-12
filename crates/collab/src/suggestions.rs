@@ -82,13 +82,24 @@ fn decode_index(value: &str) -> Result<StickyIndex, SuggestionError> {
     StickyIndex::decode_v1(&bytes).map_err(|_| SuggestionError::BadPosition)
 }
 
-/// Where a suggestion's range is now, as character offsets in its document.
+/// Where a suggestion's range is now, as offsets in its document.
 pub fn resolve<T: ReadTxn>(
     txn: &T,
     suggestion: &Suggestion,
 ) -> Result<(u32, u32), SuggestionError> {
+    range(txn, suggestion.file, &suggestion.start, &suggestion.end)
+}
+
+/// Where a range stored as relative positions (a suggestion's or a comment
+/// thread's) is now, as offsets (UTF-8 bytes) in document `file`.
+pub fn range<T: ReadTxn>(
+    txn: &T,
+    file: Uuid,
+    start: &str,
+    end: &str,
+) -> Result<(u32, u32), SuggestionError> {
     let text = txn
-        .get_text(text_name(suggestion.file).as_str())
+        .get_text(text_name(file).as_str())
         .ok_or(SuggestionError::NoDocument)?;
     let branch = yrs::branch::BranchPtr::from(AsRef::<yrs::branch::Branch>::as_ref(&text));
     let offset = |value: &str| -> Result<u32, SuggestionError> {
@@ -99,7 +110,7 @@ pub fn resolve<T: ReadTxn>(
         }
         Ok(offset.index)
     };
-    let (from, to) = (offset(&suggestion.start)?, offset(&suggestion.end)?);
+    let (from, to) = (offset(start)?, offset(end)?);
     if to < from {
         return Err(SuggestionError::Reversed);
     }
@@ -196,36 +207,44 @@ pub struct NewSuggestion<'a> {
     pub origin: Option<&'a str>,
 }
 
-/// Creates a suggestion from character offsets (AI agent, MCP). Returns its
-/// id and the update.
-pub fn create(doc: &Doc, new: &NewSuggestion<'_>) -> Result<(Uuid, Vec<u8>), SuggestionError> {
-    let (start, end) = {
-        let txn = doc.transact();
-        let text = txn
-            .get_text(text_name(new.file).as_str())
-            .ok_or(SuggestionError::NoDocument)?;
-        let len = text.len(&txn);
-        if new.from > new.to {
-            return Err(SuggestionError::Reversed);
-        }
-        if new.to > len {
-            return Err(SuggestionError::BadPosition);
-        }
-        // An empty range sticks to the character before it, so text typed
-        // right after does not slip inside; a range sticks to its own text.
-        let start_assoc = if new.from == new.to {
-            Assoc::Before
-        } else {
-            Assoc::After
-        };
-        let start = text
-            .sticky_index(&txn, new.from, start_assoc)
-            .ok_or(SuggestionError::BadPosition)?;
-        let end = text
-            .sticky_index(&txn, new.to, Assoc::Before)
-            .ok_or(SuggestionError::BadPosition)?;
-        (encode_index(&start), encode_index(&end))
+/// Relative positions (base64, as comments and suggestions store them) of
+/// the range `from..to` of a document, in UTF-8 bytes. An empty range
+/// sticks to the character before it; a range sticks to its own text.
+pub fn anchors(
+    doc: &Doc,
+    file: Uuid,
+    from: u32,
+    to: u32,
+) -> Result<(String, String), SuggestionError> {
+    let txn = doc.transact();
+    let text = txn
+        .get_text(text_name(file).as_str())
+        .ok_or(SuggestionError::NoDocument)?;
+    let len = text.len(&txn);
+    if from > to {
+        return Err(SuggestionError::Reversed);
+    }
+    if to > len {
+        return Err(SuggestionError::BadPosition);
+    }
+    let start_assoc = if from == to {
+        Assoc::Before
+    } else {
+        Assoc::After
     };
+    let start = text
+        .sticky_index(&txn, from, start_assoc)
+        .ok_or(SuggestionError::BadPosition)?;
+    let end = text
+        .sticky_index(&txn, to, Assoc::Before)
+        .ok_or(SuggestionError::BadPosition)?;
+    Ok((encode_index(&start), encode_index(&end)))
+}
+
+/// Creates a suggestion from offsets (AI agent, MCP). Returns its id and
+/// the update.
+pub fn create(doc: &Doc, new: &NewSuggestion<'_>) -> Result<(Uuid, Vec<u8>), SuggestionError> {
+    let (start, end) = anchors(doc, new.file, new.from, new.to)?;
     let id = Uuid::now_v7();
     let suggestion = Suggestion {
         id,

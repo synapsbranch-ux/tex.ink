@@ -22,7 +22,7 @@ const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 /// Builds the full router: API under `/api/v1`, health and metrics, and the
 /// built web app as a single-page application when `server.web_dir` is set.
 pub fn build_router(state: AppState) -> Router {
-    let api = texink_api::router(texink_api::ApiContext {
+    let api_context = texink_api::ApiContext {
         db: state.db().clone(),
         auth: state.auth().clone(),
         limits: state.limits().clone(),
@@ -32,18 +32,24 @@ pub fn build_router(state: AppState) -> Router {
         ai: state.ai().clone(),
         client: texink_api::routes::client_config::ClientConfig::from_config(&state.config().auth),
         github: state.github().cloned(),
-    })
-    .route(
-        "/openapi.json",
-        get(|| async { Json(crate::openapi::document()) }),
-    )
-    .fallback(api_not_found);
+    };
+    let api = texink_api::router(api_context.clone())
+        .route(
+            "/openapi.json",
+            get(|| async { Json(crate::openapi::document()) }),
+        )
+        .fallback(api_not_found);
 
     let mut router = Router::new()
         .route("/health", get(health::live))
         .route("/health/ready", get(health::ready))
         .route("/metrics", get(health::metrics))
-        .nest("/api/v1", api);
+        .nest("/api/v1", api)
+        .merge(texink_mcp::router(
+            api_context,
+            &state.config().server.public_url,
+            &state.config().server.internal_url(),
+        ));
 
     if state.runs(crate::Role::Collab) {
         let config = state.config();
