@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO history_texts (sha256, body) VALUES ($1, $2)\n                         ON CONFLICT (sha256) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bc9ed38c926228d642b27b9d081323c5cd7a78e3a0c048b4af480c6677ee6ac9"
+}

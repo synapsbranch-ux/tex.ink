@@ -233,13 +233,14 @@ async fn download_round_trips_and_copy_duplicates(pool: PgPool) {
         copy["main_document_id"], main["id"],
         "main document follows the copy"
     );
-    // The binary is shared, not duplicated.
+    // The binary is shared, not duplicated: two projects and their first
+    // versions hold the one blob.
     let refcount: i32 = sqlx::query_scalar("SELECT refcount FROM blobs WHERE sha256 = $1")
         .bind(sha(b"\x89PNG"))
         .fetch_one(app.db.pool())
         .await
         .unwrap();
-    assert_eq!(refcount, 2);
+    assert_eq!(refcount, 4);
 
     let eve = app.login("eve");
     let (status, _) = app

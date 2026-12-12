@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT project_id AS \"id!\" FROM history_pending\n               GROUP BY project_id\n               HAVING max(last_at) < now() - make_interval(secs => $1::float8)\n                   OR min(first_at) < now() - make_interval(secs => $2::float8)\n               ORDER BY min(first_at) LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "history_pending",
+            "name": "project_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8",
+        "Float8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "103bf817f4b3cfb0a9d6850fca3937945d67650d0486c85b51eec5b344126936"
+}

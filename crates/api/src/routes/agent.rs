@@ -1043,6 +1043,11 @@ impl ProjectBench {
                 tokio::time::sleep(TYPING_PAUSE).await;
             }
         }
+        self.ctx
+            .db
+            .history()
+            .note_edit(self.project.id, &[self.user_id])
+            .await?;
         let now = texink_collab::text::read(&doc, id);
         if let Some((_, d)) = self.docs.get_mut(index) {
             d.base = now.clone();

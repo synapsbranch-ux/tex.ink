@@ -137,3 +137,12 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - The formatting toolbar never scrolls or clips: buttons that do not fit the pane width move, from the end, into a "More tools" menu (widths are computed from the pane width; every icon button is 32px). Editing/Suggesting is a dropdown like Google Docs instead of two text buttons.
 - Native selects keep the platform behavior (accessibility, phones) but are drawn like inputs with our own chevron. Account pages align with the header; tab strips scroll sideways on phones.
 - `tests/e2e/screens/audit.spec.ts` shoots every main screen at 1440, 820 and 390px wide (AUDIT_TAG=before/after).
+
+## History (R4)
+
+- A version is a full list of the project's documents and files with their paths (`version_entries`). Document text is stored once per content (`history_texts`, keyed by SHA-256); files point at their blob and count in `blobs.refcount`. A trigger gives blob references back when a version row or a project file row is deleted, including by cascade (this also fixed a leak when a project was deleted).
+- Authors: the collaboration room records which users' edits it wrote (`history_pending`), as does the agent's live mode. The `history.auto` job (every minute) saves a version for projects idle 2 minutes, or editing for 30 minutes; a version whose digest equals the last one is skipped.
+- Version 1 is saved when a project is created, imported or copied. Labels, restores and Git pulls always save a version. A restore first saves the current state, writes the old text into the live document as a diff (people's concurrent edits are kept) and recreates missing files and folders; a whole-project restore also removes documents and files the version did not have.
+- Every member reads history; editors label and restore. The plan's `history_days` is applied when reading (versions, diffs, zips, events), labels included; nothing is deleted.
+- Before labeling, restoring or comparing with now, the editor sends `save` on the socket so the server has every keystroke.
+- File changes (create, upload, rename, move, delete) and history actions go to the activity feed (`project_events`) and send a `files` socket event so open editors reload the tree.

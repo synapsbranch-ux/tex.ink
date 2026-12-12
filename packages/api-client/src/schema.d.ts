@@ -668,6 +668,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/history/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's activity feed, newest first. */
+        get: operations["list_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/history/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists versions, newest first. */
+        get: operations["list_versions"];
+        put?: never;
+        /** Saves the project now as a version with a label. */
+        post: operations["label_now"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/history/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sets or clears a version's label. */
+        patch: operations["update_version"];
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/history/versions/{version}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Files that differ between a version and the one before it (or the
+         *     project now).
+         */
+        get: operations["version_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/history/versions/{version}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The line-by-line changes of one file. */
+        get: operations["version_diff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/history/versions/{version}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads a version as a zip archive. */
+        get: operations["download_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/history/versions/{version}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puts a version back: one file, or the whole project. The project is
+         *     saved as a version first, so a restore can itself be undone.
+         */
+        post: operations["restore_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/leave": {
         parameters: {
             query?: never;
@@ -923,6 +1049,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActivityEvent: {
+            /** Format: date-time */
+            created_at: string;
+            data: Record<string, never>;
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            user?: components["schemas"]["Person"] | null;
+        };
         /** @description What happened during a run, as streamed to the browser. */
         AgentEvent: {
             /** Format: uuid */
@@ -1009,6 +1144,8 @@ export interface components {
             /** @description The credits are a team's shared pool. */
             team_pool: boolean;
         };
+        /** @enum {string} */
+        ChangeStatus: "added" | "removed" | "modified";
         /** @description One message of a conversation. */
         ChatMessage: {
             content: string;
@@ -1237,6 +1374,16 @@ export interface components {
         DictionaryWord: {
             word: string;
         };
+        DiffHunk: {
+            lines: components["schemas"]["DiffLine"][];
+        };
+        DiffLine: {
+            new?: number | null;
+            old?: number | null;
+            /** @description ` ` unchanged, `+` added, `-` removed. */
+            op: string;
+            text: string;
+        };
         /**
          * @description Effective limits for a workspace, with per-seat values already
          *     multiplied out. `None` means unlimited.
@@ -1325,6 +1472,28 @@ export interface components {
             limit?: string | null;
             message: string;
         };
+        EventPage: {
+            events: components["schemas"]["ActivityEvent"][];
+            /** Format: int64 */
+            next?: number | null;
+        };
+        FileChange: {
+            added: number;
+            path: string;
+            removed: number;
+            status: components["schemas"]["ChangeStatus"];
+            /** @description `false` for binary files (images, PDFs). */
+            text: boolean;
+        };
+        FileDiff: {
+            added: number;
+            hunks: components["schemas"]["DiffHunk"][];
+            path: string;
+            removed: number;
+            text: boolean;
+            /** @description Too large to show line by line. */
+            too_large: boolean;
+        };
         FileEntry: {
             /** Format: uuid */
             id: string;
@@ -1353,6 +1522,10 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "folder" | "doc" | "file";
+        LabelBody: {
+            /** @description A label; empty or absent clears it. */
+            label?: string | null;
+        };
         /** @enum {string} */
         Level: "error" | "warning" | "typesetting";
         /** @description A compile log entry, for the error actions. */
@@ -1408,6 +1581,11 @@ export interface components {
         NewKind: "folder" | "doc";
         /** @enum {string} */
         Order: "asc" | "desc";
+        Person: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         /**
          * @description A plan as shown on pricing pages. `null` limits are unlimited. Team
          *     values are per seat.
@@ -1584,6 +1762,16 @@ export interface components {
             /** Format: double */
             y: number;
         };
+        RestoreBody: {
+            /** @description Restore only this file; absent restores the whole project. */
+            path?: string | null;
+        };
+        RestoreResult: {
+            /** @description Parts where people's newer edits overlapped and were kept. */
+            conflicts: number;
+            /** @description Paths that changed. */
+            files: string[];
+        };
         /** @enum {string} */
         Scope: "read" | "write";
         /** @enum {string} */
@@ -1758,6 +1946,44 @@ export interface components {
             display_name: string;
             /** Format: uuid */
             id: string;
+        };
+        VersionChanges: {
+            /**
+             * @description What the changes are measured against: `previous` (the version
+             *     before, or nothing for the first one) or `current` (the project now).
+             */
+            against: string;
+            /** Format: int32 */
+            against_number?: number | null;
+            files: components["schemas"]["FileChange"][];
+            version: components["schemas"]["VersionInfo"];
+        };
+        VersionInfo: {
+            /** @description People who edited since the previous version. */
+            authors: components["schemas"]["Person"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["VersionKind"];
+            label?: string | null;
+            /** Format: int32 */
+            number: number;
+        };
+        /** @enum {string} */
+        VersionKind: "auto" | "label" | "restore" | "pull" | "import";
+        VersionPage: {
+            /**
+             * Format: int32
+             * @description Days of history the plan shows; `null` for all of it.
+             */
+            history_days?: number | null;
+            /**
+             * Format: int32
+             * @description Pass as `before` for the next page.
+             */
+            next?: number | null;
+            versions: components["schemas"]["VersionInfo"][];
         };
         /** @enum {string} */
         View: "all" | "owned" | "shared" | "archived" | "trash";
@@ -3602,6 +3828,298 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_events: {
+        parameters: {
+            query?: {
+                /** @description A version number (versions) or an event id (events) to page from. */
+                before?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_versions: {
+        parameters: {
+            query?: {
+                /** @description A version number (versions) or an event id (events) to page from. */
+                before?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionPage"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    label_now: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionInfo"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionInfo"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionInfo"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    version_changes: {
+        parameters: {
+            query?: {
+                /** @description `previous` (default) or `current`. */
+                against?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionChanges"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    version_diff: {
+        parameters: {
+            query: {
+                path: string;
+                /** @description `previous` (default) or `current`. */
+                against?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDiff"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    download_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    restore_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreResult"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

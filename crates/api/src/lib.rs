@@ -2,6 +2,7 @@
 //! and the OpenAPI description of every route.
 
 mod extract;
+pub mod history;
 pub mod ratelimit;
 pub mod routes;
 
@@ -69,6 +70,7 @@ where
         .merge(routes::ai::router())
         .merge(routes::agent::router())
         .merge(routes::comments::router())
+        .merge(routes::history::router())
         .with_state(ctx)
 }
 
@@ -133,6 +135,15 @@ where
         routes::comments::delete_thread,
         routes::comments::edit_comment,
         routes::comments::delete_comment,
+        routes::history::list_versions,
+        routes::history::label_now,
+        routes::history::get_version,
+        routes::history::update_version,
+        routes::history::version_changes,
+        routes::history::version_diff,
+        routes::history::restore_version,
+        routes::history::download_version,
+        routes::history::list_events,
         routes::me::get_dictionary,
         routes::me::add_dictionary_word,
         routes::me::remove_dictionary_word,
@@ -211,6 +222,21 @@ where
         texink_db::comments::CommentThread,
         routes::comments::NewCommentThread,
         routes::comments::CommentBody,
+        routes::history::VersionInfo,
+        routes::history::VersionPage,
+        routes::history::Person,
+        routes::history::LabelBody,
+        routes::history::VersionChanges,
+        routes::history::FileChange,
+        routes::history::ChangeStatus,
+        routes::history::FileDiff,
+        routes::history::DiffHunk,
+        routes::history::DiffLine,
+        routes::history::RestoreBody,
+        routes::history::RestoreResult,
+        routes::history::EventPage,
+        routes::history::ActivityEvent,
+        texink_db::history::VersionKind,
         routes::comments::ThreadUpdate,
     )),
     modifiers(&BearerAuth)

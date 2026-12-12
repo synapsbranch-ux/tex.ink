@@ -10,6 +10,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::json;
 use texink_contracts::{ApiError, ErrorCode, ProjectRole};
 use texink_db::files::{Entry, EntryKind, NewEntry, NewUpload};
 use texink_db::projects::MemberProject;
@@ -18,6 +19,7 @@ use time::{Duration, OffsetDateTime};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::routes::history::file_event;
 use crate::routes::projects::member_project;
 use crate::{ApiContext, Bucket, CurrentUser};
 
@@ -291,6 +293,19 @@ pub async fn create_entry(
             entry
         }
     };
+    let kind = if entry.kind == EntryKind::Folder {
+        "folder"
+    } else {
+        "doc"
+    };
+    file_event(
+        &ctx,
+        id,
+        principal.user_id(),
+        "file.created",
+        json!({ "name": entry.name, "kind": kind }),
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(entry.into())))
 }
 
@@ -374,6 +389,25 @@ pub async fn update_entry(
         .files()
         .rename_move(id, entry_id, &name, parent)
         .await?;
+    if name != current.name {
+        file_event(
+            &ctx,
+            id,
+            principal.user_id(),
+            "file.renamed",
+            json!({ "from": current.name, "to": name }),
+        )
+        .await;
+    } else if parent != current.parent_id {
+        file_event(
+            &ctx,
+            id,
+            principal.user_id(),
+            "file.moved",
+            json!({ "name": name }),
+        )
+        .await;
+    }
     Ok(Json(entry.into()))
 }
 
@@ -387,7 +421,16 @@ pub async fn delete_entry(
     Path((id, entry_id)): Path<(Uuid, Uuid)>,
 ) -> Result<StatusCode, ApiError> {
     editable(&ctx, &principal, id).await?;
+    let entry = ctx.db.files().get(id, entry_id).await?;
     ctx.db.files().delete(id, entry_id).await?;
+    file_event(
+        &ctx,
+        id,
+        principal.user_id(),
+        "file.deleted",
+        json!({ "name": entry.name }),
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -650,6 +693,14 @@ pub async fn confirm_upload(
             create_uploaded(&ctx, &project, &upload, &hash, text, principal.user_id()).await?
         }
     };
+    file_event(
+        &ctx,
+        id,
+        principal.user_id(),
+        "file.uploaded",
+        json!({ "name": entry.name }),
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(entry.into())))
 }
 

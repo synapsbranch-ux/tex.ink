@@ -22,6 +22,7 @@ import { message, session } from '#lib/session.svelte.ts';
 import { AiAssist } from './ai.svelte.ts';
 import { Assistant } from './assistant.svelte.ts';
 import { Comments } from './comments.svelte.ts';
+import { History } from './history.svelte.ts';
 import { type FileEntry, isTextName, pathIndex, pathOf } from './tree.ts';
 
 export type CompileInfo = Schema<'CompileInfo'>;
@@ -79,6 +80,8 @@ export class Workspace {
 	readonly assistant: Assistant;
 	/** Review comments. */
 	readonly comments: Comments;
+	/** Versions and the activity feed. */
+	readonly history: History;
 	/** Set by the screen: a comment thread was selected (e.g. in the text). */
 	onCommentSelected: ((id: string) => void) | null = null;
 
@@ -87,6 +90,7 @@ export class Workspace {
 		this.ai = new AiAssist(this);
 		this.assistant = new Assistant(this);
 		this.comments = new Comments(this);
+		this.history = new History(this);
 	}
 
 	/** Reviewers, editors and owners may comment. */
@@ -210,6 +214,7 @@ export class Workspace {
 			provider.onEvent((ev) => {
 				this.readOnly = provider.readOnly;
 				if (ev.type === 'compile') void this.onCompileEvent(String(ev.compile_id));
+				if (ev.type === 'files') void this.refreshFiles();
 				if (ev.type === 'comment') {
 					void this.comments.onEvent(String(ev.thread_id), ev.deleted === true);
 				}
@@ -364,6 +369,11 @@ export class Workspace {
 			});
 		}
 		await this.refreshFiles();
+	}
+
+	/** Waits until the server has every keystroke of this tab. */
+	async flush() {
+		if (this.provider && this.status === 'connected') await this.provider.save();
 	}
 
 	// --- compiles --------------------------------------------------------------------

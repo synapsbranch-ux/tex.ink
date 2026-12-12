@@ -280,6 +280,7 @@ pub async fn confirm_zip_import(
             .await?;
     }
     tracing::info!(project = %project_id, files = created.len(), "zip imported");
+    crate::history::first_version(&ctx.db, project_id, me).await;
     Ok((
         StatusCode::CREATED,
         Json(member_project(&ctx, project_id, me).await?.into()),
@@ -409,6 +410,7 @@ pub async fn copy_project(
             |ids| Some(texink_collab::text::copy_texts(&source_doc, ids)),
         )
         .await?;
+    crate::history::first_version(&ctx.db, copy, me).await;
     Ok((
         StatusCode::CREATED,
         Json(member_project(&ctx, copy, me).await?.into()),

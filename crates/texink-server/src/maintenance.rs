@@ -21,6 +21,10 @@ const LOCK_KEY: i64 = 0x7465_7869_6e6b_0001;
 
 /// Job kind of the maintenance pass.
 pub const KIND: &str = "maintenance.sweep";
+/// Job kind of the automatic project versions.
+pub const HISTORY_KIND: &str = "history.auto";
+const HISTORY_INTERVAL: Duration = Duration::from_secs(60);
+const HISTORY_BATCH: i64 = 200;
 
 /// Starts the background job runner with every job this server handles.
 pub fn spawn(state: AppState) {
@@ -39,6 +43,24 @@ pub fn spawn(state: AppState) {
         }
     })
     .every(KIND, KIND, serde_json::json!({}), INTERVAL)
+    .handle(HISTORY_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                texink_api::history::auto_save(state.db(), HISTORY_BATCH)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        HISTORY_KIND,
+        HISTORY_KIND,
+        serde_json::json!({}),
+        HISTORY_INTERVAL,
+    )
     .build();
     let shutdown = state.shutdown_token();
     state.spawn(runner.run(shutdown));

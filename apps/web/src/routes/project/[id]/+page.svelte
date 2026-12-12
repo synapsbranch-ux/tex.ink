@@ -6,6 +6,7 @@
 	import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
 	import FileTextIcon from '@lucide/svelte/icons/file-text';
 	import FilesIcon from '@lucide/svelte/icons/files';
+	import HistoryIcon from '@lucide/svelte/icons/history';
 	import ListTreeIcon from '@lucide/svelte/icons/list-tree';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 	import PanelLeftIcon from '@lucide/svelte/icons/panel-left';
@@ -41,6 +42,8 @@
 	import ConnectionBanner from '#lib/editor/connection-banner.svelte';
 	import FilePreview from '#lib/editor/file-preview.svelte';
 	import FileTree from '#lib/editor/file-tree.svelte';
+	import HistoryPanel from '#lib/editor/history-panel.svelte';
+	import HistoryView from '#lib/editor/history-view.svelte';
 	import LogPanel from '#lib/editor/log-panel.svelte';
 	import OutlinePanel from '#lib/editor/outline-panel.svelte';
 	import PanelHeader from '#lib/editor/panel-header.svelte';
@@ -65,7 +68,7 @@
 	let tool = $state<'table' | 'formula' | 'markdown' | 'packages' | null>(null);
 	let paletteOpen = $state(false);
 	let settingsOpen = $state(false);
-	type SideTab = 'files' | 'outline' | 'search' | 'review';
+	type SideTab = 'files' | 'outline' | 'search' | 'review' | 'history';
 	let sideTab = $state<SideTab>('files');
 	let assistantOpen = $state(false);
 	let prefs = $state<Omit<EditorSettings, 'dark'>>(DEFAULT_SETTINGS);
@@ -178,6 +181,7 @@
 		{ id: 'screen.search', label: 'Search in all files', run: () => showSide('search') },
 		{ id: 'screen.assistant', label: 'Open the assistant', run: toggleAssistant },
 		{ id: 'screen.review', label: 'Review comments and suggestions', run: showReview },
+		{ id: 'screen.history', label: 'Show history', run: () => showSide('history') },
 		{
 			id: 'screen.side',
 			label: 'Show or hide the side panel',
@@ -225,7 +229,8 @@
 		{ value: 'files', label: 'Files', icon: FilesIcon },
 		{ value: 'outline', label: 'Outline', icon: ListTreeIcon },
 		{ value: 'search', label: 'Search', icon: SearchIcon },
-		{ value: 'review', label: 'Review', icon: MessagesSquareIcon }
+		{ value: 'review', label: 'Review', icon: MessagesSquareIcon },
+		{ value: 'history', label: 'History', icon: HistoryIcon }
 	] as const}
 
 	{#snippet sideTabList(vertical: boolean)}
@@ -235,7 +240,7 @@
 			aria-orientation={vertical ? 'vertical' : 'horizontal'}
 			class={vertical
 				? 'flex flex-col items-center gap-1'
-				: 'bg-muted grid grid-cols-4 gap-0.5 rounded-lg p-0.5'}
+				: 'bg-muted grid grid-cols-5 gap-0.5 rounded-lg p-0.5'}
 		>
 			{#each sideTabs as tab (tab.value)}
 				{@const selected = sideTab === tab.value && (narrow.current || sideOpen)}
@@ -257,7 +262,7 @@
 					onclick={() => showSide(tab.value)}
 				>
 					<tab.icon class="size-[18px]" />
-					{#if !vertical}<span>{tab.label}</span>{/if}
+					{#if !vertical}<span class="hidden sm:inline">{tab.label}</span>{/if}
 					{#if tab.value === 'review' && pending > 0}
 						<span
 							class={cn(
@@ -290,6 +295,15 @@
 			{:else if sideTab === 'search'}
 				{#if hide}<PanelHeader title="Search" onhide={hide} />{/if}
 				<div class="min-h-0 flex-1"><SearchPanel workspace={ws} /></div>
+			{:else if sideTab === 'history'}
+				<HistoryPanel
+					workspace={ws}
+					onhide={hide}
+					compact={narrow.current}
+					onselect={() => {
+						if (narrow.current) screen = 'source';
+					}}
+				/>
 			{:else}
 				{#if hide}<PanelHeader title="Review" onhide={hide} />{/if}
 				<div class="min-h-0 flex-1"><ReviewPanel workspace={ws} /></div>
@@ -298,7 +312,12 @@
 	{/snippet}
 
 	{#snippet sourcePanel()}
-		<div class="flex h-full min-h-0 flex-col">
+		<div class="relative flex h-full min-h-0 flex-col">
+			{#if ws.history.selected}
+				<div class="bg-background absolute inset-0 z-10">
+					<HistoryView workspace={ws} />
+				</div>
+			{/if}
 			{#if open?.kind === 'doc'}
 				<Toolbar
 					{view}

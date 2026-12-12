@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO history_pending (project_id, user_id)\n             SELECT $1, u FROM unnest($2::uuid[]) AS u\n             WHERE EXISTS (SELECT 1 FROM projects WHERE id = $1)\n             ON CONFLICT (project_id, user_id) DO UPDATE SET last_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "887c18426477953bb8f820262a863103b23fb50b1358b5d2ee694f1dde8c1d0d"
+}

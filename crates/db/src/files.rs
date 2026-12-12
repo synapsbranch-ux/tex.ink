@@ -195,36 +195,19 @@ impl Files<'_> {
         Ok(entry)
     }
 
-    /// Deletes an entry and everything below it, releasing blob references.
+    /// Deletes an entry and everything below it. A trigger gives back the
+    /// blob references of every deleted file.
     pub async fn delete(&self, project_id: Uuid, id: Uuid) -> DbResult<()> {
-        let mut tx = self.pool.begin().await?;
-        let blobs = sqlx::query_scalar!(
-            r#"WITH RECURSIVE subtree(id) AS (
-                 SELECT id FROM project_entries WHERE project_id = $1 AND id = $2
-                 UNION ALL
-                 SELECT e.id FROM project_entries e JOIN subtree s ON e.parent_id = s.id
-               )
-               SELECT e.blob_sha256 AS "sha!" FROM project_entries e
-               JOIN subtree s ON s.id = e.id WHERE e.blob_sha256 IS NOT NULL"#,
-            project_id,
-            id
-        )
-        .fetch_all(&mut *tx)
-        .await?;
         let deleted = sqlx::query!(
             "DELETE FROM project_entries WHERE project_id = $1 AND id = $2",
             project_id,
             id
         )
-        .execute(&mut *tx)
+        .execute(self.pool)
         .await?;
         if deleted.rows_affected() == 0 {
             return Err(DbError::NotFound("file"));
         }
-        for sha in blobs {
-            release_blob(&mut tx, &sha).await?;
-        }
-        tx.commit().await?;
         Ok(())
     }
 

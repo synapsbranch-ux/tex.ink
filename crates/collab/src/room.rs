@@ -128,6 +128,8 @@ pub(crate) struct Room {
     presence: HashMap<u64, Presence>,
     /// Edits made here, not yet in the log.
     pending: Vec<Vec<u8>>,
+    /// People whose edits are in `pending`, for the project history.
+    authors: HashSet<Uuid>,
     /// Log rows already applied to `doc`.
     in_log: HashSet<i64>,
     /// Highest log id seen.
@@ -166,6 +168,7 @@ impl Room {
             conns: HashMap::new(),
             presence: HashMap::new(),
             pending: Vec::new(),
+            authors: HashSet::new(),
             in_log: ids.into_iter().collect(),
             cursor,
             empty_since: Some(Instant::now()),
@@ -418,7 +421,9 @@ impl Room {
             self.kick(conn, close::BAD_MESSAGE, "update could not be applied");
             return false;
         }
+        let user_id = state.user_id;
         self.pending.push(data.clone());
+        self.authors.insert(user_id);
         self.broadcast(Some(conn), protocol::sync_update(data));
         true
     }
@@ -441,8 +446,10 @@ impl Room {
             self.send(conn, refusal);
             return;
         }
-        match change(&self.doc, state.user_id) {
+        let user_id = state.user_id;
+        match change(&self.doc, user_id) {
             Ok(Some(update)) => {
+                self.authors.insert(user_id);
                 self.pending.push(update.clone());
                 self.broadcast(None, protocol::sync_update(update));
             }
@@ -725,6 +732,16 @@ impl Room {
         }
         self.note_written(written);
         self.pending.clear();
+        let authors: Vec<Uuid> = self.authors.drain().collect();
+        if let Err(error) = self
+            .hub
+            .db
+            .history()
+            .note_edit(self.project_id, &authors)
+            .await
+        {
+            tracing::warn!(%error, project_id = %self.project_id, "could not record who edited");
+        }
         true
     }
 

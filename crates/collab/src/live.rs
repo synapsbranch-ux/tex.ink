@@ -135,8 +135,8 @@ pub fn apply(doc: &Doc, file: Uuid, base: &str, target: &str, typed: bool) -> Ap
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use yrs::updates::decoder::Decode;
     use yrs::Update;
+    use yrs::updates::decoder::Decode;
 
     fn doc_from(update: &[u8]) -> Doc {
         let doc = Doc::new();

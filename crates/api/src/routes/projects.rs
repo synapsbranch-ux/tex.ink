@@ -319,6 +319,7 @@ pub async fn create_project(
         })
         .await?;
     if body.starter == Some(false) {
+        crate::history::first_version(&ctx.db, id, me).await;
         let project = member_project(&ctx, id, me).await?;
         return Ok((StatusCode::CREATED, Json(project.into())));
     }
@@ -347,6 +348,7 @@ pub async fn create_project(
             },
         )
         .await?;
+    crate::history::first_version(&ctx.db, id, me).await;
     let project = member_project(&ctx, id, me).await?;
     Ok((StatusCode::CREATED, Json(project.into())))
 }

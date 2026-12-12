@@ -149,3 +149,27 @@ test('comments screenshot', async ({ page }) => {
 	await page.waitForTimeout(400);
 	await shot(page, '11-comments');
 });
+
+test('history screenshot', async ({ page }) => {
+	await signIn(page, someone('sami'));
+	await newProject(page, 'Thesis draft');
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText('\\section{Method}\nWe measure the error on three datasets.\n\n');
+	await page.getByRole('tab', { name: 'History' }).click();
+	const panel = page.getByTestId('history-panel');
+	await panel.getByRole('button', { name: 'Label the current version' }).click();
+	await panel.getByLabel('Version label').fill('Sent to supervisor');
+	await panel.getByRole('button', { name: 'Save' }).click();
+	await expect(panel.getByTestId('history-version').first()).toContainText('Sent to supervisor');
+	await cursorOnLine(page, 'We measure');
+	await page.keyboard.press('End');
+	await page.keyboard.insertText(' Results improve by 12 percent.');
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText('\\section{Conclusion}\nThe method works.\n\n');
+	await panel.getByTestId('history-version').first().click();
+	const view = page.getByTestId('history-view');
+	await view.getByRole('button', { name: 'Vs. now' }).click();
+	await expect(view.getByTestId('history-diff')).toContainText('Conclusion');
+	await page.waitForTimeout(400);
+	await shot(page, '13-history');
+});

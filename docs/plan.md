@@ -52,7 +52,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **R1. Comments.** Anchored threads, replies, resolve, reopen, assign, mentions, edit and delete, review panel. Depends on: C1, W4.
 - [x] **R2. Suggestions.** Suggest mode, reviewer forced into it, accept and reject one, selection or all, discussion per suggestion. Depends on: R1. Done ahead of R1 because AI agent edits arrive as suggestions; per-suggestion discussion comes with R1 comments.
 - [ ] **R3. Chat.** Project chat with history, mentions, unread counters. Depends on: C1.
-- [ ] **R4. History.** Automatic versions, labels, diffs, restore file and project, version zip, activity feed, history depth by plan. Depends on: C1, A4.
+- [x] **R4. History.** Automatic versions, labels, diffs, restore file and project, version zip, activity feed, history depth by plan. Depends on: C1, A4. Done: automatic versions after 2 minutes idle or 30 minutes of editing, labels, changes and line diffs against the previous version or now, restore of a file or the whole project (saved as versions before and after), version zip, activity feed, plan depth applied when reading.
 
 ## Phase 6. Sharing and teams
 

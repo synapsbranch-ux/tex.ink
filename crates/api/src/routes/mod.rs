@@ -5,6 +5,7 @@ pub mod collab;
 pub mod comments;
 pub mod compile;
 pub mod files;
+pub mod history;
 pub mod imports;
 pub mod me;
 pub mod plans;
