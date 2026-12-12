@@ -70,4 +70,27 @@ test('product screenshots', async ({ page }) => {
 	await page.getByRole('tab', { name: /Review/ }).click();
 	await page.waitForTimeout(500);
 	await shot(page, '07-suggestions-review');
+
+	// The assistant fixes an error; its change arrives as a suggestion.
+	await page.getByRole('tab', { name: /Review/ }).click();
+	await page.getByTestId('review-panel').getByRole('button', { name: 'Reject all' }).click();
+	await page.getByRole('button', { name: 'Editing' }).click();
+	await cursorOnLine(page, 'We study');
+	await page.keyboard.insertText('\\undefinedcommand\n');
+	await page.getByRole('button', { name: 'Compile', exact: true }).click();
+	await expect(log.getByRole('button', { name: 'Fix with AI' }).first()).toBeVisible({
+		timeout: 60_000
+	});
+	await page.getByRole('button', { name: 'Assistant' }).click();
+	const assistant = page.getByTestId('assistant');
+	await assistant.getByLabel('Message to the assistant').fill('Fix the compile errors');
+	await assistant.getByRole('button', { name: 'Send' }).click();
+	await expect(assistant.getByTestId('assistant-text').last()).toContainText('compiles now', {
+		timeout: 90_000
+	});
+	await page.waitForTimeout(500);
+	await shot(page, '08-assistant-fixed-error');
+	await assistant.getByRole('button', { name: /Review 1 suggestion/ }).click();
+	await page.waitForTimeout(500);
+	await shot(page, '09-assistant-suggestion-review');
 });
