@@ -96,12 +96,14 @@ jobs:
         run: |
           cargo run --quiet --locked -p texink-server -- --print-openapi > /tmp/openapi.json
           diff -u packages/api-client/openapi.json /tmp/openapi.json
-      - name: Browser tests (web app against this server and a fake OIDC provider)
+      - name: Browser tests (web app against this server, a compile worker and a fake OIDC provider)
         run: |
-          cargo build --quiet --locked -p texink-server
+          cargo build --quiet --locked -p texink-server -p texink-compiler
           pnpm --filter @texink/web build
           pnpm --filter @texink/e2e exec playwright install --with-deps chromium
-          E2E_SERVER_BIN="$GITHUB_WORKSPACE/target/debug/texink-server" pnpm --filter @texink/e2e e2e
+          E2E_SERVER_BIN="$GITHUB_WORKSPACE/target/debug/texink-server" \
+          E2E_COMPILER_BIN="$GITHUB_WORKSPACE/target/debug/texink-compiler" \
+            pnpm --filter @texink/e2e e2e
 
   web:
     name: Web (format, typecheck, lint, test, API client drift)

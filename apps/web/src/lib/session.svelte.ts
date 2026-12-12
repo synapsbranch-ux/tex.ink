@@ -5,6 +5,7 @@ import {
 	type ApiClient,
 	type Schema
 } from '@texink/api-client';
+import { clearOffline } from '@texink/collab-client';
 
 type Status = 'loading' | 'signed-out' | 'signed-in' | 'error';
 
@@ -101,6 +102,8 @@ class AppSession {
 
 	/** Ends the session here and at the identity provider. */
 	async signOut(): Promise<void> {
+		// Offline copies of projects must not outlive the session on this browser.
+		await clearOffline().catch(() => undefined);
 		const url = await this.oidc?.signOut();
 		this.me = null;
 		this.status = 'signed-out';
@@ -109,6 +112,7 @@ class AppSession {
 
 	/** Drops the session without visiting the provider (after deletion). */
 	forget(): void {
+		void clearOffline().catch(() => undefined);
 		void this.oidc?.signOut();
 		this.me = null;
 		this.status = 'signed-out';

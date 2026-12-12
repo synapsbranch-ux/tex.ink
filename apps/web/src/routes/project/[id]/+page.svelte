@@ -1,168 +1,238 @@
 <script lang="ts">
+	import type { EditorView } from '@codemirror/view';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import CommandIcon from '@lucide/svelte/icons/command';
+	import PlayIcon from '@lucide/svelte/icons/play';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { page } from '$app/state';
-	import type { Schema } from '@texink/api-client';
+	import { DEFAULT_SETTINGS, type EditorSettings } from '@texink/editor';
 	import {
 		Alert,
 		AlertDescription,
 		Badge,
 		Button,
-		Card,
-		CardContent,
-		CardDescription,
-		CardHeader,
-		CardTitle,
-		Label,
-		Skeleton
+		mode,
+		Skeleton,
+		Spinner,
+		Tabs,
+		TabsContent,
+		TabsList,
+		TabsTrigger
 	} from '@texink/ui';
+	import { Pane, PaneGroup, PaneResizer } from 'paneforge';
 
-	import { formatBytes } from '#lib/format.ts';
-	import { message, session } from '#lib/session.svelte.ts';
-	import Select from '#lib/ui/select.svelte';
+	import CodeEditor from '#lib/editor/code-editor.svelte';
+	import CommandPalette from '#lib/editor/command-palette.svelte';
+	import ConnectionBanner from '#lib/editor/connection-banner.svelte';
+	import FilePreview from '#lib/editor/file-preview.svelte';
+	import FileTree from '#lib/editor/file-tree.svelte';
+	import LogPanel from '#lib/editor/log-panel.svelte';
+	import OutlinePanel from '#lib/editor/outline-panel.svelte';
+	import PdfViewer from '#lib/editor/pdf-viewer.svelte';
+	import PeerList from '#lib/editor/peer-list.svelte';
+	import SearchPanel from '#lib/editor/search-panel.svelte';
+	import SettingsDialog from '#lib/editor/settings-dialog.svelte';
+	import ToolDialogs from '#lib/editor/tool-dialogs.svelte';
+	import Toolbar from '#lib/editor/toolbar.svelte';
+	import { Workspace } from '#lib/editor/workspace.svelte.ts';
+	import { session } from '#lib/session.svelte.ts';
 
-	// The project page. The editor (three columns, PDF panel) arrives with
-	// the editor package; until then this page shows the project's files
-	// and settings.
+	// The editor screen: files and outline, the source editor, and the PDF with its log.
 
 	const id = $derived(page.params.id ?? '');
-	let project = $state<Schema<'Project'> | null>(null);
-	let files = $state<Schema<'FileEntry'>[]>([]);
-	let error = $state<string | null>(null);
-	let saved = $state<string | null>(null);
+	let workspace = $state<Workspace | null>(null);
+	let view = $state<EditorView | null>(null);
+	let visual = $state(false);
+	let tool = $state<'table' | 'formula' | 'markdown' | 'packages' | null>(null);
+	let paletteOpen = $state(false);
+	let settingsOpen = $state(false);
+	let sideTab = $state('files');
+	let prefs = $state<Omit<EditorSettings, 'dark'>>(DEFAULT_SETTINGS);
 
 	$effect(() => {
-		const projectId = id;
-		Promise.all([
-			session.api.GET('/api/v1/projects/{id}', { params: { path: { id: projectId } } }),
-			session.api.GET('/api/v1/projects/{id}/files', { params: { path: { id: projectId } } })
-		])
-			.then(([p, f]) => {
-				project = p.data ?? null;
-				files = f.data ?? [];
+		const ws = new Workspace(id);
+		workspace = ws;
+		void ws.start();
+		return () => ws.destroy();
+	});
+
+	$effect(() => {
+		session.api
+			.GET('/api/v1/me/preferences')
+			.then(({ data }) => {
+				if (!data) return;
+				prefs = {
+					font_family: data.font_family as EditorSettings['font_family'],
+					font_size: data.font_size,
+					line_height: data.line_height,
+					syntax_theme: data.syntax_theme as EditorSettings['syntax_theme'],
+					keymap: data.keymap as EditorSettings['keymap'],
+					line_wrapping: data.line_wrapping
+				};
+				visual = data.default_mode === 'visual';
 			})
-			.catch((e) => (error = message(e)));
-	});
-
-	/** Full path of each entry, for display and the main document choice. */
-	const paths = $derived.by(() => {
-		const byId = new Map(files.map((f) => [f.id, f]));
-		const pathOf = (entry: Schema<'FileEntry'>): string => {
-			const parent = entry.parent_id ? byId.get(entry.parent_id) : undefined;
-			return parent ? `${pathOf(parent)}/${entry.name}` : entry.name;
-		};
-		return files
-			.map((entry) => ({ entry, path: pathOf(entry) }))
-			.sort((a, b) => a.path.localeCompare(b.path));
-	});
-
-	const owner = $derived(project?.role === 'owner');
-
-	async function update(body: Schema<'UpdateProject'>) {
-		saved = null;
-		try {
-			const { data } = await session.api.PATCH('/api/v1/projects/{id}', {
-				params: { path: { id } },
-				body
+			.catch(() => {
+				// Defaults are fine.
 			});
-			if (data) project = data;
-			saved = 'Settings saved.';
-		} catch (e) {
-			error = message(e);
+	});
+
+	const settings = $derived<EditorSettings>({ ...prefs, dark: mode.current === 'dark' });
+	const open = $derived(workspace?.openEntry ?? null);
+
+	function keydown(event: KeyboardEvent) {
+		const mod = event.ctrlKey || event.metaKey;
+		if ((mod && event.key === 'Enter') || (mod && event.key.toLowerCase() === 's')) {
+			event.preventDefault();
+			void workspace?.startCompile();
+		} else if ((mod && event.shiftKey && event.key.toLowerCase() === 'p') || event.key === 'F1') {
+			event.preventDefault();
+			paletteOpen = true;
 		}
 	}
+
+	const screenCommands = $derived([
+		{
+			id: 'screen.compile',
+			label: 'Compile',
+			shortcut: 'Mod-Enter',
+			run: () => workspace?.startCompile()
+		},
+		{
+			id: 'screen.clean',
+			label: 'Compile from scratch (clear cached files)',
+			run: () => workspace?.startCompile({ clean: true })
+		},
+		{ id: 'screen.files', label: 'Show files', run: () => (sideTab = 'files') },
+		{ id: 'screen.outline', label: 'Show outline', run: () => (sideTab = 'outline') },
+		{ id: 'screen.search', label: 'Search in all files', run: () => (sideTab = 'search') },
+		{ id: 'screen.visual', label: 'Switch to visual mode', run: () => (visual = true) },
+		{ id: 'screen.code', label: 'Switch to code mode', run: () => (visual = false) },
+		{ id: 'screen.table', label: 'Insert a table', run: () => (tool = 'table') },
+		{ id: 'screen.formula', label: 'Formula editor', run: () => (tool = 'formula') },
+		{ id: 'screen.markdown', label: 'Paste Markdown as LaTeX', run: () => (tool = 'markdown') },
+		{ id: 'screen.packages', label: 'Packages', run: () => (tool = 'packages') },
+		{ id: 'screen.settings', label: 'Project settings', run: () => (settingsOpen = true) }
+	]);
 </script>
 
-<svelte:head><title>{project?.name ?? 'Project'} · TexInk</title></svelte:head>
+<svelte:window onkeydown={keydown} />
+<svelte:head><title>{workspace?.project?.name ?? 'Project'} · TexInk</title></svelte:head>
 
-<div class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
-	<div class="flex items-center gap-3">
-		<Button variant="ghost" size="icon" href="/projects" aria-label="Back to projects">
-			<ArrowLeftIcon />
-		</Button>
-		{#if project}
-			<h1 class="text-2xl font-semibold tracking-tight">{project.name}</h1>
-			<Badge variant="secondary">{project.role}</Badge>
-		{:else}
-			<Skeleton class="h-8 w-64" />
+{#if workspace}
+	{@const ws = workspace}
+	<div class="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col">
+		<header class="flex items-center gap-2 border-b px-2 py-1.5">
+			<Button variant="ghost" size="icon" href="/projects" aria-label="Back to projects">
+				<ArrowLeftIcon />
+			</Button>
+			{#if ws.project}
+				<h1 class="truncate font-semibold">{ws.project.name}</h1>
+				<Badge variant="secondary">{ws.project.role}</Badge>
+			{:else}
+				<Skeleton class="h-6 w-48" />
+			{/if}
+			<div class="ml-auto flex items-center gap-2">
+				<PeerList workspace={ws} />
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label="Command palette"
+					onclick={() => (paletteOpen = true)}
+				>
+					<CommandIcon />
+				</Button>
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label="Project settings"
+					onclick={() => (settingsOpen = true)}
+				>
+					<SettingsIcon />
+				</Button>
+				{#if ws.compiling}
+					<Button variant="outline" onclick={() => ws.stopCompile()}>
+						<Spinner /> Stop
+					</Button>
+				{:else}
+					<Button onclick={() => ws.startCompile()} disabled={!ws.project}>
+						<PlayIcon /> Compile
+					</Button>
+				{/if}
+			</div>
+		</header>
+		<ConnectionBanner workspace={ws} />
+		{#if ws.error}
+			<Alert variant="destructive" class="rounded-none border-x-0">
+				<AlertDescription>{ws.error}</AlertDescription>
+			</Alert>
 		{/if}
+		<PaneGroup direction="horizontal" autoSaveId="texink-editor-columns" class="min-h-0 flex-1">
+			<Pane defaultSize={18} minSize={10} collapsible>
+				<Tabs bind:value={sideTab} class="flex h-full min-h-0 flex-col gap-0">
+					<TabsList class="m-1 w-[calc(100%-0.5rem)]">
+						<TabsTrigger value="files">Files</TabsTrigger>
+						<TabsTrigger value="outline">Outline</TabsTrigger>
+						<TabsTrigger value="search">Search</TabsTrigger>
+					</TabsList>
+					<TabsContent value="files" class="min-h-0 flex-1">
+						<FileTree workspace={ws} />
+					</TabsContent>
+					<TabsContent value="outline" class="min-h-0 flex-1">
+						<OutlinePanel workspace={ws} />
+					</TabsContent>
+					<TabsContent value="search" class="min-h-0 flex-1">
+						<SearchPanel workspace={ws} />
+					</TabsContent>
+				</Tabs>
+			</Pane>
+			<PaneResizer class="bg-border hover:bg-primary/40 w-1 transition-colors" />
+			<Pane defaultSize={44} minSize={20}>
+				<div class="flex h-full min-h-0 flex-col">
+					{#if open?.kind === 'doc'}
+						<Toolbar
+							{view}
+							disabled={!ws.canEdit}
+							{visual}
+							onvisual={(v) => (visual = v)}
+							ontool={(t) => (tool = t)}
+						/>
+						<div class="min-h-0 flex-1">
+							{#key open.id}
+								<CodeEditor
+									workspace={ws}
+									fileId={open.id}
+									{settings}
+									{visual}
+									onview={(v) => (view = v)}
+								/>
+							{/key}
+						</div>
+					{:else if open}
+						<FilePreview projectId={ws.id} entry={open} />
+					{:else if ws.project}
+						<p class="text-muted-foreground p-6 text-sm">Choose a file to edit.</p>
+					{/if}
+				</div>
+			</Pane>
+			<PaneResizer class="bg-border hover:bg-primary/40 w-1 transition-colors" />
+			<Pane defaultSize={38} minSize={15}>
+				<PaneGroup direction="vertical" autoSaveId="texink-editor-output">
+					<Pane defaultSize={72} minSize={20}>
+						<PdfViewer
+							url={ws.shown?.outputs.pdf ?? null}
+							highlight={ws.highlight}
+							onjump={(p, x, y) => ws.inverseSync(p, x, y)}
+						/>
+					</Pane>
+					<PaneResizer class="bg-border hover:bg-primary/40 h-1 transition-colors" />
+					<Pane defaultSize={28} minSize={8} collapsible>
+						<LogPanel workspace={ws} />
+					</Pane>
+				</PaneGroup>
+			</Pane>
+		</PaneGroup>
 	</div>
-
-	{#if error}
-		<Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
-	{/if}
-
-	{#if project}
-		<div class="grid gap-6 md:grid-cols-[1fr_20rem]">
-			<Card>
-				<CardHeader>
-					<CardTitle>Files</CardTitle>
-					<CardDescription>{files.length} entries</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<ul class="divide-y text-sm">
-						{#each paths as { entry, path } (entry.id)}
-							<li class="flex items-center justify-between py-1.5">
-								<span class={entry.kind === 'folder' ? 'font-medium' : ''}>
-									{path}{entry.kind === 'folder' ? '/' : ''}
-								</span>
-								{#if entry.kind !== 'folder'}
-									<span class="text-muted-foreground text-xs">{formatBytes(entry.size)}</span>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-				</CardContent>
-			</Card>
-			<Card>
-				<CardHeader>
-					<CardTitle>Settings</CardTitle>
-					{#if !owner}<CardDescription>Only the owner can change these.</CardDescription>{/if}
-				</CardHeader>
-				<CardContent class="grid gap-4">
-					<div class="grid gap-2">
-						<Label for="main-document">Main document</Label>
-						<Select
-							id="main-document"
-							disabled={!owner}
-							value={project.main_document_id ?? ''}
-							onchange={(e) => update({ main_document_id: e.currentTarget.value || null })}
-						>
-							<option value="" disabled>Choose a document</option>
-							{#each paths.filter((p) => p.entry.kind === 'doc') as { entry, path } (entry.id)}
-								<option value={entry.id}>{path}</option>
-							{/each}
-						</Select>
-					</div>
-					<div class="grid gap-2">
-						<Label for="compiler">Compiler</Label>
-						<Select
-							id="compiler"
-							disabled={!owner}
-							value={project.compiler}
-							onchange={(e) =>
-								update({ compiler: e.currentTarget.value as Schema<'CompilerName'> })}
-						>
-							<option value="pdflatex">pdfLaTeX</option>
-							<option value="xelatex">XeLaTeX</option>
-							<option value="lualatex">LuaLaTeX</option>
-							<option value="latex">LaTeX</option>
-						</Select>
-					</div>
-					<div class="grid gap-2">
-						<Label for="spellcheck">Spellcheck language</Label>
-						<Select
-							id="spellcheck"
-							disabled={!owner}
-							value={project.spellcheck_language}
-							onchange={(e) => update({ spellcheck_language: e.currentTarget.value })}
-						>
-							<option value="en">English</option>
-							<option value="fr">French</option>
-						</Select>
-					</div>
-					{#if saved}<p class="text-muted-foreground text-sm" role="status">{saved}</p>{/if}
-				</CardContent>
-			</Card>
-		</div>
-	{/if}
-</div>
+	<ToolDialogs bind:tool {view} workspace={ws} />
+	<CommandPalette bind:open={paletteOpen} {view} extra={screenCommands} />
+	<SettingsDialog bind:open={settingsOpen} workspace={ws} />
+{/if}

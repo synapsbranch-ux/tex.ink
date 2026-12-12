@@ -16,10 +16,21 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
+		"@codemirror/autocomplete": "6.20.4",
+		"@codemirror/commands": "6.11.2",
+		"@codemirror/language": "6.13.1",
+		"@codemirror/search": "6.7.3",
+		"@codemirror/state": "6.7.6",
+		"@codemirror/view": "6.44.3",
 		"@lucide/svelte": "1.91.0",
 		"@texink/api-client": "workspace:*",
+		"@texink/collab-client": "workspace:*",
+		"@texink/editor": "workspace:*",
 		"@texink/ui": "workspace:*",
-		"mode-watcher": "1.1.0"
+		"mathlive": "0.111.4",
+		"mode-watcher": "1.1.0",
+		"paneforge": "1.0.2",
+		"pdfjs-dist": "6.5.438"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-static": "4.0.1",

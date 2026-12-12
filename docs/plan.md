@@ -28,21 +28,21 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **W1. Shared packages.** `ui` (Tailwind + shadcn-svelte, light and dark), `api-client` generated from OpenAPI, OIDC PKCE client with bounded refresh, fetch timeouts. Depends on: F6, A1.
 - [x] **W2. Web app shell and dashboard.** Sign-in flow, dashboard with every project action, invitations list, account pages (profile, security link-out to Zitadel, preferences, tokens, plan and usage, deletion). Depends on: W1, A3.
 - [x] **W3. Editor package.** CodeMirror 6 LaTeX language, folding, matching, outline, autocompletion sources, action registry with toolbar, palette and shortcuts, visual mode, formula editor (MathLive), table generator, Markdown to LaTeX, package manager, preferences. Depends on: W1.
-- [ ] **W4. Editor screen.** Three resizable columns, file tree with drag and drop, search, PDF panel with pdf.js, log panel, side panel frame. Depends on: W2, W3, A4.
+- [x] **W4. Editor screen.** Three resizable columns, file tree with drag and drop, search, PDF panel with pdf.js, log panel, side panel frame. Depends on: W2, W3, A4.
 - [ ] **W5. Spellcheck.** Hunspell WASM in a worker, en and fr dictionaries, LaTeX-aware extraction, personal dictionary. Depends on: W3.
 
 ## Phase 3. Collaboration
 
 - [x] **C1. Collab server.** `collab` crate: `yrs` document per project, y-sync + awareness over one socket per tab, TexInk event channel, short-lived collab tokens bound to user, project and role, update log batching, snapshots, compaction, eviction. Depends on: A3, F7.
 - [x] **C2. Multi-replica.** Document lease rows, socket relay to the owner replica, lease expiry and rebuild, live role change and removal. Yjs (Node) <-> `yrs` cross-implementation test with reconnect and concurrent edits. Depends on: C1.
-- [ ] **C3. Collab client.** `collab-client` package: provider, reconnect with backoff, offline buffer, presence, follow mode, connection banner. Depends on: C1, W3.
+- [x] **C3. Collab client.** `collab-client` package: provider, reconnect with backoff, offline buffer, presence, follow mode, connection banner. Depends on: C1, W3.
 
 ## Phase 4. Compilation
 
 - [x] **K1. Log parser.** `latex-log` crate: port of the v1 parser with fixtures (LaTeX, BibTeX, Biber). Depends on: F1.
 - [~] **K2. Compiler worker.** `texink-compiler`: dial-out connection with worker key, slots, manifest fetch by hash, per-project cache, latexmk run, sandbox tier detection and drivers (gVisor, bwrap, plain), presigned upload, stop and cache clear. TeX Live 2026 image hardening. Depends on: F5.
 - [x] **K3. Scheduler.** `compile` crate: queue table, deficit round robin by account weight, concurrency per plan, replace-waiting rule, one compile per project, warm-worker affinity, freshness flush before compile, results pushed to editors, output expiry. Depends on: K1, K2, C1, A2.
-- [~] **K4. SyncTeX.** `synctex` crate and both jump directions in the editor. Depends on: K3, W4.
+- [x] **K4. SyncTeX.** `synctex` crate and both jump directions in the editor. Depends on: K3, W4.
 - [~] **K5. Sandbox suite.** `tests/sandbox/` malicious documents run in CI against the compiler image; texcount, pandoc and figure previews through the same sandbox. Depends on: K2.
 
 ## Phase 5. Review and history
@@ -94,7 +94,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 - K5: the suite (12 cases) passes on the gVisor, namespace and plain tiers and runs in CI on all three (gVisor pinned by version and SHA-512). Still open: texcount, pandoc and figure previews through the sandbox, which land with the features that use them (A5 Markdown import, W word count, I2 figures).
 
-- K4: the `synctex` crate (checked against the `synctex` command-line tool on a real pdfTeX file) and the forward and inverse API routes are done; the editor and PDF viewer side lands with W4.
+- K4: the `synctex` crate (checked against the `synctex` command-line tool on a real pdfTeX file) and the forward and inverse API routes are done; both jump directions work in the editor (Ctrl/Cmd+click a line, double-click the PDF), proven by the browser tests.
 
 - K2: the worker, protocol, per-project cache, namespace and plain sandbox tiers, time limit and stop are done and tested with real latexmk. The gVisor tier is done (see K5); hardening the TeX Live 2026 image comes with the compiler image in D1.
 
@@ -112,6 +112,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 - F6: health, readiness, metrics, OpenAPI, request ids, timeouts, security headers, static SPA serving and graceful shutdown are done; `/collab` is mounted (C1); `/mcp` mounts with I3.
 - F8: Rust checks with PostgreSQL, OpenAPI drift and secret scanning run; a `web` job runs prettier, `pnpm -r check/lint/test` and a schema.d.ts drift check.
+- C3: `@texink/collab-client`: provider for `/collab` (sync, TexInk events, `save`/`saved`, role changes), reconnect with jittered exponential backoff and a fresh token, stop on 4403/refused token, reload on 4400, wait while offline, IndexedDB offline buffer per user and project (cleared on sign-out), presence with file and cursor, follow mode, CodeMirror binding. Unit tests run against an in-memory server speaking the same frames; the browser tests cover the real server.
+- W4: the project page is the editor: resizable columns (files/outline/search, editor with toolbar, PDF over log), file tree with keyboard use, create, rename, move by drag and drop, delete and upload, project-wide search in the live documents, pdf.js viewer with zoom and SyncTeX, log panel with filters and jump to line, command palette, table/formula/Markdown/package dialogs, connection banner, people avatars with follow. The comments/chat side panel arrives with R1/R3, which fill it. The browser tests run a real compile worker.
 - W3: `@texink/editor` (framework-free, used by W4): own Lezer LaTeX grammar (highlighting, folding of environments and sections, `\begin`/`\end` matching, outline), completion (commands, environments, packages, labels, bib keys, files via a `projectIndex` facet), one action registry for toolbar, palette search and shortcuts, settings compartments (font, size, line height, five light/dark themes, vim/emacs, wrapping), visual mode (decorations only; MathLive typesets formulas), formula editor helpers plus a lazily loaded MathLive field, table generator (booktabs/ruled/plain, parse back, paste from spreadsheets), Markdown to LaTeX, package manager. Unit tested in jsdom; the MathLive field and the toolbar UI are exercised in the browser with W4.
 - W2: `apps/web` (SvelteKit 3 SPA served by texink-server with a hash-based CSP): sign-in/out, dashboard (views, workspace filter, sort, search, blank project with starter `main.tex`, zip import, rename, copy, archive, trash, restore, delete, move, leave, zip download), project page with files and settings, account pages (profile, security link-out, preferences, plan and usage, tokens, deletion). Proven by Playwright against the real server and a fake OIDC provider (`tests/e2e`, run in CI). Moved to the items that add their APIs: the invitations list and ownership transfer picker (S1, members), create from template (S4); the project page becomes the editor in W4.
 - W1: `@texink/ui` (shadcn-svelte style on bits-ui 2, Tailwind 4, light/dark via mode-watcher), `@texink/api-client` (openapi-fetch, timeouts, bearer + one refresh retry, OIDC PKCE session with bounded single-flight refresh), `GET /api/v1/client-config` for the issuer, client id and scopes.

@@ -276,7 +276,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The project's most recent compile. */
+        /** The project's most recent compile; `204` when the project was never compiled. */
         get: operations["latest_compile"];
         put?: never;
         /**
@@ -1861,6 +1861,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CompileInfo"];
                 };
+            };
+            /** @description Never compiled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: {
                 headers: {

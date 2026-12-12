@@ -26,3 +26,4 @@ export {
 	type SocketLike,
 	TokenRefused
 } from './provider';
+export { yUndoManagerKeymap } from 'y-codemirror.next';

@@ -292,7 +292,7 @@ async fn queued_compiles_are_replaced_and_stopped(pool: PgPool) {
     let (status, body) = app.post(&uri, Some(&token), json!({})).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     let (status, _) = app.get(&uri, Some(&token)).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(status, StatusCode::NO_CONTENT);
 
     new_doc(
         &app,

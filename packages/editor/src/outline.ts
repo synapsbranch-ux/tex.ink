@@ -1,4 +1,4 @@
-import { syntaxTree } from '@codemirror/language';
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 
 import { argumentText, SECTION_LEVELS } from './lang';
@@ -15,10 +15,15 @@ export interface OutlineEntry {
 	starred: boolean;
 }
 
-/** The document's sectioning commands, in order. */
-export function outline(state: EditorState): OutlineEntry[] {
+/**
+ * The document's sectioning commands, in order. `timeout` (ms) bounds how long it may
+ * parse the rest of a long document first; 0 uses what is parsed already.
+ */
+export function outline(state: EditorState, timeout = 0): OutlineEntry[] {
 	const entries: OutlineEntry[] = [];
-	syntaxTree(state).iterate({
+	const tree =
+		(timeout > 0 && ensureSyntaxTree(state, state.doc.length, timeout)) || syntaxTree(state);
+	tree.iterate({
 		enter: (ref) => {
 			if (ref.name === 'Comment') return false;
 			if (ref.name !== 'CommandName') return;

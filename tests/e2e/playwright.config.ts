@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const root = new URL('../..', import.meta.url).pathname;
 const serverPort = 8090;
 const oidcPort = 4455;
+const workerKey = 'e2e-worker-key-that-is-long-enough-123';
 
 export default defineConfig({
 	testDir: './specs',
@@ -47,7 +48,24 @@ export default defineConfig({
 					process.env.E2E_DATABASE_URL ?? 'postgres://texink:texink@localhost:5432/texink',
 				TEXINK_STORAGE__BACKEND: 'local',
 				TEXINK_STORAGE__LOCAL_PATH: '/tmp/texink-e2e-storage',
+				TEXINK_COMPILE__WORKER_KEY: workerKey,
 				SQLX_OFFLINE: 'true',
+				NO_PROXY: '127.0.0.1,localhost'
+			}
+		},
+		{
+			// A compile worker with latexmk, dialing the server like in production.
+			command: process.env.E2E_COMPILER_BIN
+				? `${process.env.E2E_COMPILER_BIN} --cache-dir /tmp/texink-e2e-cache`
+				: 'cargo run -q -p texink-compiler -- --cache-dir /tmp/texink-e2e-cache',
+			cwd: root,
+			wait: { stdout: /texink-compiler starting/ },
+			timeout: 300_000,
+			reuseExistingServer: !process.env.CI,
+			env: {
+				TEXINK_COMPILER_SERVER_URL: `http://127.0.0.1:${serverPort}`,
+				TEXINK_COMPILER_KEY: workerKey,
+				TEXINK_COMPILER_NAME: 'e2e',
 				NO_PROXY: '127.0.0.1,localhost'
 			}
 		}

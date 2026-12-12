@@ -944,7 +944,7 @@
         "tags": [
           "compile"
         ],
-        "summary": "The project's most recent compile.",
+        "summary": "The project's most recent compile; `204` when the project was never compiled.",
         "operationId": "latest_compile",
         "parameters": [
           {
@@ -966,6 +966,9 @@
                 }
               }
             }
+          },
+          "204": {
+            "description": "Never compiled"
           },
           "404": {
             "content": {

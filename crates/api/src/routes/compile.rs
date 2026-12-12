@@ -309,23 +309,22 @@ pub async fn start_compile(
     Ok((StatusCode::ACCEPTED, Json(info(&ctx, compile).await?)))
 }
 
-/// The project's most recent compile.
+/// The project's most recent compile; `204` when the project was never compiled.
 #[utoipa::path(get, path = "/api/v1/projects/{id}/compile", tag = "compile",
     security(("bearer" = [])), params(("id" = Uuid, Path)),
-    responses((status = 200, body = CompileInfo), (status = 404, body = texink_contracts::ErrorBody)))]
+    responses((status = 200, body = CompileInfo), (status = 204, description = "Never compiled"),
+        (status = 404, body = texink_contracts::ErrorBody)))]
 pub async fn latest_compile(
     State(ctx): State<ApiContext>,
     CurrentUser(principal): CurrentUser,
     Path(id): Path<Uuid>,
-) -> Result<Json<CompileInfo>, ApiError> {
+) -> Result<axum::response::Response, ApiError> {
+    use axum::response::IntoResponse;
     member_project(&ctx, id, principal.user_id()).await?;
-    let compile = ctx
-        .db
-        .compiles()
-        .latest(id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("compile"))?;
-    Ok(Json(info(&ctx, compile).await?))
+    let Some(compile) = ctx.db.compiles().latest(id).await? else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
+    Ok(Json(info(&ctx, compile).await?).into_response())
 }
 
 /// One compile of the project.

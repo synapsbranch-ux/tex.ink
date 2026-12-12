@@ -24,6 +24,9 @@ function watchConsole(page: Page): string[] {
 }
 
 async function projectAction(page: Page, project: string, action: string) {
+	// A menu or dialog that is still closing swallows the click.
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(page.getByRole('dialog')).toBeHidden();
 	await page.getByRole('button', { name: `Actions for ${project}` }).click();
 	await page.getByRole('menuitem', { name: action }).click();
 }
@@ -50,12 +53,15 @@ test('sign in and manage projects from the dashboard', async ({ page }) => {
 	await page.getByRole('button', { name: 'Create' }).click();
 	await expect(page).toHaveURL(/\/project\/[0-9a-f-]+$/);
 	await expect(page.getByRole('heading', { name: 'Thesis' })).toBeVisible();
-	await expect(page.getByRole('listitem').getByText('main.tex')).toBeVisible();
+	await expect(page.getByTestId('file-tree').getByText('main.tex')).toBeVisible();
+	await page.getByRole('button', { name: 'Project settings' }).click();
 	await expect(page.getByLabel('Main document')).toHaveValue(/[0-9a-f-]{36}/);
 	await page.getByLabel('Compiler').selectOption('lualatex');
-	await expect(page.getByRole('status')).toHaveText('Settings saved.');
+	await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Settings saved.');
 	await page.reload();
+	await page.getByRole('button', { name: 'Project settings' }).click();
 	await expect(page.getByLabel('Compiler')).toHaveValue('lualatex');
+	await page.keyboard.press('Escape');
 	await page.getByRole('link', { name: 'Back to projects' }).click();
 	await expect(page.getByRole('link', { name: 'Thesis' })).toBeVisible();
 	await expect(page.getByRole('cell', { name: 'You' })).toBeVisible();
