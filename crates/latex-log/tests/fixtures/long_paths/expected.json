@@ -1,0 +1,20 @@
+[
+  {
+    "context": "l.1 Some text with an \\undefinedcommandinlongfile\n                                                 {} inside.",
+    "file": "a_rather_long_directory_name_that_makes_paths_wrap_in_the_log/another_quite_long_subdirectory_name/section_with_a_long_file_name.tex",
+    "level": "error",
+    "line": 1,
+    "message": "Undefined control sequence.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": "l.4 Main \\undefinedafterinput\n                             {} text.",
+    "file": "main.tex",
+    "level": "error",
+    "line": 4,
+    "message": "Undefined control sequence.",
+    "missing_file": null,
+    "tool": "latex"
+  }
+]

@@ -39,7 +39,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Phase 4. Compilation
 
-- [ ] **K1. Log parser.** `latex-log` crate: port of the v1 parser with fixtures (LaTeX, BibTeX, Biber). Depends on: F1.
+- [x] **K1. Log parser.** `latex-log` crate: port of the v1 parser with fixtures (LaTeX, BibTeX, Biber). Depends on: F1.
 - [ ] **K2. Compiler worker.** `texink-compiler`: dial-out connection with worker key, slots, manifest fetch by hash, per-project cache, latexmk run, sandbox tier detection and drivers (gVisor, bwrap, plain), presigned upload, stop and cache clear. TeX Live 2026 image hardening. Depends on: F5.
 - [ ] **K3. Scheduler.** `compile` crate: queue table, deficit round robin by account weight, concurrency per plan, replace-waiting rule, one compile per project, warm-worker affinity, freshness flush before compile, results pushed to editors, output expiry. Depends on: K1, K2, C1, A2.
 - [ ] **K4. SyncTeX.** `synctex` crate and both jump directions in the editor. Depends on: K3, W4.
@@ -91,6 +91,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - The v1 repositories (`texink-platform`, `texink-texlive-images`, `texink-templates`, `texink-infra`, `texlinklandingpage`) are not readable from the build environment. Until they are, the editor package, log parser fixtures, sandbox cases, templates and TeX Live image hardening are written from this document alone, and the log parser fixtures are new.
 
 ## Notes on open items
+
+- K1: the v1 parser and its fixtures are not readable here, so `latex-log` was written fresh and tested against real pdfTeX, BibTeX and Biber logs generated from documents in `crates/latex-log/tests/fixtures` (`regen.sh` rebuilds them). The v1 fixtures get added when the v1 repositories are attached.
 
 - A5: zip import (limits, traversal, symlinks, ratio, root stripping, main document and compiler detection), zip download and project copy are done. Markdown import waits for the sandbox (K2) and version zips for history (R4).
 

@@ -8,3 +8,6 @@ dist/
 texink.toml
 /.data/
 *.log
+
+# Real TeX logs used as parser fixtures.
+!crates/latex-log/tests/fixtures/**/*.log

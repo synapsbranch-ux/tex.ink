@@ -3,8 +3,15 @@ name = "texink-latex-log"
 version.workspace = true
 edition.workspace = true
 publish = false
+description = "Parses LaTeX, BibTeX and Biber logs into errors, warnings and box warnings with file and line."
 
 [lints]
 workspace = true
 
 [dependencies]
+regex.workspace = true
+serde.workspace = true
+utoipa.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

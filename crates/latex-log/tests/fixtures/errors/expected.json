@@ -1,0 +1,38 @@
+[
+  {
+    "context": "l.3 Hello \\foo\n              {} world.",
+    "file": "main.tex",
+    "level": "error",
+    "line": 3,
+    "message": "Undefined control sequence.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": "<inserted text>\nl.5 An equation without math mode: x^\n                                     2.",
+    "file": "main.tex",
+    "level": "error",
+    "line": 5,
+    "message": "Missing $ inserted.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": "<inserted text>\nl.6 ",
+    "file": "main.tex",
+    "level": "error",
+    "line": 6,
+    "message": "Missing $ inserted.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": "l.9 \\end{enumerate}",
+    "file": "main.tex",
+    "level": "error",
+    "line": 9,
+    "message": "\\begin{itemize} on input line 7 ended by \\end{enumerate}.",
+    "missing_file": null,
+    "tool": "latex"
+  }
+]

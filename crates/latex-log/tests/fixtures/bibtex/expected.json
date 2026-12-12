@@ -1,0 +1,38 @@
+[
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": 3,
+    "message": "Citation `ghost' on page 1 undefined.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": null,
+    "message": "There were undefined references.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": " : \\bibdata{refs,missingdb\n :                        }",
+    "file": "main.aux",
+    "level": "error",
+    "line": 5,
+    "message": "I couldn't open database file missingdb.bib",
+    "missing_file": "missingdb.bib",
+    "tool": "bibtex"
+  },
+  {
+    "context": null,
+    "file": null,
+    "level": "warning",
+    "line": null,
+    "message": "I didn't find a database entry for \"ghost\"",
+    "missing_file": null,
+    "tool": "bibtex"
+  }
+]

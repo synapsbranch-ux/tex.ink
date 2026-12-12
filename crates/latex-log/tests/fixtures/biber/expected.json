@@ -1,0 +1,29 @@
+[
+  {
+    "context": null,
+    "file": "main.bbl",
+    "level": "warning",
+    "line": null,
+    "message": "biblatex: The following entry could not be found in the database: ghost Please verify the spelling and rerun LaTeX afterwards.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": 5,
+    "message": "Citation 'ghost' on page 1 undefined.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": null,
+    "level": "warning",
+    "line": null,
+    "message": "I didn't find a database entry for 'ghost' (section 0)",
+    "missing_file": null,
+    "tool": "biber"
+  }
+]

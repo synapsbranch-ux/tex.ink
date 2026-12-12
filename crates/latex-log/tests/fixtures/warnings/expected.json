@@ -1,0 +1,74 @@
+[
+  {
+    "context": null,
+    "file": "main.aux",
+    "level": "warning",
+    "line": null,
+    "message": "Label `sec:a' multiply defined.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": 6,
+    "message": "Reference `sec:missing' on page 1 undefined.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": 6,
+    "message": "Citation `nobody' on page 1 undefined.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": "\\T1/cmr/m/n/10 This line is far too long for its box and will overflow",
+    "file": "main.tex",
+    "level": "typesetting",
+    "line": 8,
+    "message": "Overfull \\hbox (159.40279pt too wide)",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": 10,
+    "message": "Font shape `T1/cmss/bx/it' in size <3> not available size <5> substituted.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": null,
+    "message": "Size substitutions with differences up to 2.0pt have occurred.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": null,
+    "message": "There were undefined references.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "warning",
+    "line": null,
+    "message": "There were multiply-defined labels.",
+    "missing_file": null,
+    "tool": "latex"
+  }
+]

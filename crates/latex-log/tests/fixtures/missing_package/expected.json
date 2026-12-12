@@ -1,0 +1,11 @@
+[
+  {
+    "context": null,
+    "file": "main.tex",
+    "level": "error",
+    "line": null,
+    "message": "File `doesnotexist.sty' not found.",
+    "missing_file": "doesnotexist.sty",
+    "tool": "latex"
+  }
+]

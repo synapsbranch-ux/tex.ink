@@ -1,0 +1,20 @@
+[
+  {
+    "context": "l.3 Broken \\undefinedinintro\n                            {} here.",
+    "file": "chapters/intro.tex",
+    "level": "error",
+    "line": 3,
+    "message": "Undefined control sequence.",
+    "missing_file": null,
+    "tool": "latex"
+  },
+  {
+    "context": "l.4 Back in main \\undefinedinmain\n                                 .",
+    "file": "main.tex",
+    "level": "error",
+    "line": 4,
+    "message": "Undefined control sequence.",
+    "missing_file": null,
+    "tool": "latex"
+  }
+]
