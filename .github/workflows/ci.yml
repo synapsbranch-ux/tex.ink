@@ -41,6 +41,18 @@ jobs:
       - name: Install toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Start SeaweedFS (S3-compatible storage for tests)
+        run: |
+          curl -sSL -o /tmp/sw.tgz https://github.com/seaweedfs/seaweedfs/releases/download/4.57/linux_amd64.tar.gz
+          echo "$SEAWEEDFS_SHA256  /tmp/sw.tgz" | sha256sum -c -
+          tar -xzf /tmp/sw.tgz -C /tmp
+          mkdir -p /tmp/sw
+          echo '{"identities":[{"name":"texink","credentials":[{"accessKey":"texinkkey","secretKey":"texinksecret123"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' > /tmp/sw/s3.json
+          nohup /tmp/weed server -dir=/tmp/sw -ip=127.0.0.1 -s3 -s3.port=8333 -s3.config=/tmp/sw/s3.json > /tmp/sw.log 2>&1 &
+          for i in $(seq 1 30); do echo "s3.bucket.create -name texink" | /tmp/weed shell -master=127.0.0.1:9333 2>/dev/null | grep -q "created bucket" && break; sleep 2; done
+          echo "TEXINK_TEST_S3_ENDPOINT=http://127.0.0.1:8333" >> "$GITHUB_ENV"
+        env:
+          SEAWEEDFS_SHA256: e20d33496bb982551add00186127794731c61933f49d50e3c37ffbc80853cee9
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy

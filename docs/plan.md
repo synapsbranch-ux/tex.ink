@@ -10,7 +10,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **F2. Configuration.** `config` crate: one `texink.toml` plus `TEXINK_*` overrides, typed, validated, production mode refuses missing secrets. Every key documented in `docs/config.md`. Depends on: F1.
 - [~] **F3. Telemetry.** `telemetry` crate: tracing subscriber (JSON in production), request id layer, Prometheus endpoint, OpenTelemetry OTLP exporter behind config. Depends on: F1.
 - [x] **F4. Database.** `db` crate: pool, `sqlx` migrations, UUIDv7 ids, typed repositories; the only crate that holds SQL. `texink-cli migrate` and `seed`. Integration test harness that starts a throwaway PostgreSQL. Depends on: F2.
-- [ ] **F5. Storage.** `storage` crate over `object_store`: content-addressed blobs by SHA-256, reference counts, presigned PUT with signed size and GET, local disk and S3 backends, orphan sweeper job. Test harness with MinIO or the local backend. Depends on: F2, F4.
+- [~] **F5. Storage.** `storage` crate over `object_store`: content-addressed blobs by SHA-256, reference counts, presigned PUT with signed size and GET, local disk and S3 backends, orphan sweeper job. Test harness with MinIO or the local backend. Depends on: F2, F4.
 - [~] **F6. Server shell.** `texink-server` binary: `--role` flag, module registry, Axum router at `/api/v1`, `/collab`, `/mcp`, `/health`, `/health/ready`, static file serving for built frontends, graceful shutdown, typed errors mapped to stable codes, OpenAPI via `utoipa`. Depends on: F2, F3, F4.
 - [ ] **F7. Jobs.** `jobs` crate: job table read with `FOR UPDATE SKIP LOCKED`, retries with backoff, scheduled jobs, `LISTEN/NOTIFY` bus between replicas. Depends on: F4.
 - [~] **F8. CI.** GitHub Actions pinned by SHA: fmt, clippy `-D warnings`, `cargo test` with PostgreSQL service, pnpm lint, svelte-check, vitest, OpenAPI drift check, secret scanning. Depends on: F1, F6.
@@ -91,6 +91,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - The v1 repositories (`texink-platform`, `texink-texlive-images`, `texink-templates`, `texink-infra`, `texlinklandingpage`) are not readable from the build environment. Until they are, the editor package, log parser fixtures, sandbox cases, templates and TeX Live image hardening are written from this document alone, and the log parser fixtures are new.
 
 ## Notes on open items
+
+- F5: content-addressed store over `object_store` (local disk and S3), presigned PUT and GET, tested against SeaweedFS in CI. Reference counts and the orphan sweeper land with A4, which writes the references.
 
 - A3: list with views, workspace filter, search and sort; create blank; settings; per-member archive and trash; delete; leave; transfer; move; workspace list are done. Copy and download need files (A4/A5), create from template needs S4, and the dashboard invitations list comes with S1.
 

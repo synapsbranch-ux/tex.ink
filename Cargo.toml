@@ -20,6 +20,12 @@ dbg_macro = "deny"
 anyhow = "1"
 base64 = "0.23"
 getrandom = "0.3"
+hex = "0.4"
+hmac = "0.13"
+http = "1"
+bytes = "1"
+object_store = { version = "0.14", features = ["aws"] }
+subtle = "2"
 jsonwebtoken = { version = "12", features = ["rust_crypto"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "query", "form"] }
 sha2 = "0.11"

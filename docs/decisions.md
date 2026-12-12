@@ -21,3 +21,6 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Project settings (name, compiler, spellcheck language) are owner-only, following the role matrix in the build prompt.
 - Project lists are filtered and sorted in the server after one indexed query per user: lists are per-member and small, and this keeps the SQL static and checked at build time.
 - Strangers get `not_found` (not `forbidden`) for projects they are not members of, so ids do not reveal that a project exists.
+- S3 presigned uploads bind `x-amz-checksum-sha256` into the signature: the storage service then accepts only the exact declared bytes, which also fixes their size. `content-length` cannot be bound through `object_store`'s signer, so the checksum carries that guarantee.
+- The local-disk backend presigns URLs to the server's own `/api/v1/blobs/{hash}` endpoint with an HMAC over method, hash, size and expiry, so development and single-host installs follow the same upload flow as S3.
+- CI and local tests use SeaweedFS as the S3-compatible service: MinIO no longer publishes server binaries, and SeaweedFS is one static binary pinned by SHA-256.

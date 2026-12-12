@@ -8,3 +8,20 @@ publish = false
 workspace = true
 
 [dependencies]
+base64.workspace = true
+bytes.workspace = true
+hex.workspace = true
+hmac.workspace = true
+http.workspace = true
+object_store.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+texink-config.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tracing.workspace = true
+url = "2"
+
+[dev-dependencies]
+tokio.workspace = true
+reqwest.workspace = true
