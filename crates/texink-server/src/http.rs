@@ -13,10 +13,8 @@ use tower_http::services::{ServeDir, ServeFile};
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
-use utoipa::OpenApi;
 
 use crate::health;
-use crate::openapi::ApiDoc;
 use crate::state::AppState;
 
 const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
@@ -24,9 +22,15 @@ const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 /// Builds the full router: API under `/api/v1`, health and metrics, and the
 /// built web app as a single-page application when `server.web_dir` is set.
 pub fn build_router(state: AppState) -> Router {
-    let api = Router::new()
-        .route("/openapi.json", get(|| async { Json(ApiDoc::openapi()) }))
-        .fallback(api_not_found);
+    let api = texink_api::router(texink_api::ApiContext {
+        db: state.db().clone(),
+        auth: state.auth().clone(),
+    })
+    .route(
+        "/openapi.json",
+        get(|| async { Json(crate::openapi::document()) }),
+    )
+    .fallback(api_not_found);
 
     let mut router = Router::new()
         .route("/health", get(health::live))

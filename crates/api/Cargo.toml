@@ -8,3 +8,12 @@ publish = false
 workspace = true
 
 [dependencies]
+axum.workspace = true
+serde.workspace = true
+texink-auth.workspace = true
+texink-contracts.workspace = true
+texink-db.workspace = true
+time.workspace = true
+tracing.workspace = true
+utoipa.workspace = true
+uuid.workspace = true

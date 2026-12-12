@@ -1,1 +1,206 @@
-//! Authentication: Zitadel JWT validation, personal access tokens, bans.
+//! Authentication: Zitadel access tokens validated locally against cached
+//! signing keys, personal access tokens, and ban checks. Every request goes
+//! through [`Authenticator::authenticate`].
+
+mod jwt;
+pub mod pat;
+
+use std::sync::Arc;
+
+use texink_config::AuthConfig;
+use texink_contracts::{ApiError, ErrorCode};
+use texink_db::Db;
+use texink_db::tokens::TokenScope;
+use texink_db::users::User;
+use uuid::Uuid;
+
+pub use jwt::{JwtVerifier, SessionClaims, VerifyError};
+
+/// Who is making a request, and how they proved it.
+#[derive(Debug, Clone)]
+pub struct Principal {
+    pub user: User,
+    pub via: AuthMethod,
+}
+
+#[derive(Debug, Clone)]
+pub enum AuthMethod {
+    /// A browser session with a Zitadel access token.
+    Session {
+        /// The user holds the platform `admin` role.
+        admin: bool,
+        /// The session was authenticated with a second factor.
+        second_factor: bool,
+    },
+    /// A personal access token.
+    Token { id: Uuid, scope: TokenScope },
+}
+
+impl Principal {
+    pub fn user_id(&self) -> Uuid {
+        self.user.id
+    }
+
+    /// True when this principal may write. Read-scoped tokens may not.
+    pub fn can_write(&self) -> bool {
+        !matches!(
+            self.via,
+            AuthMethod::Token {
+                scope: TokenScope::Read,
+                ..
+            }
+        )
+    }
+
+    /// Admin routes need the admin role and a second factor in a browser
+    /// session. Tokens never grant admin access.
+    pub fn require_admin(&self) -> Result<(), ApiError> {
+        match self.via {
+            AuthMethod::Session {
+                admin: true,
+                second_factor: true,
+            } => Ok(()),
+            AuthMethod::Session {
+                admin: true,
+                second_factor: false,
+            } => Err(ApiError::new(
+                ErrorCode::Forbidden,
+                "admin access requires a session signed in with a second factor",
+            )),
+            _ => Err(ApiError::forbidden()),
+        }
+    }
+
+    pub fn require_write(&self) -> Result<(), ApiError> {
+        if self.can_write() {
+            Ok(())
+        } else {
+            Err(ApiError::new(
+                ErrorCode::Forbidden,
+                "this token is read-only",
+            ))
+        }
+    }
+}
+
+/// Validates credentials and loads the user.
+#[derive(Clone)]
+pub struct Authenticator {
+    inner: Arc<Inner>,
+}
+
+struct Inner {
+    jwt: JwtVerifier,
+    db: Db,
+}
+
+impl Authenticator {
+    pub fn new(config: &AuthConfig, db: Db) -> Self {
+        Self {
+            inner: Arc::new(Inner {
+                jwt: JwtVerifier::new(config),
+                db,
+            }),
+        }
+    }
+
+    pub fn with_verifier(jwt: JwtVerifier, db: Db) -> Self {
+        Self {
+            inner: Arc::new(Inner { jwt, db }),
+        }
+    }
+
+    pub fn verifier(&self) -> &JwtVerifier {
+        &self.inner.jwt
+    }
+
+    /// Authenticates a bearer credential: a personal access token when it
+    /// carries the TexInk prefix, otherwise a Zitadel JWT. Banned users are
+    /// refused here, so every route and socket refuses them.
+    pub async fn authenticate(&self, bearer: &str) -> Result<Principal, ApiError> {
+        let principal = if pat::looks_like_token(bearer) {
+            self.authenticate_token(bearer).await?
+        } else {
+            self.authenticate_session(bearer).await?
+        };
+        if principal.user.is_banned() {
+            return Err(ApiError::new(
+                ErrorCode::AccountBanned,
+                "this account is suspended",
+            ));
+        }
+        Ok(principal)
+    }
+
+    async fn authenticate_session(&self, jwt: &str) -> Result<Principal, ApiError> {
+        let claims = self
+            .inner
+            .jwt
+            .verify(jwt)
+            .await
+            .map_err(|error| match error {
+                VerifyError::Keys(source) => ApiError::internal(source),
+                other => {
+                    tracing::debug!(error = %other, "rejected access token");
+                    ApiError::unauthenticated()
+                }
+            })?;
+        let user = self
+            .inner
+            .db
+            .users()
+            .upsert_from_claims(&claims.identity())
+            .await?;
+        Ok(Principal {
+            user,
+            via: AuthMethod::Session {
+                admin: claims.is_admin(),
+                second_factor: claims.has_second_factor(),
+            },
+        })
+    }
+
+    async fn authenticate_token(&self, raw: &str) -> Result<Principal, ApiError> {
+        let hash = pat::hash(raw);
+        let token = self
+            .inner
+            .db
+            .tokens()
+            .use_by_hash(&hash)
+            .await?
+            .filter(|t| t.is_usable(time::OffsetDateTime::now_utc()))
+            .ok_or_else(ApiError::unauthenticated)?;
+        let user = self.inner.db.users().by_id(token.user_id).await?;
+        Ok(Principal {
+            user,
+            via: AuthMethod::Token {
+                id: token.id,
+                scope: token.scope,
+            },
+        })
+    }
+}
+
+/// Extracts the credential from an `Authorization: Bearer` header value.
+pub fn bearer(header: Option<&str>) -> Option<&str> {
+    let value = header?.trim();
+    let (scheme, token) = value.split_once(' ')?;
+    scheme
+        .eq_ignore_ascii_case("bearer")
+        .then(|| token.trim())
+        .filter(|t| !t.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bearer;
+
+    #[test]
+    fn parses_bearer_headers() {
+        assert_eq!(bearer(Some("Bearer abc")), Some("abc"));
+        assert_eq!(bearer(Some("bearer  abc ")), Some("abc"));
+        assert_eq!(bearer(Some("Basic abc")), None);
+        assert_eq!(bearer(Some("Bearer ")), None);
+        assert_eq!(bearer(None), None);
+    }
+}

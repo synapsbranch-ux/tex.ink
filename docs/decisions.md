@@ -10,3 +10,6 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - `plan_limits` stores money in cents and sizes in bytes, with NULL meaning unlimited, so no sentinel values leak into the API.
 - `apps/` and `packages/` are created by their own work items (W1 onward) rather than as empty SvelteKit shells now, so nothing ships as a placeholder screen.
 - The OpenAPI document is committed at `packages/api-client/openapi.json`; CI regenerates it with `texink-server --print-openapi` and fails on any diff.
+- Personal access tokens are `tink_` + 32 random bytes (base64url) and stored as SHA-256: the token has full entropy, so a slow hash adds nothing, and the prefix tells the server which verifier to use.
+- The admin check reads the `admin` project role and the `amr` claim (`mfa`, `otp`, `u2f`, `hwk`, `swk`) from the Zitadel access token, so no extra call to Zitadel is needed per request.
+- Auth tests sign tokens with Ed25519 keys generated at test time instead of a committed private key, so secret scanning stays clean.

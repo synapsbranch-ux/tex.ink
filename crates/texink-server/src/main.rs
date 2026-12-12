@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use anyhow::Context;
 use clap::Parser;
+use texink_auth::Authenticator;
 use texink_config::Config;
 use texink_db::Db;
 use texink_server::{AppState, Role, build_router};
@@ -51,10 +52,11 @@ async fn main() -> anyhow::Result<()> {
     if args.migrate {
         db.migrate().await.context("applying migrations")?;
     }
+    let auth = Authenticator::new(&config.auth, db.clone());
     let roles = Role::expand(&args.roles);
     let grace = Duration::from_secs(config.server.shutdown_grace_secs);
     let bind = config.server.bind;
-    let state = AppState::new(config, db, roles, metrics);
+    let state = AppState::new(config, db, auth, roles, metrics);
     let app = build_router(state.clone());
 
     let listener = TcpListener::bind(bind)

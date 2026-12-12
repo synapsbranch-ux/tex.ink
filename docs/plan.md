@@ -17,7 +17,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Phase 1. Identity, entitlements, projects
 
-- [ ] **A1. Auth.** `auth` crate: Zitadel JWT validation against cached JWKS, user row creation on first request, ban check, personal access token auth (hashed), admin role + second-factor check from token claims. Local fake OIDC issuer for tests. Depends on: F4, F6.
+- [~] **A1. Auth.** `auth` crate: Zitadel JWT validation against cached JWKS, user row creation on first request, ban check, personal access token auth (hashed), admin role + second-factor check from token claims. Local fake OIDC issuer for tests. Depends on: F4, F6.
 - [ ] **A2. Plans and entitlements.** `plan_limits` table seeded from the spec table, subscriptions and manual grants, one `resolve_entitlements` function, stable limit error codes, quota counters, in-process token buckets. Depends on: A1.
 - [ ] **A3. Workspaces and projects.** Personal workspace, projects CRUD, views (all, owned, shared, archived, trash), search, sort, rename, archive, trash, restore, delete, copy, transfer, move between workspaces. Role matrix (owner, editor, reviewer, viewer) enforced in one place. Depends on: A2.
 - [ ] **A4. File tree.** Folders, docs, binary files, name rules (unique, 255 bytes), move, rename, delete, uploads by presigned URL with server checks, previews, storage accounting. Depends on: A3, F5.
@@ -91,6 +91,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - The v1 repositories (`texink-platform`, `texink-texlive-images`, `texink-templates`, `texink-infra`, `texlinklandingpage`) are not readable from the build environment. Until they are, the editor package, log parser fixtures, sandbox cases, templates and TeX Live image hardening are written from this document alone, and the log parser fixtures are new.
 
 ## Notes on open items
+
+- A1: JWT validation with discovery, key cache and rotation, user creation, bans, admin + second factor, personal access tokens and `GET /me` are done. Token management routes come with A2 (their count and scope depend on the plan); the fake OIDC issuer for browser tests comes with X4.
 
 - F3: logs and Prometheus metrics are done; OTLP trace export is still open.
 - F6: health, readiness, metrics, OpenAPI, request ids, timeouts, security headers, static SPA serving and graceful shutdown are done; `/collab` and `/mcp` mount with C1 and I3.

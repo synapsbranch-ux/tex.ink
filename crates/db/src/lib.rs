@@ -2,6 +2,7 @@
 //! module reaches PostgreSQL through the repositories here.
 
 pub mod plans;
+pub mod tokens;
 pub mod users;
 
 use std::time::Duration;
@@ -95,6 +96,10 @@ impl Db {
 
     pub fn users(&self) -> users::Users<'_> {
         users::Users { pool: &self.pool }
+    }
+
+    pub fn tokens(&self) -> tokens::Tokens<'_> {
+        tokens::Tokens { pool: &self.pool }
     }
 
     pub fn plans(&self) -> plans::Plans<'_> {

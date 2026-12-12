@@ -5,6 +5,7 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use metrics_exporter_prometheus::PrometheusBuilder;
 use sqlx::PgPool;
+use texink_auth::Authenticator;
 use texink_config::Config;
 use texink_db::Db;
 use texink_server::{AppState, Role, build_router};
@@ -12,12 +13,9 @@ use tower::ServiceExt;
 
 fn state(pool: PgPool, config: Config) -> AppState {
     let handle = PrometheusBuilder::new().build_recorder().handle();
-    AppState::new(
-        config,
-        Db::from_pool(pool),
-        Role::expand(&[Role::All]),
-        handle,
-    )
+    let db = Db::from_pool(pool);
+    let auth = Authenticator::new(&config.auth, db.clone());
+    AppState::new(config, db, auth, Role::expand(&[Role::All]), handle)
 }
 
 async fn get(app: axum::Router, uri: &str) -> (StatusCode, axum::http::HeaderMap, String) {
@@ -78,4 +76,12 @@ async fn web_app_falls_back_to_index(pool: PgPool) {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, "<html>app</html>");
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn me_requires_a_credential(pool: PgPool) {
+    let app = build_router(state(pool, Config::default()));
+    let (status, _, body) = get(app, "/api/v1/me").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert!(body.contains("unauthenticated"));
 }

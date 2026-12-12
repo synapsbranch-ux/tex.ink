@@ -14,9 +14,16 @@ use utoipa::OpenApi;
 )]
 pub struct ApiDoc;
 
+/// The full OpenAPI document: server routes merged with the API crate's.
+pub fn document() -> utoipa::openapi::OpenApi {
+    let mut doc = ApiDoc::openapi();
+    doc.merge(texink_api::ApiDoc::openapi());
+    doc
+}
+
 /// The OpenAPI document as pretty JSON, used by the drift check in CI.
 pub fn document_json() -> String {
-    ApiDoc::openapi()
+    document()
         .to_pretty_json()
         .unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"))
 }

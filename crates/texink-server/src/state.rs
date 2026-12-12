@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use metrics_exporter_prometheus::PrometheusHandle;
+use texink_auth::Authenticator;
 use texink_config::Config;
 use texink_db::Db;
 use tokio_util::task::TaskTracker;
@@ -19,6 +20,7 @@ pub struct AppState {
 struct Inner {
     config: Config,
     db: Db,
+    auth: Authenticator,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -26,11 +28,18 @@ struct Inner {
 }
 
 impl AppState {
-    pub fn new(config: Config, db: Db, roles: BTreeSet<Role>, metrics: PrometheusHandle) -> Self {
+    pub fn new(
+        config: Config,
+        db: Db,
+        auth: Authenticator,
+        roles: BTreeSet<Role>,
+        metrics: PrometheusHandle,
+    ) -> Self {
         Self {
             inner: Arc::new(Inner {
                 config,
                 db,
+                auth,
                 roles,
                 metrics,
                 shutting_down: AtomicBool::new(false),
@@ -45,6 +54,10 @@ impl AppState {
 
     pub fn db(&self) -> &Db {
         &self.inner.db
+    }
+
+    pub fn auth(&self) -> &Authenticator {
+        &self.inner.auth
     }
 
     pub fn roles(&self) -> &BTreeSet<Role> {

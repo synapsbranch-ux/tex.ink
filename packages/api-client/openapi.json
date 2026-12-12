@@ -9,6 +9,49 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Returns the signed-in user. The first call after sign-up creates the\naccount from the identity token.",
+        "operationId": "get_me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -130,6 +173,47 @@
           }
         }
       },
+      "Me": {
+        "type": "object",
+        "description": "The signed-in user's own profile.",
+        "required": [
+          "id",
+          "email",
+          "email_verified",
+          "display_name",
+          "admin",
+          "created_at"
+        ],
+        "properties": {
+          "admin": {
+            "type": "boolean",
+            "description": "The caller may open the admin console in this session."
+          },
+          "avatar_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ProjectRole": {
         "type": "string",
         "description": "A member's role on a project. Each role includes the rights of the roles\nbelow it: viewer < reviewer < editor < owner.",
@@ -139,6 +223,12 @@
           "editor",
           "owner"
         ]
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }
