@@ -147,12 +147,16 @@ impl Authenticator {
                     ApiError::unauthenticated()
                 }
             })?;
-        let user = self
-            .inner
-            .db
-            .users()
-            .upsert_from_claims(&claims.identity())
-            .await?;
+        let identity = claims.identity();
+        // A token issued before its account was deleted must not bring the
+        // account back. One without `iat` is refused too while a tombstone
+        // exists.
+        if let Some(deleted_at) = self.inner.db.users().deleted_at(&identity.subject).await?
+            && identity.issued_at.is_none_or(|iat| iat <= deleted_at)
+        {
+            return Err(ApiError::unauthenticated());
+        }
+        let user = self.inner.db.users().upsert_from_claims(&identity).await?;
         Ok(Principal {
             user,
             via: AuthMethod::Session {

@@ -153,6 +153,18 @@ impl Projects<'_> {
         .await?)
     }
 
+    /// Projects the user owns or that sit in their personal workspace.
+    pub async fn owned_ids(&self, user_id: Uuid) -> DbResult<Vec<Uuid>> {
+        Ok(sqlx::query_scalar!(
+            r#"SELECT id FROM projects
+               WHERE owner_id = $1
+                  OR workspace_id IN (SELECT id FROM workspaces WHERE owner_id = $1)"#,
+            user_id
+        )
+        .fetch_all(self.pool)
+        .await?)
+    }
+
     pub async fn count_owned(&self, user_id: Uuid) -> DbResult<i64> {
         Ok(sqlx::query_scalar!(
             r#"SELECT count(*) AS "count!" FROM projects WHERE owner_id = $1"#,

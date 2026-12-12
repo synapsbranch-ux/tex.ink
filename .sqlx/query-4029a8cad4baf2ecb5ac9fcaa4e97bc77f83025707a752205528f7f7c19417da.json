@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO account_tombstones (subject_sha256)\n               VALUES (sha256(convert_to($1, 'UTF8')))\n               ON CONFLICT (subject_sha256) DO UPDATE SET deleted_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4029a8cad4baf2ecb5ac9fcaa4e97bc77f83025707a752205528f7f7c19417da"
+}

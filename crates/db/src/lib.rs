@@ -7,6 +7,7 @@ pub mod compiles;
 pub mod files;
 pub mod jobs;
 pub mod plans;
+pub mod preferences;
 pub mod projects;
 pub mod tokens;
 pub mod users;
@@ -108,6 +109,10 @@ impl Db {
 
     pub fn users(&self) -> users::Users<'_> {
         users::Users { pool: &self.pool }
+    }
+
+    pub fn preferences(&self) -> preferences::PreferencesRepo<'_> {
+        preferences::PreferencesRepo { pool: &self.pool }
     }
 
     pub fn tokens(&self) -> tokens::Tokens<'_> {

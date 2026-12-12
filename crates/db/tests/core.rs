@@ -13,6 +13,7 @@ fn claims(subject: &str) -> IdentityClaims {
         email_verified: true,
         display_name: "Ada".into(),
         avatar_url: None,
+        issued_at: None,
     }
 }
 

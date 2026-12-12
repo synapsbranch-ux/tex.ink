@@ -32,6 +32,8 @@ pub struct IdentityClaims {
     pub email_verified: bool,
     pub display_name: String,
     pub avatar_url: Option<String>,
+    /// When the access token was issued (`iat`), if it says.
+    pub issued_at: Option<OffsetDateTime>,
 }
 
 pub struct Users<'a> {
@@ -128,5 +130,65 @@ impl Users<'_> {
         .fetch_optional(self.pool)
         .await?
         .ok_or(DbError::NotFound("workspace"))
+    }
+
+    /// When an account with this identity subject was deleted, if one was.
+    pub async fn deleted_at(&self, subject: &str) -> DbResult<Option<OffsetDateTime>> {
+        Ok(sqlx::query_scalar!(
+            r#"SELECT deleted_at FROM account_tombstones
+               WHERE subject_sha256 = sha256(convert_to($1, 'UTF8'))"#,
+            subject
+        )
+        .fetch_optional(self.pool)
+        .await?)
+    }
+
+    /// Deletes an account for good: every project it owns or that sits in
+    /// its personal workspace, its memberships, tokens and preferences, then
+    /// the user row. Returns the ids of the deleted projects. Open sockets
+    /// are closed by the access triggers on the deleted rows.
+    pub async fn delete_account(&self, id: Uuid) -> DbResult<Vec<Uuid>> {
+        let mut tx = self.pool.begin().await?;
+        let subject = sqlx::query_scalar!(
+            "SELECT subject FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+            id
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(DbError::NotFound("user"))?;
+        let projects = sqlx::query_scalar!(
+            r#"DELETE FROM projects
+               WHERE owner_id = $1
+                  OR workspace_id IN (SELECT id FROM workspaces WHERE owner_id = $1)
+               RETURNING id"#,
+            id
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        sqlx::query!(
+            r#"INSERT INTO account_tombstones (subject_sha256)
+               VALUES (sha256(convert_to($1, 'UTF8')))
+               ON CONFLICT (subject_sha256) DO UPDATE SET deleted_at = now()"#,
+            subject
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!("DELETE FROM users WHERE id = $1", id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(projects)
+    }
+
+    /// Forgets tombstones older than any access token can be.
+    pub async fn purge_tombstones(&self, older_than_days: i32) -> DbResult<u64> {
+        Ok(sqlx::query!(
+            r#"DELETE FROM account_tombstones
+               WHERE deleted_at < now() - make_interval(days => $1)"#,
+            older_than_days
+        )
+        .execute(self.pool)
+        .await?
+        .rows_affected())
     }
 }

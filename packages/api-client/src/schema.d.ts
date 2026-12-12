@@ -73,7 +73,11 @@ export interface paths {
         get: operations["get_me"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Deletes the caller's account and every project it owns, for good. Only a
+         *     browser session can do this, and it must repeat the account's email.
+         */
+        delete: operations["delete_me"];
         options?: never;
         head?: never;
         patch?: never;
@@ -92,6 +96,24 @@ export interface paths {
          */
         get: operations["get_entitlements"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's editor and appearance preferences. */
+        get: operations["get_preferences"];
+        /** Replaces the caller's preferences. */
+        put: operations["put_preferences"];
         post?: never;
         delete?: never;
         options?: never;
@@ -132,6 +154,22 @@ export interface paths {
         post?: never;
         /** Revokes one of the caller's tokens. Takes effect on the next request. */
         delete: operations["revoke_token"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -694,6 +732,10 @@ export interface components {
             /** @description The token itself. It is shown only in this response. */
             token: string;
         };
+        DeleteAccount: {
+            /** @description The account's email address, typed again to confirm. */
+            confirm_email: string;
+        };
         /**
          * @description Effective limits for a workspace, with per-seat values already
          *     multiplied out. `None` means unlimited.
@@ -901,6 +943,37 @@ export interface components {
             kind: "grant";
             reason: string;
         };
+        /**
+         * @description A user's editor and appearance preferences. The database checks every
+         *     value against the allowed set.
+         */
+        Preferences: {
+            /** @description `system`, `light` or `dark`. */
+            appearance: string;
+            /** @description `code` or `visual`. */
+            default_mode: string;
+            /**
+             * @description One of `monospace`, `jetbrains-mono`, `fira-code`, `source-code-pro`,
+             *     `ibm-plex-mono`.
+             */
+            font_family: string;
+            /**
+             * Format: int32
+             * @description Pixels, 10 to 28.
+             */
+            font_size: number;
+            /** @description `default`, `vim` or `emacs`. */
+            keymap: string;
+            /**
+             * Format: float
+             * @description 1.0 to 2.5.
+             */
+            line_height: number;
+            line_wrapping: boolean;
+            spellcheck: boolean;
+            /** @description `default`, `solarized`, `one`, `github` or `dracula`. */
+            syntax_theme: string;
+        };
         PresignedRequestInfo: {
             /** @description Headers the browser must send with exactly these values. */
             headers: [
@@ -1059,6 +1132,27 @@ export interface components {
             /** Format: uuid */
             upload_id: string;
         };
+        /**
+         * @description What the caller's personal workspace uses, to show against the limits in
+         *     `/me/entitlements`.
+         */
+        Usage: {
+            /**
+             * Format: int64
+             * @description Personal access tokens that are not revoked.
+             */
+            personal_access_tokens: number;
+            /**
+             * Format: int64
+             * @description Projects the caller owns.
+             */
+            projects: number;
+            /**
+             * Format: int64
+             * @description Bytes stored by the personal workspace's projects.
+             */
+            storage_bytes: number;
+        };
         UserRef: {
             display_name: string;
             /** Format: uuid */
@@ -1209,6 +1303,43 @@ export interface operations {
             };
         };
     };
+    delete_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccount"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     get_entitlements: {
         parameters: {
             query?: never;
@@ -1227,6 +1358,64 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferences"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1328,6 +1517,33 @@ export interface operations {
                 content?: never;
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usage"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

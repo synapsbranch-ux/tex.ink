@@ -470,7 +470,9 @@ pub async fn delete_project(
             "move the project to the trash before deleting it",
         ));
     }
+    let outputs = ctx.db.compiles().stored_outputs(&[id]).await?;
     ctx.db.projects().delete(id).await?;
+    crate::delete_outputs(&ctx, outputs).await;
     tracing::info!(project = %id, user = %principal.user_id(), "project deleted");
     Ok(StatusCode::NO_CONTENT)
 }

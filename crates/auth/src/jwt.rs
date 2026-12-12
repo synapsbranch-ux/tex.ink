@@ -49,6 +49,9 @@ pub struct SessionClaims {
     /// Authentication methods, such as `pwd`, `mfa`, `otp`, `u2f`.
     #[serde(default)]
     pub amr: Vec<String>,
+    /// Issue time, seconds since the epoch.
+    #[serde(default)]
+    pub iat: Option<i64>,
     #[serde(rename = "urn:zitadel:iam:org:project:roles", default)]
     pub roles: HashMap<String, serde_json::Value>,
 }
@@ -80,6 +83,9 @@ impl SessionClaims {
             email_verified: self.email_verified.unwrap_or(false),
             display_name,
             avatar_url: self.picture.clone(),
+            issued_at: self
+                .iat
+                .and_then(|t| time::OffsetDateTime::from_unix_timestamp(t).ok()),
         }
     }
 }

@@ -38,6 +38,16 @@ impl FromRef<ApiContext> for RateLimiter {
     }
 }
 
+/// Removes the stored outputs of compiles whose rows were just deleted with
+/// their project. A failure only leaves files behind, so it is logged.
+pub(crate) async fn delete_outputs(ctx: &ApiContext, compiles: Vec<uuid::Uuid>) {
+    for compile in compiles {
+        if let Err(error) = ctx.storage.delete_outputs(compile).await {
+            tracing::warn!(%compile, %error, "could not delete compile outputs");
+        }
+    }
+}
+
 /// All API routes, relative to `/api/v1`.
 pub fn router<S>(ctx: ApiContext) -> Router<S>
 where
@@ -70,6 +80,10 @@ where
         routes::synctex::inverse,
         routes::me::get_me,
         routes::me::get_entitlements,
+        routes::me::get_usage,
+        routes::me::get_preferences,
+        routes::me::put_preferences,
+        routes::me::delete_me,
         routes::plans::list_plans,
         routes::files::list_files,
         routes::files::create_entry,
@@ -114,6 +128,9 @@ where
         texink_latex_log::Level,
         texink_latex_log::Tool,
         routes::me::Me,
+        routes::me::Usage,
+        routes::me::DeleteAccount,
+        texink_db::preferences::Preferences,
         routes::plans::PlanInfo,
         routes::files::FileEntry,
         routes::files::Kind,

@@ -15,6 +15,8 @@ const ORPHAN_GRACE_SECS: i64 = 3600;
 const BATCH: i64 = 500;
 /// Compile outputs (PDF, logs) are kept this long after the compile.
 const OUTPUT_DAYS: i32 = 7;
+/// Days a deleted account's tombstone is kept.
+const TOMBSTONE_DAYS: i32 = 7;
 const LOCK_KEY: i64 = 0x7465_7869_6e6b_0001;
 
 /// Job kind of the maintenance pass.
@@ -79,6 +81,8 @@ async fn sweep(state: &AppState) -> anyhow::Result<(u64, usize)> {
         compiles.mark_outputs_deleted(id).await?;
         outputs += 1;
     }
+    // Access tokens live minutes; a week of tombstones is ample.
+    state.db().users().purge_tombstones(TOMBSTONE_DAYS).await?;
     if uploads > 0 || deleted > 0 || outputs > 0 {
         tracing::info!(
             uploads,

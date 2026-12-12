@@ -78,6 +78,7 @@ async fn main() -> anyhow::Result<()> {
                         email_verified: true,
                         display_name: name.into(),
                         avatar_url: None,
+                        issued_at: None,
                     })
                     .await?;
                 println!("seeded {name} ({})", user.id);

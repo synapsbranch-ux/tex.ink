@@ -427,6 +427,17 @@ impl Compiles<'_> {
         .await?)
     }
 
+    /// Compiles of these projects whose outputs are still stored. Read it
+    /// before deleting the projects, whose compile rows go with them.
+    pub async fn stored_outputs(&self, projects: &[Uuid]) -> DbResult<Vec<Uuid>> {
+        Ok(sqlx::query_scalar!(
+            "SELECT id FROM compiles WHERE project_id = ANY($1) AND NOT outputs_deleted",
+            projects
+        )
+        .fetch_all(self.pool)
+        .await?)
+    }
+
     pub async fn mark_outputs_deleted(&self, id: Uuid) -> DbResult<()> {
         sqlx::query!(
             "UPDATE compiles SET outputs_deleted = true WHERE id = $1",

@@ -178,6 +178,49 @@
             "bearer": []
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Deletes the caller's account and every project it owns, for good. Only a\nbrowser session can do this, and it must repeat the account's email.",
+        "operationId": "delete_me",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/v1/me/entitlements": {
@@ -198,6 +241,82 @@
             }
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/preferences": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "The caller's editor and appearance preferences.",
+        "operationId": "get_preferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Replaces the caller's preferences.",
+        "operationId": "put_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -332,6 +451,39 @@
         "responses": {
           "204": {},
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/usage": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "get_usage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2328,6 +2480,18 @@
           }
         ]
       },
+      "DeleteAccount": {
+        "type": "object",
+        "required": [
+          "confirm_email"
+        ],
+        "properties": {
+          "confirm_email": {
+            "type": "string",
+            "description": "The account's email address, typed again to confirm."
+          }
+        }
+      },
       "Entitlements": {
         "type": "object",
         "description": "Effective limits for a workspace, with per-seat values already\nmultiplied out. `None` means unlimited.",
@@ -2926,6 +3090,59 @@
         ],
         "description": "Where the effective plan comes from."
       },
+      "Preferences": {
+        "type": "object",
+        "description": "A user's editor and appearance preferences. The database checks every\nvalue against the allowed set.",
+        "required": [
+          "font_family",
+          "font_size",
+          "line_height",
+          "appearance",
+          "syntax_theme",
+          "keymap",
+          "line_wrapping",
+          "spellcheck",
+          "default_mode"
+        ],
+        "properties": {
+          "appearance": {
+            "type": "string",
+            "description": "`system`, `light` or `dark`."
+          },
+          "default_mode": {
+            "type": "string",
+            "description": "`code` or `visual`."
+          },
+          "font_family": {
+            "type": "string",
+            "description": "One of `monospace`, `jetbrains-mono`, `fira-code`, `source-code-pro`,\n`ibm-plex-mono`."
+          },
+          "font_size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Pixels, 10 to 28."
+          },
+          "keymap": {
+            "type": "string",
+            "description": "`default`, `vim` or `emacs`."
+          },
+          "line_height": {
+            "type": "number",
+            "format": "float",
+            "description": "1.0 to 2.5."
+          },
+          "line_wrapping": {
+            "type": "boolean"
+          },
+          "spellcheck": {
+            "type": "boolean"
+          },
+          "syntax_theme": {
+            "type": "string",
+            "description": "`default`, `solarized`, `one`, `github` or `dracula`."
+          }
+        }
+      },
       "PresignedRequestInfo": {
         "type": "object",
         "required": [
@@ -3334,6 +3551,32 @@
           "upload_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "Usage": {
+        "type": "object",
+        "description": "What the caller's personal workspace uses, to show against the limits in\n`/me/entitlements`.",
+        "required": [
+          "projects",
+          "storage_bytes",
+          "personal_access_tokens"
+        ],
+        "properties": {
+          "personal_access_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Personal access tokens that are not revoked."
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Projects the caller owns."
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes stored by the personal workspace's projects."
           }
         }
       },

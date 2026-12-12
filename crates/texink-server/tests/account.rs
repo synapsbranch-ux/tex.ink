@@ -188,3 +188,161 @@ async fn client_config_is_public(pool: PgPool) {
         texink_auth::testing::AUDIENCE
     ))));
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn preferences_default_save_and_validate(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.login("ada");
+    let (status, prefs) = app.get("/api/v1/me/preferences", Some(&token)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(prefs["font_size"], 14);
+    assert_eq!(prefs["appearance"], "system");
+
+    let mut changed = prefs.clone();
+    changed["keymap"] = json!("vim");
+    changed["font_size"] = json!(16);
+    changed["appearance"] = json!("dark");
+    let (status, _) = app
+        .call(
+            axum::http::Method::PUT,
+            "/api/v1/me/preferences",
+            Some(&token),
+            Some(changed.clone()),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, saved) = app.get("/api/v1/me/preferences", Some(&token)).await;
+    assert_eq!(saved, changed);
+
+    let mut bad = changed.clone();
+    bad["keymap"] = json!("nano");
+    let (status, body) = app
+        .call(
+            axum::http::Method::PUT,
+            "/api/v1/me/preferences",
+            Some(&token),
+            Some(bad),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(
+        body["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("keymap")
+    );
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn usage_counts_projects_and_tokens(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.login("ada");
+    let (_, usage) = app.get("/api/v1/me/usage", Some(&token)).await;
+    assert_eq!(
+        usage,
+        json!({"projects": 0, "storage_bytes": 0, "personal_access_tokens": 0})
+    );
+    app.post("/api/v1/projects", Some(&token), json!({"name": "Thesis"}))
+        .await;
+    app.post(
+        "/api/v1/me/tokens",
+        Some(&token),
+        json!({"name": "cli", "scope": "read"}),
+    )
+    .await;
+    let (_, usage) = app.get("/api/v1/me/usage", Some(&token)).await;
+    assert_eq!(usage["projects"], 1);
+    assert_eq!(usage["personal_access_tokens"], 1);
+    assert!(usage["storage_bytes"].is_i64());
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn deleting_the_account_removes_it_for_good(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let ada = app.login("ada");
+    let bob = app.login("bob");
+    let (_, project) = app
+        .post("/api/v1/projects", Some(&ada), json!({"name": "Thesis"}))
+        .await;
+    let project_id = project["id"].as_str().unwrap().to_owned();
+    let (_, bobs) = app
+        .post("/api/v1/projects", Some(&bob), json!({"name": "Paper"}))
+        .await;
+    let (_, created) = app
+        .post(
+            "/api/v1/me/tokens",
+            Some(&ada),
+            json!({"name": "cli", "scope": "read"}),
+        )
+        .await;
+    let pat = created["token"].as_str().unwrap().to_owned();
+
+    let confirm = |email: &str| Some(json!({"confirm_email": email}));
+    let (status, _) = app
+        .call(
+            axum::http::Method::DELETE,
+            "/api/v1/me",
+            Some(&pat),
+            confirm("ada@example.com"),
+        )
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::FORBIDDEN,
+        "a token cannot delete the account"
+    );
+    let (status, _) = app
+        .call(
+            axum::http::Method::DELETE,
+            "/api/v1/me",
+            Some(&ada),
+            confirm("bob@example.com"),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _) = app
+        .call(
+            axum::http::Method::DELETE,
+            "/api/v1/me",
+            Some(&ada),
+            confirm(" ADA@example.com "),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+
+    // The old session and the token are refused, and nothing is left.
+    let (status, _) = app.get("/api/v1/me", Some(&ada)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, _) = app.get("/api/v1/me", Some(&pat)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM projects WHERE id = $1::uuid")
+        .bind(&project_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+    let users: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE subject = 'ada'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(users, 0);
+    // Other people's projects are untouched.
+    let (status, _) = app
+        .get(
+            &format!("/api/v1/projects/{}", bobs["id"].as_str().unwrap()),
+            Some(&bob),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+
+    // Signing in again later starts a new, empty account.
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+    let again = app.login("ada");
+    let (status, me) = app.get("/api/v1/me", Some(&again)).await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, list) = app.get("/api/v1/projects", Some(&again)).await;
+    assert!(
+        list.as_array().map(Vec::is_empty).unwrap_or(true),
+        "{list} {me}"
+    );
+}
