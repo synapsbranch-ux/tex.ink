@@ -109,3 +109,29 @@ test('spellcheck screenshot', async ({ page }) => {
 	await page.waitForTimeout(300);
 	await shot(page, '10-spellcheck');
 });
+
+test('comments screenshot', async ({ page }) => {
+	await signIn(page, someone('sami'));
+	await newProject(page, 'Commented paper');
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText(
+		'Our method improves accuracy by 12 percent on the benchmark.\nPrevious work did not report variance.\n'
+	);
+	await cursorOnLine(page, 'Our method improves');
+	await page.keyboard.press('Shift+End');
+	await page.getByRole('button', { name: 'Add comment' }).click();
+	const box = page.getByTestId('comment-draft').getByLabel('New comment');
+	await box.pressSequentially('Which benchmark? Please cite it, @');
+	await page.keyboard.press('Enter');
+	await page
+		.getByTestId('comment-draft')
+		.getByRole('button', { name: 'Comment', exact: true })
+		.click();
+	const thread = page.getByTestId('comment-thread');
+	await thread.getByLabel('Reply').fill('ImageNet. I added the citation.');
+	await thread.getByRole('button', { name: 'Reply', exact: true }).click();
+	await expect(thread.getByTestId('comment')).toHaveCount(2);
+	await cursorOnLine(page, 'Previous work');
+	await page.waitForTimeout(400);
+	await shot(page, '11-comments');
+});
