@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jobs SET\n                 state = CASE WHEN $3::timestamptz IS NULL OR attempts >= max_attempts\n                              THEN 'dead'::job_state ELSE 'queued'::job_state END,\n                 run_at = COALESCE($3, run_at),\n                 finished_at = CASE WHEN $3::timestamptz IS NULL OR attempts >= max_attempts\n                                    THEN now() ELSE NULL END,\n                 last_error = left($2, 4000), locked_by = NULL, locked_at = NULL\n               WHERE id = $1 AND state = 'running'\n               RETURNING state AS \"state: JobState\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state: JobState",
+        "type_info": {
+          "Custom": {
+            "name": "job_state",
+            "kind": {
+              "Enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "dead"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "jobs",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3d582ada25f9cc43db4b470f2513326f6904135f06a2042af1e8197c7777a50f"
+}

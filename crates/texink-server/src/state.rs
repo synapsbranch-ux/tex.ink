@@ -30,6 +30,7 @@ struct Inner {
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
+    shutdown: tokio_util::sync::CancellationToken,
     tasks: TaskTracker,
 }
 
@@ -90,6 +91,7 @@ impl AppState {
                 roles,
                 metrics,
                 shutting_down: AtomicBool::new(false),
+                shutdown: tokio_util::sync::CancellationToken::new(),
                 tasks: TaskTracker::new(),
             }),
         }
@@ -151,6 +153,12 @@ impl AppState {
 
     pub fn begin_shutdown(&self) {
         self.inner.shutting_down.store(true, Ordering::Release);
+        self.inner.shutdown.cancel();
+    }
+
+    /// Cancelled when shutdown begins.
+    pub fn shutdown_token(&self) -> tokio_util::sync::CancellationToken {
+        self.inner.shutdown.clone()
     }
 
     /// Tracks a background task so shutdown waits for it.

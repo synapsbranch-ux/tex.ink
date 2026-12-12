@@ -421,3 +421,34 @@ async fn maintenance_sweeps_orphaned_blobs(pool: PgPool) {
     let hash = texink_storage::BlobHash::parse(&sha(data)).unwrap();
     assert_eq!(app.state.storage().size(&hash).await.unwrap(), None);
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn the_jobs_role_schedules_maintenance(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    texink_server::maintenance::spawn(app.state.clone());
+    let mut done = false;
+    for _ in 0..100 {
+        let state: Option<String> = sqlx::query_scalar(
+            "SELECT state::text FROM jobs WHERE kind = $1 ORDER BY created_at LIMIT 1",
+        )
+        .bind(texink_server::maintenance::KIND)
+        .fetch_optional(&pool)
+        .await
+        .unwrap();
+        if state.as_deref() == Some("succeeded") {
+            done = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert!(done, "the maintenance job did not run");
+    let next: bool = sqlx::query_scalar(
+        "SELECT next_run_at > now() + interval '9 minutes' FROM job_schedules WHERE name = $1",
+    )
+    .bind(texink_server::maintenance::KIND)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(next);
+    app.state.begin_shutdown();
+}

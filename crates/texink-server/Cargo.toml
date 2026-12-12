@@ -18,6 +18,7 @@ serde_json.workspace = true
 texink-api.workspace = true
 texink-collab.workspace = true
 texink-compile.workspace = true
+texink-jobs.workspace = true
 texink-auth.workspace = true
 texink-config.workspace = true
 texink-db.workspace = true

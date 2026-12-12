@@ -3338,6 +3338,19 @@ version = "2.0.0"
 [[package]]
 name = "texink-jobs"
 version = "2.0.0"
+dependencies = [
+ "futures-util",
+ "getrandom 0.3.4",
+ "serde_json",
+ "sqlx",
+ "texink-db",
+ "thiserror",
+ "time",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
 
 [[package]]
 name = "texink-latex-log"
@@ -3380,6 +3393,7 @@ dependencies = [
  "texink-config",
  "texink-contracts",
  "texink-db",
+ "texink-jobs",
  "texink-storage",
  "texink-telemetry",
  "time",

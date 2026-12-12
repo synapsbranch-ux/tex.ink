@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE job_schedules SET next_run_at = now() + make_interval(secs => every_secs::float8)\n                 WHERE name = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "230bc72e8c2d32ee528615384f06e4d67b7eb9c773cc7a3cc99c52451fb362ff"
+}

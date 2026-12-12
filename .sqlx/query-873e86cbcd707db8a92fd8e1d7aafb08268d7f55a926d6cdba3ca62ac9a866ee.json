@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jobs SET state = 'queued', locked_by = NULL, locked_at = NULL,\n                             last_error = 'runner stopped responding'\n             WHERE state = 'running' AND locked_at < now() - make_interval(secs => $1::integer)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "873e86cbcd707db8a92fd8e1d7aafb08268d7f55a926d6cdba3ca62ac9a866ee"
+}

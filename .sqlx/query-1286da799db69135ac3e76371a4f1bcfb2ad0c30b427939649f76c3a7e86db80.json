@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO job_schedules (name, kind, payload, every_secs) VALUES ($1, $2, $3, $4)\n             ON CONFLICT (name) DO UPDATE SET kind = $2, payload = $3, every_secs = $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1286da799db69135ac3e76371a4f1bcfb2ad0c30b427939649f76c3a7e86db80"
+}

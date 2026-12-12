@@ -1,6 +1,6 @@
 //! Periodic housekeeping run by the `jobs` role: expired uploads,
-//! orphaned blobs and old compile outputs. A PostgreSQL advisory lock keeps it to one replica at a
-//! time.
+//! orphaned blobs and old compile outputs. It is a scheduled job, so one
+//! replica runs it at a time; an advisory lock also guards direct calls.
 
 use std::time::Duration;
 
@@ -17,20 +17,29 @@ const BATCH: i64 = 500;
 const OUTPUT_DAYS: i32 = 7;
 const LOCK_KEY: i64 = 0x7465_7869_6e6b_0001;
 
+/// Job kind of the maintenance pass.
+pub const KIND: &str = "maintenance.sweep";
+
+/// Starts the background job runner with every job this server handles.
 pub fn spawn(state: AppState) {
-    let task_state = state.clone();
-    state.spawn(async move {
-        let mut tick = tokio::time::interval(INTERVAL);
-        loop {
-            tick.tick().await;
-            if task_state.is_shutting_down() {
-                break;
-            }
-            if let Err(error) = run_once(&task_state).await {
-                tracing::warn!(%error, "maintenance pass failed");
-            }
+    let runner_state = state.clone();
+    let runner = texink_jobs::Runner::builder(
+        state.db().clone(),
+        texink_jobs::RunnerOptions::new(state.config().server.internal_url()),
+    )
+    .handle(KIND, move |_| {
+        let state = runner_state.clone();
+        async move {
+            run_once(&state)
+                .await
+                .map(|_| ())
+                .map_err(texink_jobs::JobError::retry)
         }
-    });
+    })
+    .every(KIND, KIND, serde_json::json!({}), INTERVAL)
+    .build();
+    let shutdown = state.shutdown_token();
+    state.spawn(runner.run(shutdown));
 }
 
 /// One maintenance pass. Returns (expired uploads, deleted blobs).

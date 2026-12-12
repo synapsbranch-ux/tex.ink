@@ -5,6 +5,7 @@ pub mod billing;
 pub mod collab;
 pub mod compiles;
 pub mod files;
+pub mod jobs;
 pub mod plans;
 pub mod projects;
 pub mod tokens;
@@ -131,6 +132,10 @@ impl Db {
 
     pub fn collab(&self) -> collab::Collab<'_> {
         collab::Collab { pool: &self.pool }
+    }
+
+    pub fn jobs(&self) -> jobs::Jobs<'_> {
+        jobs::Jobs { pool: &self.pool }
     }
 
     pub fn files(&self) -> files::Files<'_> {
