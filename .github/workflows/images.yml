@@ -121,6 +121,10 @@ jobs:
         run: |
           bin=$(cargo test --locked -p texink-compiler --test sandbox --no-run --message-format=json \
             | jq -r 'select(.profile.test == true and .target.name == "sandbox") | .executable')
+          # Ubuntu 24.04 hosts strip capabilities from user namespaces made
+          # by unconfined processes (AppArmor), so bubblewrap cannot even
+          # bring up loopback. Workers need the same host setting.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           run() {
             docker run --rm --privileged --security-opt seccomp=unconfined \
               -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:ro" -v "$bin:/usr/local/bin/sandbox-suite:ro" \

@@ -30,7 +30,9 @@ The worker runs as UID 10001 and needs, for its sandbox:
 - gVisor: `runsc` on the host and the container started with access to it, or
 - namespaces (bubblewrap): unprivileged user namespaces, e.g.
   `--security-opt seccomp=unconfined --security-opt apparmor=unconfined`
-  with `kernel.unprivileged_userns_clone=1` on the host.
+  with `kernel.unprivileged_userns_clone=1` on the host, and on Ubuntu 24.04
+  or later `kernel.apparmor_restrict_unprivileged_userns=0` (otherwise
+  bubblewrap fails with `loopback: Failed RTM_NEWADDR`).
 
 Without either, the default `auto` setting falls back to the plain tier
 (resource limits only), which is not safe for untrusted documents. Set `TEXINK_COMPILER_SANDBOX` to `gvisor` or
