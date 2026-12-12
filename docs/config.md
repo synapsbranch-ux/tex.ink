@@ -44,3 +44,18 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 - `texink-server --migrate` (or `TEXINK_MIGRATE=true`): apply pending migrations at startup.
 - `texink-server --print-openapi`: print the OpenAPI document and exit.
 - `texink-cli migrate`, `migrate-status`, `seed` (development only).
+
+## Compile worker (`texink-compiler`)
+
+The worker is configured by flags or environment variables.
+
+| Flag | Variable | Default | Meaning |
+|---|---|---|---|
+| `--server-url` | `TEXINK_COMPILER_SERVER_URL` | required | Base URL of a TexInk server |
+| `--key` | `TEXINK_COMPILER_KEY` | required | Worker key configured on the server |
+| `--name` | `TEXINK_COMPILER_NAME` | host name | Name shown in the admin console |
+| `--slots` | `TEXINK_COMPILER_SLOTS` | `2` | Compiles run at the same time |
+| `--cache-dir` | `TEXINK_COMPILER_CACHE_DIR` | `/var/cache/texink` | Per-project caches |
+| `--sandbox` | `TEXINK_COMPILER_SANDBOX` | `auto` | `auto`, `namespaces` or `plain` |
+| `--memory-mib` | `TEXINK_COMPILER_MEMORY_MIB` | `4096` | Address-space limit per compile |
+

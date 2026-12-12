@@ -3,8 +3,31 @@ name = "texink-compiler"
 version.workspace = true
 edition.workspace = true
 publish = false
+description = "TexInk compile worker: dials out to the server, builds projects with latexmk in a sandbox."
 
 [lints]
 workspace = true
 
 [dependencies]
+anyhow.workspace = true
+clap.workspace = true
+futures-util.workspace = true
+hex.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+texink-config.workspace = true
+texink-contracts.workspace = true
+texink-telemetry.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+tempfile.workspace = true

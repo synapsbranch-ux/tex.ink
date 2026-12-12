@@ -61,6 +61,15 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile
           echo "TEST_YJS_CLIENT=$GITHUB_WORKSPACE/tests/interop/yjs-client.mjs" >> "$GITHUB_ENV"
+      - name: Install TeX and bubblewrap (compile worker tests)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends latexmk texlive-latex-base bubblewrap
+          # Ubuntu blocks unprivileged user namespaces by default; the
+          # namespace sandbox needs them.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          echo "TEST_LATEXMK=1" >> "$GITHUB_ENV"
+          echo "TEST_SANDBOX_NAMESPACES=1" >> "$GITHUB_ENV"
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy

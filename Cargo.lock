@@ -3206,6 +3206,28 @@ version = "2.0.0"
 [[package]]
 name = "texink-compiler"
 version = "2.0.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "clap",
+ "futures-util",
+ "hex",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "texink-config",
+ "texink-contracts",
+ "texink-telemetry",
+ "thiserror",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
 
 [[package]]
 name = "texink-config"
