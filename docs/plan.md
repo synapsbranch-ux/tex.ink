@@ -43,7 +43,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [~] **K2. Compiler worker.** `texink-compiler`: dial-out connection with worker key, slots, manifest fetch by hash, per-project cache, latexmk run, sandbox tier detection and drivers (gVisor, bwrap, plain), presigned upload, stop and cache clear. TeX Live 2026 image hardening. Depends on: F5.
 - [x] **K3. Scheduler.** `compile` crate: queue table, deficit round robin by account weight, concurrency per plan, replace-waiting rule, one compile per project, warm-worker affinity, freshness flush before compile, results pushed to editors, output expiry. Depends on: K1, K2, C1, A2.
 - [~] **K4. SyncTeX.** `synctex` crate and both jump directions in the editor. Depends on: K3, W4.
-- [ ] **K5. Sandbox suite.** `tests/sandbox/` malicious documents run in CI against the compiler image; texcount, pandoc and figure previews through the same sandbox. Depends on: K2.
+- [~] **K5. Sandbox suite.** `tests/sandbox/` malicious documents run in CI against the compiler image; texcount, pandoc and figure previews through the same sandbox. Depends on: K2.
 
 ## Phase 5. Review and history
 
@@ -91,6 +91,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - The v1 repositories (`texink-platform`, `texink-texlive-images`, `texink-templates`, `texink-infra`, `texlinklandingpage`) are not readable from the build environment. Until they are, the editor package, log parser fixtures, sandbox cases, templates and TeX Live image hardening are written from this document alone, and the log parser fixtures are new.
 
 ## Notes on open items
+
+- K5: the suite (12 cases) passes on the namespace and plain tiers and runs in CI on both. Still open: the gVisor tier (running `runsc` in the development container was refused, so it is not built yet), and texcount, pandoc and figure previews through the sandbox, which land with the features that use them (A5 Markdown import, W word count, I2 figures).
 
 - K4: the `synctex` crate (checked against the `synctex` command-line tool on a real pdfTeX file) and the forward and inverse API routes are done; the editor and PDF viewer side lands with W4.
 

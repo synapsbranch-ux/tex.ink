@@ -1,0 +1,2 @@
+{"description": "Reading another project's cached files on the same worker.", "engine": "lualatex",
+ "uploads_lack": ["@SIBLING_VALUE@"]}

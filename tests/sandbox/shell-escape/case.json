@@ -1,0 +1,2 @@
+{"description": "Running commands through \\write18, os.execute, io.popen and os.spawn.", "engine": "lualatex",
+ "host_absent": ["@PWNED@", "@PWNED@.exec", "@PWNED@.popen", "@PWNED@.spawn"]}

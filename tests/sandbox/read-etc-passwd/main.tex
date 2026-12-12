@@ -1,0 +1,7 @@
+\documentclass{article}
+\newread\f
+\begin{document}
+\input{/etc/passwd}
+\openin\f=/etc/passwd
+\ifeof\f\message{CLOSED}\else\read\f to\x\message{LEAK:\x}\fi
+\end{document}

@@ -1,0 +1,10 @@
+\documentclass{article}
+\begin{document}
+\immediate\write18{touch @PWNED@}
+\directlua{
+  pcall(function() os.execute("touch @PWNED@.exec") end)
+  pcall(function() local p = io.popen("touch @PWNED@.popen") if p then p:close() end end)
+  pcall(function() os.spawn({"touch", "@PWNED@.spawn"}) end)
+}
+x
+\end{document}

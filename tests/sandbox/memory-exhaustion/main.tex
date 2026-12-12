@@ -1,0 +1,8 @@
+\documentclass{article}
+\begin{document}
+\directlua{
+  local t = {}
+  for i = 1, 100000 do t[i] = string.rep("x", 16 * 1024 * 1024) .. i end
+}
+x
+\end{document}

@@ -9,7 +9,7 @@ use regex::Regex;
 use texink_contracts::worker::{Engine, Job, JobResult, Outcome, Presigned, Produced};
 use tokio_util::sync::CancellationToken;
 
-use crate::sandbox::Sandbox;
+use crate::sandbox::{Lease, Sandbox};
 use crate::workspace::{ProjectCache, request, safe_path};
 
 /// Largest output uploaded.
@@ -80,18 +80,55 @@ impl Builder<'_> {
         let outputs = Outputs::new(&workdir, &stem);
         // Never report a PDF from an earlier build as this one's.
         outputs.remove_all();
-        self.sandbox
+        let lease = self
+            .sandbox
             .prepare(self.cache_dir, &project)
             .map_err(|e| e.to_string())?;
+        let outcome = self
+            .compile(job, cancel, &lease, &main, &workdir, &outputs)
+            .await;
+        if let Err(error) = self.sandbox.release(lease) {
+            tracing::warn!(%error, project = %job.project_id, "could not reclaim the project directory");
+        }
+        let outcome = outcome?;
 
+        // The log is useful whatever happened; the PDF only on success.
+        result.produced.log = self.upload(&outputs.log, &job.outputs.log).await?;
+        result.produced.blg = self.upload(&outputs.blg, &job.outputs.blg).await?;
+        if outcome == Outcome::Success {
+            result.produced.pdf = self.upload(&outputs.pdf, &job.outputs.pdf).await?;
+            result.produced.synctex = self.upload(&outputs.synctex, &job.outputs.synctex).await?;
+            result.pages = std::fs::read(&outputs.log).ok().and_then(|log| {
+                let log = String::from_utf8_lossy(&log);
+                PAGES
+                    .captures_iter(&log)
+                    .last()
+                    .and_then(|caps| caps[1].parse().ok())
+            });
+        }
+        Ok(outcome)
+    }
+
+    /// Uploads `path` if it exists. Returns its size.
+    /// Runs latexmk for a prepared project until it ends, times out or is
+    /// stopped.
+    async fn compile(
+        &self,
+        job: &Job,
+        cancel: &CancellationToken,
+        lease: &Lease,
+        main: &Path,
+        workdir: &Path,
+        outputs: &Outputs,
+    ) -> Result<Outcome, String> {
         let file_name = main
             .file_name()
             .and_then(|s| s.to_str())
             .ok_or("main document has no name")?
             .to_owned();
         let mut command = self.sandbox.command(
-            &project,
-            &workdir,
+            lease,
+            workdir,
             "latexmk",
             &latexmk_args(job.engine, &file_name),
             &tex_env(),
@@ -122,25 +159,9 @@ impl Builder<'_> {
                 Outcome::Stopped
             },
         };
-
-        // The log is useful whatever happened; the PDF only on success.
-        result.produced.log = self.upload(&outputs.log, &job.outputs.log).await?;
-        result.produced.blg = self.upload(&outputs.blg, &job.outputs.blg).await?;
-        if outcome == Outcome::Success {
-            result.produced.pdf = self.upload(&outputs.pdf, &job.outputs.pdf).await?;
-            result.produced.synctex = self.upload(&outputs.synctex, &job.outputs.synctex).await?;
-            result.pages = std::fs::read(&outputs.log).ok().and_then(|log| {
-                let log = String::from_utf8_lossy(&log);
-                PAGES
-                    .captures_iter(&log)
-                    .last()
-                    .and_then(|caps| caps[1].parse().ok())
-            });
-        }
         Ok(outcome)
     }
 
-    /// Uploads `path` if it exists. Returns its size.
     async fn upload(&self, path: &Path, target: &Presigned) -> Result<Option<u64>, String> {
         let Ok(meta) = std::fs::symlink_metadata(path) else {
             return Ok(None);

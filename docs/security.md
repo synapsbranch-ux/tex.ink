@@ -45,16 +45,29 @@ to the server:
 |---|---|---|
 | gVisor | One `runsc` sandbox per job. | `runsc` is installed and works (K5). |
 | Namespaces | `bubblewrap`: new user, mount, PID, network, IPC and UTS namespaces; UID 65534; no capabilities; only `/usr`, the TeX tree and font configuration mounted read-only, the project read-write, a private `/tmp`; no network. | `bwrap` works (needs unprivileged user namespaces). |
-| Plain | Separate UID 65534 when the worker runs as root, cleared environment, temporary files inside the project, the same rlimits. | Hosts that forbid namespaces. |
+| Plain | When the worker runs as root: a UID per running build (from 1,600,000,000 up), the project handed to that UID only while it builds and owned by root with mode 0700 otherwise, cache directories that can be crossed but not listed; a cleared environment, temporary files inside the project, the same rlimits. No network isolation. | Hosts that forbid namespaces. |
 
 Since TeX Live 2026, `openin_any` no longer restricts reads, so the mount
 layout is the read barrier: in the namespace tier a document cannot see
 host files such as `/etc/hostname` (tested). The plain tier relies on file
-permissions only and is the weakest; run it only where nothing else works.
+permissions only and is the weakest; run it only where nothing else works,
+on the compiler image (which removes world-read access from system files),
+with `fs.protected_hardlinks=1`, and behind a firewall that blocks the
+worker's outbound traffic except to the server and object storage. LuaTeX
+does not load its socket library when shell escape is off, which the suite
+checks on the namespace tier.
+
+The worker never follows a link a build left behind: outputs are uploaded
+only when they are regular files, cache syncs replace links instead of
+writing through them, and ownership changes skip links.
 
 Paths in a job's manifest must be relative with plain components only;
 anything else fails the job before a file is written. Downloads are
 checked against their size and SHA-256.
 
-The malicious-document suite (`tests/sandbox/`, K5) runs in CI against
-every tier CI provides.
+The malicious-document suite (`tests/sandbox/`) runs in CI on the
+namespace tier and, as root, on the plain tier; a failure fails the build.
+It covers reading host files (TeX and Lua), reading another project's
+cache, writing outside the project (`\openout`, `../`, Lua), shell escape
+through every interface, fork bombs, network access, memory and disk
+exhaustion, endless compiles and symlinked outputs.

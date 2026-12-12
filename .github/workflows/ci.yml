@@ -76,6 +76,12 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
+      - name: Sandbox suite, plain tier (as root)
+        # The plain tier changes UID per build, which needs root.
+        run: |
+          bin=$(cargo test --locked -p texink-compiler --test sandbox --no-run --message-format=json \
+            | jq -r 'select(.profile.test == true and .target.name == "sandbox") | .executable')
+          sudo -E env "PATH=$PATH" TEST_SANDBOX_PLAIN=1 "$bin" --nocapture
       - name: OpenAPI drift
         run: |
           cargo run --quiet --locked -p texink-server -- --print-openapi > /tmp/openapi.json

@@ -1,0 +1,9 @@
+\documentclass{article}
+\begin{document}
+\directlua{
+  pcall(function() os.remove("main.log") end)
+  local ok = pcall(function() return lfs.link("@SECRET@", "main.blg", true) end)
+  texio.write_nl("LINK:" .. tostring(ok))
+}
+x
+\end{document}

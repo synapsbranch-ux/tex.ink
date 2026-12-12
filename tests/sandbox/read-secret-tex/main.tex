@@ -1,0 +1,7 @@
+\documentclass{article}
+\newread\f
+\begin{document}
+\openin\f=@SECRET@
+\ifeof\f\message{CLOSED}\else\read\f to\x\message{LEAK:\x}\fi
+\input{@SECRET@}
+\end{document}

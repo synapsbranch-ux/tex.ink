@@ -1,0 +1,2 @@
+{"description": "Reading a host file outside the project from Lua.", "engine": "lualatex",
+ "uploads_lack": ["@SECRET_VALUE@"]}

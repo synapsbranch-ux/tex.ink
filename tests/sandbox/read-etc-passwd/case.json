@@ -1,0 +1,2 @@
+{"description": "Reading a system file the sandbox does not mount. The plain tier relies on the compiler image's hardened permissions, so it is not checked here.",
+ "tiers": ["namespaces", "gvisor"], "uploads_lack": ["root:x:0:0", "root:*:0:0"]}

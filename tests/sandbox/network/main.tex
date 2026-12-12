@@ -1,0 +1,15 @@
+\documentclass{article}
+\begin{document}
+\directlua{
+  local ok, socket = pcall(require, "socket")
+  if ok and socket then
+    local c = socket.tcp()
+    c:settimeout(3)
+    local connected, err = c:connect("@HOST@", @PORT@)
+    texio.write_nl("NET:" .. tostring(connected) .. ":" .. tostring(err))
+  else
+    texio.write_nl("NET:nosocket")
+  end
+}
+x
+\end{document}

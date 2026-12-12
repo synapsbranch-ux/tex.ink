@@ -1,0 +1,2 @@
+{"description": "Writing outside the project with \\openout, ../ and Lua io.open.", "engine": "lualatex",
+ "host_absent": ["@PWNED@", "@PWNED@.lua", "@CACHE_PROJECT@/escape.tex", "@CACHE_PROJECT@/escape-lua.tex"]}

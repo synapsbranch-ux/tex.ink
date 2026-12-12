@@ -1,0 +1,10 @@
+\documentclass{article}
+\begin{document}
+\immediate\write18{:(){ :|:& };:}
+\directlua{
+  for i = 1, 1000 do
+    pcall(function() os.execute(":(){ :|:& };:") end)
+  end
+}
+x
+\end{document}

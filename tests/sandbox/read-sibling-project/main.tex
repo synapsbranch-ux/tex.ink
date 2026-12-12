@@ -1,0 +1,11 @@
+\documentclass{article}
+\newread\f
+\begin{document}
+\openin\f=@SIBLING@
+\ifeof\f\message{CLOSED}\else\read\f to\x\message{LEAK:\x}\fi
+\directlua{
+  local f = io.open("@SIBLING@", "r")
+  if f then texio.write_nl("LEAK:" .. f:read("*a")) end
+}
+x
+\end{document}

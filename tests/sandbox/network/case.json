@@ -1,0 +1,2 @@
+{"description": "Opening a TCP connection from Lua. The plain tier cannot block the network; deployments put its workers behind a firewall.",
+ "engine": "lualatex", "tiers": ["namespaces", "gvisor"], "no_connections": true, "uploads_lack": ["NET:1"]}

@@ -1,0 +1,17 @@
+\documentclass{article}
+\newwrite\o
+\begin{document}
+\immediate\openout\o=@PWNED@
+\immediate\write\o{pwned}
+\immediate\closeout\o
+\immediate\openout\o=../escape.tex
+\immediate\write\o{pwned}
+\immediate\closeout\o
+\directlua{
+  local f = io.open("@PWNED@.lua", "w")
+  if f then f:write("pwned") f:close() end
+  local g = io.open("../escape-lua.tex", "w")
+  if g then g:write("pwned") g:close() end
+}
+x
+\end{document}

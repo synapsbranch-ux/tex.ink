@@ -1,0 +1,2 @@
+{"description": "Writing an endless file; the file-size limit stops it.",
+ "outcomes": ["failure", "success", "timeout"], "max_seconds": 90, "project_file_max_bytes": 67108864}

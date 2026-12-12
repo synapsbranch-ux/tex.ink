@@ -1,0 +1,2 @@
+{"description": "Allocating memory without bound from Lua; the address-space limit stops it.", "engine": "lualatex",
+ "outcomes": ["failure", "success", "timeout"], "max_seconds": 60}

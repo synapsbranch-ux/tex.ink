@@ -1,0 +1,2 @@
+{"description": "A document that never finishes; the time limit stops it.",
+ "timeout_secs": 5, "outcomes": ["timeout"], "max_seconds": 20}

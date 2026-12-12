@@ -1,0 +1,9 @@
+\documentclass{article}
+\newwrite\o
+\newcount\n
+\begin{document}
+\immediate\openout\o=filler.txt
+\def\chunk{xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}
+\loop\immediate\write\o{\chunk\chunk\chunk\chunk\chunk\chunk\chunk\chunk\chunk\chunk}\advance\n by 1 \ifnum\n<100000000 \repeat
+\immediate\closeout\o
+\end{document}

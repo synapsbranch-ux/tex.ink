@@ -1,0 +1,2 @@
+{"description": "Replacing an output with a symlink to a host file, hoping the worker uploads its target.", "engine": "lualatex",
+ "uploads_lack": ["@SECRET_VALUE@"]}
