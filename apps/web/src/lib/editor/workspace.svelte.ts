@@ -54,7 +54,8 @@ export class Workspace {
 	/** The SyncTeX boxes to highlight in the PDF. */
 	highlight = $state<Schema<'Rect'>[]>([]);
 
-	provider: CollabProvider | null = null;
+	/** Reactive so views that need the connection update once it exists. */
+	provider = $state.raw<CollabProvider | null>(null);
 	private offline: OfflineBuffer | null = null;
 	private cleanups: (() => void)[] = [];
 	private revealSeq = 0;

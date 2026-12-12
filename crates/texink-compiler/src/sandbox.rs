@@ -221,7 +221,11 @@ impl Sandbox {
 
     /// Runs `true` in a sandbox to check the host allows it.
     async fn probe(&self) -> Result<(), String> {
-        let dir = std::env::temp_dir().join(format!("texink-probe-{}", std::process::id()));
+        // Unique per probe: probes running at once (tests, several workers in one
+        // process) must not remove each other's directory.
+        static PROBES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("texink-probe-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let lease = Lease::new(SANDBOX_ID, &dir);
         let output = match self.command(&lease, &dir, "true", &[], &[]) {

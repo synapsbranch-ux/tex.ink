@@ -13,3 +13,4 @@ texink.toml
 !crates/latex-log/tests/fixtures/**/*.log
 test-results/
 playwright-report/
+demo-output/

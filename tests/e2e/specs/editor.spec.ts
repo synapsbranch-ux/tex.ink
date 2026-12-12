@@ -195,6 +195,12 @@ test('files, toolbar, visual mode, palette and tools', async ({ page }) => {
 	await page.getByRole('dialog').getByRole('button', { name: 'Insert' }).click();
 	await expect.poll(() => source(page)).toContain('\\item \\textbf{one}');
 
+	// Project search finds text in the live documents.
+	await page.getByRole('tab', { name: 'Search' }).click();
+	await page.getByLabel('Search in all files').fill('booktabs');
+	await expect(page.getByTestId('search-panel').locator('mark').first()).toHaveText('booktabs');
+	await page.getByRole('tab', { name: 'Files' }).click();
+
 	// The formula editor loads MathLive under the strict CSP.
 	await page.getByRole('button', { name: 'Formula editor' }).click();
 	await expect(page.getByTestId('formula-field').locator('math-field')).toBeVisible();

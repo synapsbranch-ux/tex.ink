@@ -46,6 +46,7 @@
 
 	const scale = $derived.by(() => {
 		if (zoom !== 'fit') return zoom;
+		if (pages.length === 0) return 1;
 		const widest = Math.max(...pages.map((p) => p.width), 1);
 		return Math.max(0.25, (containerWidth - 32) / widest);
 	});
@@ -174,6 +175,7 @@
 			<MinusIcon />
 		</Button>
 		<button
+			disabled={pages.length === 0}
 			class="hover:bg-accent min-w-14 rounded px-1 tabular-nums"
 			title="Fit width"
 			onclick={() => (zoom = 'fit')}

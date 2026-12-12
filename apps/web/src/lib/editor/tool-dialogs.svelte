@@ -63,9 +63,22 @@
 		return true;
 	}
 
+	/** Inserts a block (table, converted Markdown) on lines of its own. */
 	function insert(text: string, packages: string[] = []) {
 		if (!view) return;
-		view.dispatch(view.state.replaceSelection(text), { scrollIntoView: true, userEvent: 'input' });
+		const { state } = view;
+		const range = state.selection.main;
+		const before = state.doc.lineAt(range.from);
+		const after = state.doc.lineAt(range.to);
+		const lead = state.sliceDoc(before.from, range.from).trim() ? '\n' : '';
+		const trail = state.sliceDoc(range.to, after.to).trim() ? '\n' : '';
+		const insert = `${lead}${text}${trail}`;
+		view.dispatch({
+			changes: { from: range.from, to: range.to, insert },
+			selection: { anchor: range.from + insert.length - trail.length },
+			scrollIntoView: true,
+			userEvent: 'input'
+		});
 		for (const p of packages) changeMain((t) => addPackage(t, p));
 		view.focus();
 		close();

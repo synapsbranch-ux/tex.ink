@@ -21,8 +21,10 @@
 
 	/** Searches every document of the project in the live copy, so results include unsaved text. */
 	const results = $derived.by(() => {
+		// Read the query first so it is tracked even before the connection exists.
+		const q = query;
 		const provider = workspace.provider;
-		if (!provider || query.length === 0) return { groups: [], error: null, total: 0 };
+		if (!provider || q.length === 0) return { groups: [], error: null, total: 0 };
 		let pattern: RegExp;
 		try {
 			const source = regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
