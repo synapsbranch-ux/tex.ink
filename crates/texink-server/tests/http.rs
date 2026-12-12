@@ -15,7 +15,20 @@ fn state(pool: PgPool, config: Config) -> AppState {
     let handle = PrometheusBuilder::new().build_recorder().handle();
     let db = Db::from_pool(pool);
     let auth = Authenticator::new(&config.auth, db.clone());
-    AppState::new(config, db, auth, Role::expand(&[Role::All]), handle)
+    let storage = texink_storage::Storage::local(
+        &std::env::temp_dir().join("texink-http-test"),
+        "http://localhost",
+        b"k",
+    )
+    .unwrap();
+    AppState::new(
+        config,
+        db,
+        auth,
+        storage,
+        Role::expand(&[Role::All]),
+        handle,
+    )
 }
 
 async fn get(app: axum::Router, uri: &str) -> (StatusCode, axum::http::HeaderMap, String) {

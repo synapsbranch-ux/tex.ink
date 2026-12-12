@@ -53,10 +53,17 @@ async fn main() -> anyhow::Result<()> {
         db.migrate().await.context("applying migrations")?;
     }
     let auth = Authenticator::new(&config.auth, db.clone());
+    let secret = texink_server::signing_secret(&config)?;
+    let storage =
+        texink_storage::Storage::from_config(&config.storage, &config.server.public_url, &secret)
+            .context("opening object storage")?;
     let roles = Role::expand(&args.roles);
     let grace = Duration::from_secs(config.server.shutdown_grace_secs);
     let bind = config.server.bind;
-    let state = AppState::new(config, db, auth, roles, metrics);
+    let state = AppState::new(config, db, auth, storage, roles, metrics);
+    if state.runs(Role::Jobs) {
+        texink_server::maintenance::spawn(state.clone());
+    }
     let app = build_router(state.clone());
 
     let listener = TcpListener::bind(bind)

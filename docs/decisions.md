@@ -24,3 +24,8 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - S3 presigned uploads bind `x-amz-checksum-sha256` into the signature: the storage service then accepts only the exact declared bytes, which also fixes their size. `content-length` cannot be bound through `object_store`'s signer, so the checksum carries that guarantee.
 - The local-disk backend presigns URLs to the server's own `/api/v1/blobs/{hash}` endpoint with an HMAC over method, hash, size and expiry, so development and single-host installs follow the same upload flow as S3.
 - CI and local tests use SeaweedFS as the S3-compatible service: MinIO no longer publishes server binaries, and SeaweedFS is one static binary pinned by SHA-256.
+- Uploaded files with a known text extension, valid UTF-8, no NUL byte and at most 4 MiB become editable documents; everything else stays binary. Single uploads are capped at 100 MiB.
+- Storage use is the sum of entry sizes across a workspace's projects (documents count their UTF-8 size), so a file copied into two projects counts twice for the quota even though the blob is stored once.
+- The first `.tex` document containing `\documentclass` becomes the main document when the project has none.
+- Orphaned blobs are deleted after a one-hour grace period by a maintenance pass on the `jobs` role, serialised across replicas with a PostgreSQL advisory lock.
+- In development an empty `security.encryption_key` is replaced by a random per-process key; production refuses to start without one.

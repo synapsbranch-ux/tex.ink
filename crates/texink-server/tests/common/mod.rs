@@ -34,7 +34,17 @@ impl TestApp {
         let db = Db::from_pool(pool);
         let auth = Authenticator::with_verifier(issuer.verifier(), db.clone());
         let handle = PrometheusBuilder::new().build_recorder().handle();
-        let state = AppState::new(config, db.clone(), auth, Role::expand(&[Role::All]), handle);
+        let dir = std::env::temp_dir().join(format!("texink-test-{}", uuid::Uuid::now_v7()));
+        let storage =
+            texink_storage::Storage::local(&dir, "http://localhost", b"test-secret").unwrap();
+        let state = AppState::new(
+            config,
+            db.clone(),
+            auth,
+            storage,
+            Role::expand(&[Role::All]),
+            handle,
+        );
         Self {
             router: build_router(state.clone()),
             db,

@@ -614,6 +614,269 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/files": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "The whole tree of a project as a flat list.",
+        "operationId": "list_files",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FileEntry"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Creates a folder or a text document.",
+        "operationId": "create_entry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileEntry"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/files/{entry}": {
+      "delete": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Deletes an entry; a folder is deleted with everything in it.",
+        "operationId": "delete_entry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Renames or moves an entry.",
+        "operationId": "update_entry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileEntry"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/files/{entry}/content": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "The content of a document, or a download URL for a binary file.",
+        "operationId": "entry_content",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryContent"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/leave": {
       "post": {
         "tags": [
@@ -703,6 +966,42 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/storage": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Storage used by the workspace that holds this project, against its plan.",
+        "operationId": "storage_usage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageUsage"
                 }
               }
             }
@@ -867,6 +1166,133 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/uploads": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Starts an upload: checks name, size and quota, and returns a presigned\nrequest for the bytes.",
+        "operationId": "start_upload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadTicket"
+                }
+              }
+            }
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/uploads/{upload}/confirm": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Confirms an upload once the bytes are stored. The server checks the\nstored size and content type before the file joins the project.",
+        "operationId": "confirm_upload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileEntry"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces": {
       "get": {
         "tags": [
@@ -955,6 +1381,35 @@
           "lualatex",
           "latex"
         ]
+      },
+      "CreateEntry": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Initial text of a document."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NewKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
       },
       "CreateProject": {
         "type": "object",
@@ -1124,6 +1579,58 @@
           }
         }
       },
+      "EntryContent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The current text of a document.",
+            "required": [
+              "text",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "doc"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A short-lived URL to download a binary file.",
+            "required": [
+              "url",
+              "size",
+              "content_type",
+              "kind"
+            ],
+            "properties": {
+              "content_type": {
+                "type": "string",
+                "description": "Media type guessed from the name, for previews."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "file"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
       "ErrorBody": {
         "type": "object",
         "description": "The JSON body of every error response.",
@@ -1178,6 +1685,44 @@
           }
         }
       },
+      "FileEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "size",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "`null` for entries at the root of the project."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "HealthStatus": {
         "type": "object",
         "required": [
@@ -1192,6 +1737,14 @@
             "type": "string"
           }
         }
+      },
+      "Kind": {
+        "type": "string",
+        "enum": [
+          "folder",
+          "doc",
+          "file"
+        ]
       },
       "Me": {
         "type": "object",
@@ -1245,6 +1798,13 @@
             "format": "uuid"
           }
         }
+      },
+      "NewKind": {
+        "type": "string",
+        "enum": [
+          "folder",
+          "doc"
+        ]
       },
       "Order": {
         "type": "string",
@@ -1447,6 +2007,38 @@
         ],
         "description": "Where the effective plan comes from."
       },
+      "PresignedRequestInfo": {
+        "type": "object",
+        "required": [
+          "method",
+          "url",
+          "headers"
+        ],
+        "properties": {
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": false,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Headers the browser must send with exactly these values."
+          },
+          "method": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "Project": {
         "type": "object",
         "required": [
@@ -1538,6 +2130,58 @@
           "owner"
         ]
       },
+      "StartUpload": {
+        "type": "object",
+        "required": [
+          "name",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "Replace an existing file with the same name instead of failing."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Lowercase hex SHA-256 of the content, computed by the browser."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Size in bytes.",
+            "minimum": 0
+          }
+        }
+      },
+      "StorageUsage": {
+        "type": "object",
+        "required": [
+          "used_bytes",
+          "limit_bytes"
+        ],
+        "properties": {
+          "limit_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "used_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes used by every project of the workspace."
+          }
+        }
+      },
       "TokenInfo": {
         "type": "object",
         "required": [
@@ -1595,6 +2239,25 @@
           }
         }
       },
+      "UpdateEntry": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Destination folder; `null` moves to the root. Omit to stay in place."
+          }
+        }
+      },
       "UpdateProject": {
         "type": "object",
         "properties": {
@@ -1608,6 +2271,14 @@
               }
             ]
           },
+          "main_document_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The document compiled as the project's root. Must be a document of\nthis project."
+          },
           "name": {
             "type": [
               "string",
@@ -1620,6 +2291,29 @@
               "null"
             ],
             "description": "Language code of the spellchecker, such as `en` or `fr`."
+          }
+        }
+      },
+      "UploadTicket": {
+        "type": "object",
+        "required": [
+          "upload_id"
+        ],
+        "properties": {
+          "request": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PresignedRequestInfo",
+                "description": "Where to send the bytes. `null` when the server already has them,\nin which case the browser confirms right away."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upload_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

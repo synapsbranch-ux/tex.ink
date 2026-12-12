@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE ancestors(id, parent_id) AS (\n                     SELECT id, parent_id FROM project_entries WHERE id = $1\n                     UNION ALL\n                     SELECT e.id, e.parent_id FROM project_entries e\n                     JOIN ancestors a ON e.id = a.parent_id\n                   )\n                   SELECT EXISTS (SELECT 1 FROM ancestors WHERE id = $2) AS \"cycle!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cycle!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "102a207db96d4d83fd36bdc47700c1f2e66a4d6a7e6bac025f4c7588f95cae47"
+}

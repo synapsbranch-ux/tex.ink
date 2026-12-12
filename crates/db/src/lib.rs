@@ -2,6 +2,7 @@
 //! module reaches PostgreSQL through the repositories here.
 
 pub mod billing;
+pub mod files;
 pub mod plans;
 pub mod projects;
 pub mod tokens;
@@ -23,6 +24,8 @@ pub static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 pub enum DbError {
     #[error("{0} not found")]
     NotFound(&'static str),
+    #[error("an entry with this name already exists here")]
+    NameTaken,
     #[error("conflict: {0}")]
     Conflict(&'static str),
     #[error(transparent)]
@@ -37,6 +40,10 @@ impl From<DbError> for ApiError {
         match error {
             DbError::NotFound(what) => ApiError::not_found(what),
             DbError::Conflict(what) => ApiError::new(ErrorCode::Conflict, what),
+            DbError::NameTaken => ApiError::new(
+                ErrorCode::NameTaken,
+                "an entry with this name already exists here",
+            ),
             other => ApiError::internal(other),
         }
     }
@@ -114,6 +121,10 @@ impl Db {
 
     pub fn workspaces(&self) -> projects::Workspaces<'_> {
         projects::Workspaces { pool: &self.pool }
+    }
+
+    pub fn files(&self) -> files::Files<'_> {
+        files::Files { pool: &self.pool }
     }
 
     pub fn plans(&self) -> plans::Plans<'_> {

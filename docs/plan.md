@@ -10,7 +10,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **F2. Configuration.** `config` crate: one `texink.toml` plus `TEXINK_*` overrides, typed, validated, production mode refuses missing secrets. Every key documented in `docs/config.md`. Depends on: F1.
 - [~] **F3. Telemetry.** `telemetry` crate: tracing subscriber (JSON in production), request id layer, Prometheus endpoint, OpenTelemetry OTLP exporter behind config. Depends on: F1.
 - [x] **F4. Database.** `db` crate: pool, `sqlx` migrations, UUIDv7 ids, typed repositories; the only crate that holds SQL. `texink-cli migrate` and `seed`. Integration test harness that starts a throwaway PostgreSQL. Depends on: F2.
-- [~] **F5. Storage.** `storage` crate over `object_store`: content-addressed blobs by SHA-256, reference counts, presigned PUT with signed size and GET, local disk and S3 backends, orphan sweeper job. Test harness with MinIO or the local backend. Depends on: F2, F4.
+- [x] **F5. Storage.** `storage` crate over `object_store`: content-addressed blobs by SHA-256, reference counts, presigned PUT with signed size and GET, local disk and S3 backends, orphan sweeper job. Test harness with MinIO or the local backend. Depends on: F2, F4.
 - [~] **F6. Server shell.** `texink-server` binary: `--role` flag, module registry, Axum router at `/api/v1`, `/collab`, `/mcp`, `/health`, `/health/ready`, static file serving for built frontends, graceful shutdown, typed errors mapped to stable codes, OpenAPI via `utoipa`. Depends on: F2, F3, F4.
 - [ ] **F7. Jobs.** `jobs` crate: job table read with `FOR UPDATE SKIP LOCKED`, retries with backoff, scheduled jobs, `LISTEN/NOTIFY` bus between replicas. Depends on: F4.
 - [~] **F8. CI.** GitHub Actions pinned by SHA: fmt, clippy `-D warnings`, `cargo test` with PostgreSQL service, pnpm lint, svelte-check, vitest, OpenAPI drift check, secret scanning. Depends on: F1, F6.
@@ -20,7 +20,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **A1. Auth.** `auth` crate: Zitadel JWT validation against cached JWKS, user row creation on first request, ban check, personal access token auth (hashed), admin role + second-factor check from token claims. Local fake OIDC issuer for tests. Depends on: F4, F6.
 - [x] **A2. Plans and entitlements.** `plan_limits` table seeded from the spec table, subscriptions and manual grants, one `resolve_entitlements` function, stable limit error codes, quota counters, in-process token buckets. Depends on: A1.
 - [~] **A3. Workspaces and projects.** Personal workspace, projects CRUD, views (all, owned, shared, archived, trash), search, sort, rename, archive, trash, restore, delete, copy, transfer, move between workspaces. Role matrix (owner, editor, reviewer, viewer) enforced in one place. Depends on: A2.
-- [ ] **A4. File tree.** Folders, docs, binary files, name rules (unique, 255 bytes), move, rename, delete, uploads by presigned URL with server checks, previews, storage accounting. Depends on: A3, F5.
+- [x] **A4. File tree.** Folders, docs, binary files, name rules (unique, 255 bytes), move, rename, delete, uploads by presigned URL with server checks, previews, storage accounting. Depends on: A3, F5.
 - [ ] **A5. Ingest.** Zip import with all validation limits and main-document detection, Markdown import through pandoc in the sandbox, zip download of project and of a version. Depends on: A4, C3.
 
 ## Phase 2. Frontend base
@@ -92,7 +92,8 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Notes on open items
 
-- F5: content-addressed store over `object_store` (local disk and S3), presigned PUT and GET, tested against SeaweedFS in CI. Reference counts and the orphan sweeper land with A4, which writes the references.
+- A4: closed. Image and PDF previews in the tree are UI work in W4 (the API returns a typed download URL).
+
 
 - A3: list with views, workspace filter, search and sort; create blank; settings; per-member archive and trash; delete; leave; transfer; move; workspace list are done. Copy and download need files (A4/A5), create from template needs S4, and the dashboard invitations list comes with S1.
 

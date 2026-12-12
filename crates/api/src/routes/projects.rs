@@ -337,6 +337,9 @@ pub struct UpdateProject {
     pub compiler: Option<CompilerName>,
     /// Language code of the spellchecker, such as `en` or `fr`.
     pub spellcheck_language: Option<String>,
+    /// The document compiled as the project's root. Must be a document of
+    /// this project.
+    pub main_document_id: Option<Uuid>,
 }
 
 /// Renames the project or changes its settings. Owner only.
@@ -367,6 +370,15 @@ pub async fn update_project(
             ),
         ));
     }
+    if let Some(doc) = body.main_document_id {
+        let entry = ctx.db.files().get(id, doc).await?;
+        if entry.kind != texink_db::files::EntryKind::Doc {
+            return Err(ApiError::new(
+                ErrorCode::BadRequest,
+                "the main document must be a text document",
+            ));
+        }
+    }
     ctx.db
         .projects()
         .update(
@@ -375,7 +387,7 @@ pub async fn update_project(
                 name,
                 compiler: body.compiler.map(Into::into),
                 spellcheck_language: language,
-                main_document_id: None,
+                main_document_id: body.main_document_id.map(Some),
             },
         )
         .await?;

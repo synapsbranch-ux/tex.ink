@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE subtree(id) AS (\n                 SELECT id FROM project_entries WHERE project_id = $1 AND id = $2\n                 UNION ALL\n                 SELECT e.id FROM project_entries e JOIN subtree s ON e.parent_id = s.id\n               )\n               SELECT e.blob_sha256 AS \"sha!\" FROM project_entries e\n               JOIN subtree s ON s.id = e.id WHERE e.blob_sha256 IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sha!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "project_entries",
+            "name": "blob_sha256"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "95af9117f49cb0f77e7bb000bd1c12b34a2f81f4cae424f43e601544abb22263"
+}

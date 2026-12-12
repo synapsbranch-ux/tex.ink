@@ -2,6 +2,7 @@
 
 mod health;
 mod http;
+pub mod maintenance;
 mod openapi;
 mod roles;
 mod state;
@@ -39,4 +40,30 @@ pub async fn shutdown_signal(state: AppState) {
         () = terminate => {},
     }
     state.begin_shutdown();
+}
+
+/// The key that signs local-storage URLs and encrypts tokens at rest:
+/// `security.encryption_key` (base64, 32 bytes). In development an empty
+/// key is replaced by a random one for the life of the process.
+pub fn signing_secret(config: &texink_config::Config) -> anyhow::Result<Vec<u8>> {
+    use base64::Engine;
+    let encoded = config.security.encryption_key.trim();
+    if encoded.is_empty() {
+        anyhow::ensure!(
+            config.mode == texink_config::Mode::Development,
+            "security.encryption_key is required in production"
+        );
+        let mut key = vec![0u8; 32];
+        getrandom::fill(&mut key).map_err(|e| anyhow::anyhow!("random key: {e}"))?;
+        tracing::warn!("security.encryption_key is empty: using a random key for this process");
+        return Ok(key);
+    }
+    let key = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|e| anyhow::anyhow!("security.encryption_key is not base64: {e}"))?;
+    anyhow::ensure!(
+        key.len() == 32,
+        "security.encryption_key must decode to 32 bytes"
+    );
+    Ok(key)
 }

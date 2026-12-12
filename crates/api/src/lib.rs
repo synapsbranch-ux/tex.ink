@@ -20,6 +20,7 @@ pub struct ApiContext {
     pub db: Db,
     pub auth: Authenticator,
     pub limits: RateLimiter,
+    pub storage: texink_storage::Storage,
 }
 
 impl FromRef<ApiContext> for Authenticator {
@@ -41,6 +42,7 @@ where
 {
     Router::new()
         .merge(routes::me::router())
+        .merge(routes::files::router())
         .merge(routes::plans::router())
         .merge(routes::projects::router())
         .merge(routes::tokens::router())
@@ -53,6 +55,14 @@ where
         routes::me::get_me,
         routes::me::get_entitlements,
         routes::plans::list_plans,
+        routes::files::list_files,
+        routes::files::create_entry,
+        routes::files::update_entry,
+        routes::files::delete_entry,
+        routes::files::entry_content,
+        routes::files::start_upload,
+        routes::files::confirm_upload,
+        routes::files::storage_usage,
         routes::projects::list_projects,
         routes::projects::create_project,
         routes::projects::get_project,
@@ -73,6 +83,16 @@ where
     components(schemas(
         routes::me::Me,
         routes::plans::PlanInfo,
+        routes::files::FileEntry,
+        routes::files::Kind,
+        routes::files::NewKind,
+        routes::files::CreateEntry,
+        routes::files::UpdateEntry,
+        routes::files::EntryContent,
+        routes::files::StartUpload,
+        routes::files::UploadTicket,
+        routes::files::PresignedRequestInfo,
+        routes::files::StorageUsage,
         routes::projects::Project,
         routes::projects::UserRef,
         routes::projects::CompilerName,

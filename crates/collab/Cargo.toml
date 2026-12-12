@@ -8,3 +8,5 @@ publish = false
 workspace = true
 
 [dependencies]
+thiserror.workspace = true
+yrs.workspace = true
