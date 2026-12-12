@@ -1,0 +1,20 @@
+
+% TexInk hardening. Appended to the top-level texmf.cnf, which takes
+% precedence over texmf-dist/web2c/texmf.cnf. The compiler sets the same
+% values in the environment of every build; this file makes them the
+% default for anything else run in the image too.
+
+% No \write18, not even the restricted list.
+shell_escape = f
+shell_escape_commands =
+
+% Reading and writing only below the current directory: no absolute paths,
+% no "..", no dot files (paranoid).
+openout_any = p
+openin_any = p
+
+% Generated fonts and caches go to per-build temporary space; the tree is
+% read-only.
+TEXMFVAR = /tmp/texmf-var
+TEXMFCONFIG = /tmp/texmf-config
+TEXMFHOME = /nonexistent

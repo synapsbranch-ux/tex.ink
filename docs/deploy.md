@@ -13,3 +13,44 @@ TexInk uses a self-hosted Zitadel v4 instance as its identity provider.
 5. Set `auth.issuer` to the instance URL. TexInk reads `/.well-known/openid-configuration`, caches the signing keys for `auth.jwks_cache_secs`, and refetches them when a token names an unknown key (at most every 30 seconds).
 
 Required settings: `auth.issuer`, `auth.audiences`.
+
+## Compile workers and TeX Live
+
+Workers run the `texink-compiler` image (`images/compiler.Dockerfile`), built
+on the TeX Live 2026 image (`images/texlive.Dockerfile`: full scheme, no
+documentation or sources, shell escape off, `openin_any`/`openout_any` set to
+`p`, the tree owned by root and read-only, no setuid files). CI
+(`.github/workflows/images.yml`) builds both, compiles the documents in
+`tests/images/` with pdfLaTeX, LuaLaTeX and XeLaTeX inside the image, runs the
+sandbox suite in it, and pushes `ghcr.io/<owner>/texink-texlive:2026` and
+`ghcr.io/<owner>/texink-compiler:<commit>` / `:latest` from main.
+
+The worker runs as UID 10001 and needs, for its sandbox:
+
+- gVisor: `runsc` on the host and the container started with access to it, or
+- namespaces (bubblewrap): unprivileged user namespaces, e.g.
+  `--security-opt seccomp=unconfined --security-opt apparmor=unconfined`
+  with `kernel.unprivileged_userns_clone=1` on the host.
+
+Without either, the default `auto` setting falls back to the plain tier
+(resource limits only), which is not safe for untrusted documents. Set `TEXINK_COMPILER_SANDBOX` to `gvisor` or
+`namespaces` in production so a missing sandbox stops the worker instead of
+degrading.
+
+## TeX Live package catalog
+
+Package search and the missing-package hints in the editor read a catalog of
+TeX Live packages kept in PostgreSQL. Load it after the first migration and
+again whenever the compiler image moves to a new TeX Live:
+
+```sh
+# From the CTAN mirror (the current release):
+texink-cli packages import https://mirror.ctan.org/systems/texlive/tlnet/tlpkg/texlive.tlpdb.xz
+# Or from the exact image the workers run:
+docker run --rm --entrypoint cat ghcr.io/<owner>/texink-texlive:2026 \
+  /opt/texlive/2026/tlpkg/texlive.tlpdb > texlive.tlpdb
+texink-cli packages import texlive.tlpdb
+texink-cli packages status
+```
+
+The import replaces the catalog in one transaction and takes a few seconds.

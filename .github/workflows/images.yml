@@ -1,0 +1,139 @@
+name: Images
+
+# Builds the TeX Live 2026 image (full scheme) and the compiler image on top
+# of it, proves the hardening, compiles the smoke documents with every engine
+# inside the image, and runs the sandbox suite in it. On main the images are
+# pushed to GitHub Packages.
+#
+# TeX Live is large and slow to install, so it is rebuilt only when its own
+# files change, by hand, or monthly (for package updates); otherwise the last
+# pushed one is reused.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - images/**
+      - crates/texink-compiler/**
+      - crates/texink-contracts/**
+      - tests/sandbox/**
+      - tests/images/**
+      - Cargo.lock
+      - .github/workflows/images.yml
+  workflow_dispatch:
+    inputs:
+      rebuild_texlive:
+        description: Rebuild TeX Live even if its files did not change
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 3 2 * *'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TEXLIVE_IMAGE: ghcr.io/${{ github.repository_owner }}/texink-texlive:2026
+  COMPILER_IMAGE: ghcr.io/${{ github.repository_owner }}/texink-compiler
+
+jobs:
+  images:
+    name: TeX Live 2026 and compiler images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Make room (TeX Live full is about 8 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force > /dev/null
+          df -h /
+
+      - name: Sign in to GitHub Packages
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: TeX Live image (build or reuse)
+        env:
+          FORCE: ${{ github.event_name == 'schedule' || inputs.rebuild_texlive == true }}
+        run: |
+          changed=false
+          if [ "${{ github.event_name }}" = push ] && git diff --quiet HEAD^ HEAD -- images/texlive.Dockerfile images/texlive; then
+            changed=false
+          else
+            changed=true
+          fi
+          if [ "$FORCE" = true ] || [ "$changed" = true ] || ! docker pull -q "$TEXLIVE_IMAGE"; then
+            docker build -f images/texlive.Dockerfile -t "$TEXLIVE_IMAGE" images/texlive
+            echo "TEXLIVE_BUILT=true" >> "$GITHUB_ENV"
+          fi
+          docker image ls "$TEXLIVE_IMAGE"
+
+      - name: Compiler image
+        run: |
+          docker build -f images/compiler.Dockerfile \
+            --build-arg TEXLIVE_IMAGE="$TEXLIVE_IMAGE" \
+            -t "$COMPILER_IMAGE:${{ github.sha }}" .
+
+      - name: Hardening holds in the image
+        run: |
+          docker run --rm --entrypoint sh "$COMPILER_IMAGE:${{ github.sha }}" -euc '
+            test "$(id -u)" = 10001
+            test "$(kpsewhich -var-value shell_escape)" = f
+            test "$(kpsewhich -var-value openout_any)" = p
+            test "$(kpsewhich -var-value openin_any)" = p
+            if touch /opt/texlive/2026/texmf-dist/ls-R 2>/dev/null; then echo writable; exit 1; fi
+            test -z "$(find /opt/texlive -perm /6000 -type f)"
+            tex --version | head -1
+            texink-compiler --version
+          '
+
+      - name: Smoke documents compile with every engine
+        run: |
+          for engine in pdflatex lualatex xelatex; do
+            echo "::group::$engine"
+            docker run --rm -v "$PWD/tests/images/$engine:/in:ro" --entrypoint sh \
+              "$COMPILER_IMAGE:${{ github.sha }}" -euc "
+                cp -r /in /tmp/doc && cd /tmp/doc
+                latexmk -norc -$( [ $engine = pdflatex ] && echo pdf || echo $engine ) \
+                  -interaction=nonstopmode -halt-on-error main.tex > build.out 2>&1 \
+                  || { tail -60 main.log; exit 1; }
+                test -s main.pdf
+                ls -l main.pdf
+              "
+            echo "::endgroup::"
+          done
+
+      # rustup installs the toolchain from rust-toolchain.toml.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Sandbox suite inside the compiler image
+        # The test binary is built on the runner and run in the image, with
+        # the sources mounted where it was built (it finds tests/sandbox
+        # there). Namespaces as the worker user; the plain tier as root.
+        run: |
+          bin=$(cargo test --locked -p texink-compiler --test sandbox --no-run --message-format=json \
+            | jq -r 'select(.profile.test == true and .target.name == "sandbox") | .executable')
+          run() {
+            docker run --rm --privileged --security-opt seccomp=unconfined \
+              -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:ro" -v "$bin:/usr/local/bin/sandbox-suite:ro" \
+              -e TEST_LATEXMK=1 --entrypoint /usr/local/bin/sandbox-suite "$@" \
+              "$COMPILER_IMAGE:${{ github.sha }}" --nocapture
+          }
+          run -e TEST_SANDBOX_NAMESPACES=1
+          run --user root -e TEST_SANDBOX_PLAIN=1
+
+      - name: Push
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if [ "${TEXLIVE_BUILT:-false}" = true ]; then docker push -q "$TEXLIVE_IMAGE"; fi
+          docker tag "$COMPILER_IMAGE:${{ github.sha }}" "$COMPILER_IMAGE:latest"
+          docker push -q "$COMPILER_IMAGE:${{ github.sha }}"
+          docker push -q "$COMPILER_IMAGE:latest"

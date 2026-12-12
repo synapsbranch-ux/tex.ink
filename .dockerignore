@@ -1,0 +1,12 @@
+# Image builds need the Rust sources only.
+target
+**/node_modules
+**/.svelte-kit
+**/build
+**/dist
+.git
+.env
+.env.*
+texink.toml
+tests/e2e/test-results
+tests/e2e/demo-output
