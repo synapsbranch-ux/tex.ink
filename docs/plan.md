@@ -56,7 +56,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Phase 6. Sharing and teams
 
-- [ ] **S1. Sharing.** Email invitations, role links, public view link, leave, live role change, email privacy, collaborator limits, sharing audit trail. Depends on: A3, C2.
+- [x] **S1. Sharing.** Email invitations, role links, public view link, leave, live role change, email privacy, collaborator limits, sharing audit trail. Depends on: A3, C2.
 - [ ] **S2. Teams.** Zitadel organizations, team workspace, seats, team roles, team access setting, team templates, shared pools, usage by member, team admin console, CSV export. Depends on: S1, B1.
 - [ ] **S3. Institutions.** SAML/OIDC IdP connection through Zitadel, domain verification, auto invitations and join requests, custom contract plans. Depends on: S2.
 - [ ] **S4. Templates.** Template gallery data, thumbnails and PDF previews, create from template. Depends on: A5, K3.
@@ -108,7 +108,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - A4: closed. Image and PDF previews in the tree are UI work in W4 (the API returns a typed download URL).
 
 
-- A3: closed except create-from-template (S4) and the invitations list on the dashboard (S1).
+- A3: closed except create-from-template (S4); the dashboard invitations list landed with S1.
 
 - A1: closed. The fake OIDC issuer for browser tests comes with X4. Banned users on open sockets are closed (C1).
 - A2: closed. Usage counters land with the features they count (storage A4, compiles K3, credits I1); each feature applies its own rate-limit bucket.

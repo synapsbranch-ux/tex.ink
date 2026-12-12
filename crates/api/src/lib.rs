@@ -4,6 +4,7 @@
 mod extract;
 pub mod github;
 pub mod history;
+pub mod mail;
 pub mod ratelimit;
 pub mod routes;
 
@@ -29,6 +30,9 @@ pub struct ApiContext {
     pub client: routes::client_config::ClientConfig,
     /// GitHub sync, when this installation set up the App.
     pub github: Option<github::GitHubService>,
+    pub mailer: mail::Mailer,
+    /// The web app's address, for links in emails and share links.
+    pub public_url: String,
 }
 
 impl FromRef<ApiContext> for Authenticator {
@@ -76,6 +80,7 @@ where
         .merge(routes::comments::router())
         .merge(routes::history::router())
         .merge(routes::github::router())
+        .merge(routes::sharing::router())
         .with_state(ctx)
 }
 
@@ -172,6 +177,24 @@ where
         routes::github::pull,
         routes::github::push,
         routes::github::webhook,
+        routes::sharing::get_sharing,
+        routes::sharing::list_sharing_events,
+        routes::sharing::invite,
+        routes::sharing::resend_invitation,
+        routes::sharing::cancel_invitation,
+        routes::sharing::change_role,
+        routes::sharing::remove_member,
+        routes::sharing::enable_link,
+        routes::sharing::disable_link,
+        routes::sharing::preview_invitation,
+        routes::sharing::accept_invitation,
+        routes::sharing::my_invitations,
+        routes::sharing::accept_my_invitation,
+        routes::sharing::decline_invitation,
+        routes::sharing::preview_link,
+        routes::sharing::join_link,
+        routes::sharing::public_project,
+        routes::sharing::public_file,
     ),
     components(schemas(
         routes::client_config::ClientConfig,
@@ -280,6 +303,20 @@ where
         github::PullResult,
         github::PushResult,
         texink_db::github::LinkState,
+        routes::sharing::LinkKind,
+        routes::sharing::Member,
+        routes::sharing::PendingInvitation,
+        routes::sharing::ShareLink,
+        routes::sharing::CollaboratorUsage,
+        routes::sharing::SharingInfo,
+        routes::sharing::InviteBody,
+        routes::sharing::RoleBody,
+        routes::sharing::InvitationPreview,
+        routes::sharing::ReceivedInvitation,
+        routes::sharing::LinkPreview,
+        routes::sharing::Joined,
+        routes::sharing::SharingEvent,
+        routes::sharing::PublicProject,
     )),
     modifiers(&BearerAuth)
 )]

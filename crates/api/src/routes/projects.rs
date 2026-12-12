@@ -549,6 +549,20 @@ pub async fn leave_project(
         ));
     }
     ctx.db.projects().remove_member(id, me).await?;
+    if let Err(error) = ctx
+        .db
+        .sharing()
+        .record(texink_db::sharing::NewEvent {
+            project_id: id,
+            actor_id: Some(me),
+            action: "left",
+            subject_user_id: Some(me),
+            ..Default::default()
+        })
+        .await
+    {
+        tracing::error!(%error, "could not record a sharing event");
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -580,6 +594,21 @@ pub async fn transfer_project(
         ));
     }
     ctx.db.projects().transfer(id, me, body.user_id).await?;
+    if let Err(error) = ctx
+        .db
+        .sharing()
+        .record(texink_db::sharing::NewEvent {
+            project_id: id,
+            actor_id: Some(me),
+            action: "transferred",
+            subject_user_id: Some(body.user_id),
+            role: Some(texink_db::projects::DbRole::Owner),
+            ..Default::default()
+        })
+        .await
+    {
+        tracing::error!(%error, "could not record a sharing event");
+    }
     Ok(Json(member_project(&ctx, id, me).await?.into()))
 }
 

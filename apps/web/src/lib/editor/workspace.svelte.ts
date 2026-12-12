@@ -144,6 +144,18 @@ export class Workspace {
 		return pathOf(this.files, id);
 	}
 
+	/** Reads the project again, such as after the owner changed our role. */
+	async reloadProject() {
+		try {
+			const { data } = await session.api.GET('/api/v1/projects/{id}', {
+				params: { path: { id: this.id } }
+			});
+			if (data) this.project = data;
+		} catch {
+			// Access removed: the connection banner already says so.
+		}
+	}
+
 	async start() {
 		try {
 			const [p, f, c] = await Promise.all([
@@ -223,6 +235,8 @@ export class Workspace {
 				if (ev.type === 'compile') void this.onCompileEvent(String(ev.compile_id));
 				if (ev.type === 'files') void this.refreshFiles();
 				if (ev.type === 'github') this.git.onEvent();
+				// The owner changed our role: menus and checks follow the new one.
+				if (ev.type === 'role') void this.reloadProject();
 				if (ev.type === 'comment') {
 					void this.comments.onEvent(String(ev.thread_id), ev.deleted === true);
 				}

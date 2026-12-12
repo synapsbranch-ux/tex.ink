@@ -29,6 +29,7 @@ struct Inner {
     synctex: texink_api::routes::synctex::SynctexCache,
     ai: texink_ai::AiService,
     github: Option<texink_api::github::GitHubService>,
+    mailer: texink_api::mail::Mailer,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -81,10 +82,12 @@ impl AppState {
         );
         let ai = texink_ai::AiService::new(db.clone(), &config.ai, &config.server.public_url);
         let github = github_service(&config, secret);
+        let mailer = texink_api::mail::Mailer::new(&config.mail);
         Self {
             inner: Arc::new(Inner {
                 ai,
                 github,
+                mailer,
                 config,
                 db,
                 auth,
@@ -139,6 +142,10 @@ impl AppState {
 
     pub fn ai(&self) -> &texink_ai::AiService {
         &self.inner.ai
+    }
+
+    pub fn mailer(&self) -> &texink_api::mail::Mailer {
+        &self.inner.mailer
     }
 
     pub fn github(&self) -> Option<&texink_api::github::GitHubService> {

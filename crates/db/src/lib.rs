@@ -13,6 +13,7 @@ pub mod jobs;
 pub mod plans;
 pub mod preferences;
 pub mod projects;
+pub mod sharing;
 pub mod tex_packages;
 pub mod tokens;
 pub mod users;
@@ -146,6 +147,10 @@ impl Db {
 
     pub fn billing(&self) -> billing::Billing<'_> {
         billing::Billing { pool: &self.pool }
+    }
+
+    pub fn sharing(&self) -> sharing::Sharing<'_> {
+        sharing::Sharing { pool: &self.pool }
     }
 
     pub fn projects(&self) -> projects::Projects<'_> {

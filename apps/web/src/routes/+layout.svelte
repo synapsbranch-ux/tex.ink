@@ -21,8 +21,10 @@
 
 	/** Pages that work without a session. */
 	const isPublic = $derived(page.url.pathname.startsWith('/auth/'));
-	/** The editor fills the window and has its own header. */
-	const isEditor = $derived(page.url.pathname.startsWith('/project/'));
+	/** Invitation, share link and public pages: they say what they are before any sign-in. */
+	const isGuest = $derived(/^\/(invite|join|view)\//.test(page.url.pathname));
+	/** The editor and the public page fill the window and have their own header. */
+	const isEditor = $derived(/^\/(project|view)\//.test(page.url.pathname));
 
 	onMount(() => {
 		void session.start();
@@ -47,11 +49,11 @@
 				Try again
 			</Button>
 		</main>
-	{:else if session.status === 'signed-out'}
+	{:else if session.status === 'signed-out' && !isGuest}
 		<SignIn />
 	{:else}
 		<div class="flex min-h-dvh flex-col">
-			{#if !isEditor}<AppHeader />{/if}
+			{#if !isEditor && session.status === 'signed-in'}<AppHeader />{/if}
 			<main class="flex-1">{@render children()}</main>
 		</div>
 	{/if}

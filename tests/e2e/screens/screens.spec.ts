@@ -11,7 +11,8 @@ import {
 	grantPlan,
 	createToken,
 	mcpTool,
-	tool
+	tool,
+	emailedLink
 } from '../specs/helpers';
 
 const dir = process.env.SCREENS_DIR ?? 'screens-output';
@@ -303,4 +304,75 @@ test('figure and image screenshots', async ({ page }) => {
 	await expect(page.getByTestId('mention-list')).toBeVisible();
 	await page.waitForTimeout(300);
 	await shot(page, '23-assistant-mention');
+});
+
+test('sharing screenshots', async ({ page, browser }) => {
+	test.setTimeout(120_000);
+	const owner = someone('sami');
+	const nora = someone('nora');
+	const omar = someone('omar');
+	await signIn(page, owner);
+	grantPlan(owner, 'pro');
+	await newProject(page, 'Thesis draft');
+	await page.getByRole('button', { name: 'Compile', exact: true }).click();
+	await expect(page.getByTestId('compile-status')).toHaveText('Compiled', { timeout: 60_000 });
+
+	// Nora joins from her email; Omar's invitation waits on his dashboard.
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const dialog = page.getByTestId('share-dialog');
+	await dialog.getByTestId('invite-email').fill(`${nora}@example.com`);
+	await dialog.getByTestId('invite-submit').click();
+	await expect(dialog.getByTestId('invitation-row')).toHaveCount(1);
+	const guest = await browser.newContext({
+		viewport: { width: 1440, height: 900 },
+		deviceScaleFactor: 2
+	});
+	const noraPage = await guest.newPage();
+	await noraPage.goto(emailedLink(`${nora}@example.com`, '/invite/'));
+	await expect(noraPage.getByTestId('join-card').getByRole('heading')).toContainText('invited you');
+	await noraPage.screenshot({ path: `${dir}/25-invitation.png` });
+	await noraPage.getByRole('button', { name: 'Sign in' }).click();
+	await noraPage.getByLabel('User').fill(nora);
+	await noraPage.getByRole('button', { name: 'Continue' }).click();
+	await noraPage.getByTestId('join-button').click();
+	await expect(editor(noraPage)).toContainText('\\documentclass');
+	await dialog.getByTestId('invite-email').fill(`${omar}@example.com`);
+	await dialog.getByTestId('invite-role').selectOption('reviewer');
+	await dialog.getByTestId('invite-submit').click();
+	await expect(dialog.getByTestId('invitation-row')).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	await expect(dialog.getByTestId('member-row')).toHaveCount(2);
+	await page.waitForTimeout(400);
+	await shot(page, '24-share-people');
+
+	await dialog.getByRole('tab', { name: 'Links' }).click();
+	await dialog.getByTestId('link-public').getByRole('switch').click();
+	await dialog.getByTestId('link-edit').getByRole('switch').click();
+	await expect(dialog.getByTestId('link-url-edit')).toBeVisible();
+	const url = await dialog.getByTestId('link-url-public').inputValue();
+	await shot(page, '26-share-links');
+	await dialog.getByRole('tab', { name: 'Activity' }).click();
+	await expect(dialog.getByTestId('sharing-activity')).toBeVisible();
+	await shot(page, '27-share-activity');
+
+	const anonymous = await browser.newContext({
+		viewport: { width: 1440, height: 900 },
+		deviceScaleFactor: 2
+	});
+	const viewer = await anonymous.newPage();
+	await viewer.goto(url);
+	await expect(viewer.getByTestId('public-source')).toContainText('\\documentclass');
+	await viewer.waitForTimeout(1500);
+	await viewer.screenshot({ path: `${dir}/28-public-page.png` });
+
+	const omarContext = await browser.newContext({
+		viewport: { width: 1440, height: 900 },
+		deviceScaleFactor: 2
+	});
+	const omarPage = await omarContext.newPage();
+	await signIn(omarPage, omar);
+	await expect(omarPage.getByTestId('invitations')).toBeVisible();
+	await omarPage.screenshot({ path: `${dir}/29-dashboard-invitation.png` });
+	await Promise.all([guest.close(), anonymous.close(), omarContext.close()]);
 });

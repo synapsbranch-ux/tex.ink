@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM compiles\n             WHERE project_id = $1 AND NOT trial AND NOT outputs_deleted\n               AND produced IS NOT NULL AND produced ? 'pdf'\n               AND produced->'pdf' <> 'null'::jsonb\n             ORDER BY queued_at DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "compiles",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "36fb1bdf68013859fd7d206ad23e4eec1e1dcf44d4766c566bbf03024163ffcd"
+}

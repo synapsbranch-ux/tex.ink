@@ -28,6 +28,7 @@
 		TabsTrigger
 	} from '@texink/ui';
 
+	import Invitations from '#lib/dashboard/invitations.svelte';
 	import ProjectActions, { type Action } from '#lib/dashboard/project-actions.svelte';
 	import { downloadProject, importZip } from '#lib/files.ts';
 	import { formatRelative } from '#lib/format.ts';
@@ -256,6 +257,8 @@
 			data-testid="zip-input"
 		/>
 	</div>
+
+	<Invitations />
 
 	<div class="flex flex-wrap items-center gap-3">
 		<Tabs

@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3)\n           ON CONFLICT (project_id, user_id)\n           DO UPDATE SET role = GREATEST(project_members.role, EXCLUDED.role)\n           RETURNING role AS \"role: DbRole\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "role: DbRole",
+        "type_info": {
+          "Custom": {
+            "name": "project_role",
+            "kind": {
+              "Enum": [
+                "viewer",
+                "reviewer",
+                "editor",
+                "owner"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "project_members",
+            "name": "role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "project_role",
+            "kind": {
+              "Enum": [
+                "viewer",
+                "reviewer",
+                "editor",
+                "owner"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5fe4f9b5796fe718dbd2ca166d1b09d16840b14b95d08ff361aa94173a4017ba"
+}

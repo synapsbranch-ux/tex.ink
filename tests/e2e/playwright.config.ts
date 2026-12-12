@@ -86,6 +86,7 @@ export default defineConfig({
 				TEXINK_GITHUB__WEBHOOK_SECRET: github.webhookSecret,
 				TEXINK_GITHUB__API_URL: `http://127.0.0.1:${githubPort}/api`,
 				TEXINK_GITHUB__WEB_URL: `http://127.0.0.1:${githubPort}`,
+				TEXINK_MAIL__FILE_DIR: '/tmp/texink-e2e-mail',
 				SQLX_OFFLINE: 'true',
 				NO_PROXY: '127.0.0.1,localhost'
 			}

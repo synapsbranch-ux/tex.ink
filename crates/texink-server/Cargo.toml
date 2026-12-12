@@ -41,6 +41,7 @@ utoipa.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+regex.workspace = true
 rmcp = { version = "3.13", default-features = false, features = ["client", "transport-streamable-http-client-reqwest"] }
 texink-compiler.workspace = true
 texink-texlive.workspace = true

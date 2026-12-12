@@ -12,6 +12,7 @@ pub mod imports;
 pub mod me;
 pub mod plans;
 pub mod projects;
+pub mod sharing;
 pub mod synctex;
 pub mod tex_packages;
 pub mod tokens;

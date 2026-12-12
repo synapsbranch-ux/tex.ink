@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                 (SELECT count(*) FROM project_members\n                  WHERE project_id = $1 AND role <> 'owner') AS \"members!\",\n                 (SELECT count(*) FROM project_invitations\n                  WHERE project_id = $1 AND expires_at > now()) AS \"pending!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "members!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "122a330d24e6c812095d8bd28c92f0e402d32c49ae8d2cfb0b42eb8b27a4a3d7"
+}

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 
 // Shared steps for the browser tests.
 
@@ -148,4 +149,24 @@ export async function createToken(page: Page, name: string, access: 'read' | 'wr
 	const token = (await page.getByTestId('new-token').textContent())?.trim() ?? '';
 	expect(token).toMatch(/^tink_/);
 	return token;
+}
+
+/** Where the server writes emails in the browser tests (`mail.file_dir`). */
+export const MAIL_DIR = '/tmp/texink-e2e-mail';
+
+/** The first link to `path` (such as `/invite/`) in the newest email to `to`. */
+export function emailedLink(to: string, path: string): string {
+	const messages = readdirSync(MAIL_DIR)
+		.map((name) => `${MAIL_DIR}/${name}`)
+		.map((file) => ({ file, at: statSync(file).mtimeMs }))
+		.sort((a, b) => b.at - a.at)
+		.map(({ file }) =>
+			readFileSync(file, 'utf8')
+				.replace(/=\r?\n/g, '')
+				.replace(/=3D/g, '=')
+		)
+		.filter((text) => text.includes(`To: ${to}`));
+	const match = messages[0]?.match(new RegExp(`https?://[^\\s"<>]+${path}[0-9a-f]{64}`));
+	if (!match) throw new Error(`no email to ${to} with a ${path} link`);
+	return match[0];
 }

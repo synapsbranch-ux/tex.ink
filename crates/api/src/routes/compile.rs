@@ -404,6 +404,17 @@ pub(crate) async fn output_url(
         .map_err(ApiError::internal)
 }
 
+/// A short-lived URL of the project's latest stored PDF, if any.
+pub(crate) async fn latest_pdf(
+    ctx: &ApiContext,
+    project_id: Uuid,
+) -> Result<Option<String>, ApiError> {
+    match ctx.db.compiles().latest_pdf(project_id).await? {
+        Some(compile) => Ok(Some(output_url(ctx, compile, OutputKind::Pdf).await?)),
+        None => Ok(None),
+    }
+}
+
 /// The project's most recent compile; `204` when the project was never compiled.
 #[utoipa::path(get, path = "/api/v1/projects/{id}/compile", tag = "compile",
     security(("bearer" = [])), params(("id" = Uuid, Path)),

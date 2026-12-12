@@ -15,6 +15,8 @@
 	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import UserPlusIcon from '@lucide/svelte/icons/user-plus';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { DEFAULT_SETTINGS, type EditorSettings } from '@texink/editor';
@@ -55,6 +57,7 @@
 	import ReviewPanel from '#lib/editor/review-panel.svelte';
 	import SearchPanel from '#lib/editor/search-panel.svelte';
 	import SettingsDialog from '#lib/editor/settings-dialog.svelte';
+	import ShareDialog from '#lib/sharing/share-dialog.svelte';
 	import ToolDialogs from '#lib/editor/tool-dialogs.svelte';
 	import Toolbar from '#lib/editor/toolbar.svelte';
 	import { Workspace } from '#lib/editor/workspace.svelte.ts';
@@ -71,6 +74,7 @@
 	let tool = $state<'table' | 'formula' | 'markdown' | 'packages' | null>(null);
 	let paletteOpen = $state(false);
 	let settingsOpen = $state(false);
+	let shareOpen = $state(false);
 	type SideTab = 'files' | 'outline' | 'search' | 'review' | 'history' | 'git';
 	// Coming back from GitHub's sign-in opens the GitHub panel.
 	let sideTab = $state<SideTab>(page.url.searchParams.get('panel') === 'github' ? 'git' : 'files');
@@ -230,7 +234,8 @@
 		{ id: 'screen.formula', label: 'Formula editor', run: () => (tool = 'formula') },
 		{ id: 'screen.markdown', label: 'Paste Markdown as LaTeX', run: () => (tool = 'markdown') },
 		{ id: 'screen.packages', label: 'Packages', run: () => (tool = 'packages') },
-		{ id: 'screen.settings', label: 'Project settings', run: () => (settingsOpen = true) }
+		{ id: 'screen.settings', label: 'Project settings', run: () => (settingsOpen = true) },
+		{ id: 'screen.share', label: 'Share the project', run: () => (shareOpen = true) }
 	]);
 </script>
 
@@ -431,6 +436,14 @@
 				<div class="hidden md:block"><PeerList workspace={ws} /></div>
 				{#if !narrow.current}
 					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => (shareOpen = true)}
+						disabled={!ws.project}
+					>
+						<UserPlusIcon class="size-4" /> Share
+					</Button>
+					<Button
 						variant={assistantOpen ? 'secondary' : 'ghost'}
 						size="sm"
 						aria-pressed={assistantOpen}
@@ -469,6 +482,9 @@
 							{/snippet}
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end" class="w-52">
+							<DropdownMenuItem onSelect={() => (shareOpen = true)}>
+								<UserPlusIcon /> Share
+							</DropdownMenuItem>
 							<DropdownMenuItem onSelect={() => (paletteOpen = true)}>
 								<CommandIcon /> Command palette
 							</DropdownMenuItem>
@@ -626,4 +642,12 @@
 	<FigureDialog workspace={ws} />
 	<CommandPalette bind:open={paletteOpen} {view} extra={screenCommands} />
 	<SettingsDialog bind:open={settingsOpen} workspace={ws} />
+	{#if ws.project}
+		<ShareDialog
+			bind:open={shareOpen}
+			projectId={ws.id}
+			projectName={ws.project.name}
+			onLeft={() => goto('/projects')}
+		/>
+	{/if}
 {/if}

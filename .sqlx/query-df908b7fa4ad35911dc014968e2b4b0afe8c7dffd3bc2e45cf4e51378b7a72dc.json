@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE project_invitations\n             SET token_hash = $3, expires_at = $4, sent_at = now()\n             WHERE project_id = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "df908b7fa4ad35911dc014968e2b4b0afe8c7dffd3bc2e45cf4e51378b7a72dc"
+}

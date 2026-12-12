@@ -57,6 +57,16 @@ texink-cli packages status
 
 The import replaces the catalog in one transaction and takes a few seconds.
 
+## Email (SMTP)
+
+Invitations are sent by email. In production set `mail.transport = "smtp"`,
+`mail.smtp_url` (credentials go in the URL, for example
+`smtps://user:password@smtp.example.org:465`) and `mail.from` to an address
+your SMTP provider may send from (with SPF and DKIM for its domain). The
+server refuses to start in production without them. Sending happens while
+the owner waits, with `mail.timeout_secs`; a failure keeps the invitation and
+tells the owner to press Resend.
+
 ## GitHub App (Git sync)
 
 GitHub sync runs through a GitHub App that you register once for the

@@ -31,6 +31,7 @@ pub struct Config {
     pub ai: AiConfig,
     pub billing: BillingConfig,
     pub github: GitHubConfig,
+    pub mail: MailConfig,
     pub security: SecurityConfig,
     pub telemetry: TelemetryConfig,
 }
@@ -167,6 +168,44 @@ impl Default for GitHubConfig {
     }
 }
 
+/// How TexInk sends email (invitations, notices).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MailTransport {
+    /// An SMTP server (`mail.smtp_url`).
+    Smtp,
+    /// Writes each message as an `.eml` file in `mail.file_dir`
+    /// (development and tests).
+    #[default]
+    File,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MailConfig {
+    pub transport: MailTransport,
+    /// `smtps://user:password@host:465` or
+    /// `smtp://user:password@host:587?tls=required`.
+    pub smtp_url: String,
+    /// Sender, such as `TexInk <no-reply@example.org>`.
+    pub from: String,
+    pub file_dir: PathBuf,
+    /// Seconds before an SMTP attempt gives up.
+    pub timeout_secs: u64,
+}
+
+impl Default for MailConfig {
+    fn default() -> Self {
+        Self {
+            transport: MailTransport::File,
+            smtp_url: String::new(),
+            from: "TexInk <no-reply@localhost>".into(),
+            file_dir: PathBuf::from(".data/mail"),
+            timeout_secs: 10,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct SecurityConfig {
@@ -204,6 +243,7 @@ impl Default for Config {
             ai: AiConfig::default(),
             billing: BillingConfig::default(),
             github: GitHubConfig::default(),
+            mail: MailConfig::default(),
             security: SecurityConfig::default(),
             telemetry: TelemetryConfig::default(),
         }
@@ -347,6 +387,11 @@ impl Config {
                 ("security.encryption_key", &self.security.encryption_key),
                 ("database.url", &self.database.url),
             ];
+            if self.mail.transport != MailTransport::Smtp {
+                missing.push("mail.transport = \"smtp\"");
+            } else if self.mail.smtp_url.trim().is_empty() {
+                missing.push("mail.smtp_url");
+            }
             for (key, value) in checks {
                 if value.trim().is_empty() {
                     missing.push(key);
@@ -429,6 +474,7 @@ mod tests {
                 assert!(keys.contains(&"billing.stripe_secret_key"));
                 assert!(keys.contains(&"auth.audiences"));
                 assert!(keys.contains(&"auth.web_client_id"));
+                assert!(keys.contains(&"mail.transport = \"smtp\""));
             }
             other => panic!("expected missing secrets, got {other:?}"),
         }

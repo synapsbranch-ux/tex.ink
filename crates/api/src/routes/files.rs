@@ -458,6 +458,15 @@ pub async fn entry_content(
     Path((id, entry_id)): Path<(Uuid, Uuid)>,
 ) -> Result<Json<EntryContent>, ApiError> {
     member_project(&ctx, id, principal.user_id()).await?;
+    Ok(Json(content(&ctx, id, entry_id).await?))
+}
+
+/// The content of an entry of a project the caller may read.
+pub(crate) async fn content(
+    ctx: &ApiContext,
+    id: Uuid,
+    entry_id: Uuid,
+) -> Result<EntryContent, ApiError> {
     let entry = ctx.db.files().get(id, entry_id).await?;
     match entry.kind {
         EntryKind::Folder => Err(ApiError::new(
@@ -467,7 +476,7 @@ pub async fn entry_content(
         EntryKind::Doc => {
             let (doc, _) = texink_collab::load_project_doc(&ctx.db, id).await?;
             let text = texink_collab::text::read(&doc, entry.id);
-            Ok(Json(EntryContent::Doc { text }))
+            Ok(EntryContent::Doc { text })
         }
         EntryKind::File => {
             let sha = entry.blob_sha256.as_deref().unwrap_or_default();
@@ -477,11 +486,11 @@ pub async fn entry_content(
                 .presign_get(&hash, URL_TTL)
                 .await
                 .map_err(ApiError::internal)?;
-            Ok(Json(EntryContent::File {
+            Ok(EntryContent::File {
                 url,
                 size: entry.size,
                 content_type: guess_type(&entry.name).into(),
-            }))
+            })
         }
     }
 }

@@ -223,6 +223,21 @@ impl Compiles<'_> {
         .await?)
     }
 
+    /// The most recent compile of the project (not a trial) whose PDF is
+    /// still stored.
+    pub async fn latest_pdf(&self, project_id: Uuid) -> DbResult<Option<Uuid>> {
+        Ok(sqlx::query_scalar!(
+            "SELECT id FROM compiles
+             WHERE project_id = $1 AND NOT trial AND NOT outputs_deleted
+               AND produced IS NOT NULL AND produced ? 'pdf'
+               AND produced->'pdf' <> 'null'::jsonb
+             ORDER BY queued_at DESC LIMIT 1",
+            project_id
+        )
+        .fetch_optional(self.pool)
+        .await?)
+    }
+
     /// Compiles queued before this one.
     pub async fn position(&self, id: Uuid) -> DbResult<i64> {
         Ok(sqlx::query_scalar!(
