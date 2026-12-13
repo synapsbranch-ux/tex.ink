@@ -1,0 +1,203 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO zotero_links (project_id, linked_by, library_kind, library_id,\n                 library_name, collection_key, collection_name, path)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n             ON CONFLICT (project_id) DO UPDATE SET linked_by = $2, library_kind = $3,\n                 library_id = $4, library_name = $5, collection_key = $6,\n                 collection_name = $7, path = $8, library_version = NULL, item_count = 0,\n                 synced_at = NULL, next_sync_at = now(), failures = 0, last_error = NULL,\n                 state = 'ok', sync_lease = NULL\n             RETURNING project_id, linked_by, library_kind, library_id, library_name,\n                 collection_key, collection_name, path, library_version, item_count,\n                 synced_at, next_sync_at, failures, last_error, state",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "project_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "project_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "linked_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "linked_by"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "library_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "library_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "library_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "library_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "library_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "library_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "collection_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "collection_key"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "collection_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "collection_name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "path",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "path"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "library_version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "library_version"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "item_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "item_count"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "synced_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "synced_at"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "next_sync_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "next_sync_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "failures",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "failures"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "last_error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "last_error"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_links",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "648a8a437f49d9c149beb8ab7651080fea1b4e18c08ec779393c66e1b90d9545"
+}

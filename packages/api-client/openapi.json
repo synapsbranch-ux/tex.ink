@@ -225,6 +225,36 @@
         }
       }
     },
+    "/api/v1/integrations/zotero/callback": {
+      "get": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Where zotero.org sends the browser back. Not called by the web app.",
+        "operationId": "zotero_callback",
+        "parameters": [
+          {
+            "name": "oauth_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "oauth_verifier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {}
+        }
+      }
+    },
     "/api/v1/invitations/{token}": {
       "get": {
         "tags": [
@@ -1672,6 +1702,166 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/zotero": {
+      "get": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "The person's Zotero connection.",
+        "operationId": "zotero_account",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoteroAccount"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Disconnects Zotero and deletes the key on Zotero. Projects linked with\nit stop syncing until someone links them again.",
+        "operationId": "zotero_disconnect",
+        "responses": {
+          "204": {}
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/zotero/collections": {
+      "get": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Collections of one of the person's libraries.",
+        "operationId": "zotero_collections",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "`user` or `group`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoteroCollection"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/zotero/connect": {
+      "post": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Starts connecting Zotero: returns the zotero.org page to open.",
+        "operationId": "zotero_connect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoteroConnectBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoteroConnectUrl"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/zotero/libraries": {
+      "get": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "The person's own library and the groups they belong to.",
+        "operationId": "zotero_libraries",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoteroLibrary"
+                  }
                 }
               }
             }
@@ -6346,6 +6536,296 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/zotero": {
+      "get": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "The project's Zotero link and what the caller can do with it.",
+        "operationId": "zotero_link",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectZotero"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Links the project to a library or collection (replacing an earlier\nlink) and syncs it now. The caller's Zotero account feeds it.",
+        "operationId": "zotero_put_link",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoteroLinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoteroLinked"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Unlinks the project. The `.bib` file stays as it is.",
+        "operationId": "zotero_unlink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/zotero/cite": {
+      "post": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Adds items to the project's `.bib` (they stay even outside the linked\ncollection) and returns their citation keys for a `\\cite`.",
+        "operationId": "zotero_cite",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoteroCiteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoteroCited"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/zotero/search": {
+      "get": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Searches the linked library (all of it, not only the collection).",
+        "operationId": "zotero_search",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Words from the title, creators or year.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoteroItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/zotero/sync": {
+      "post": {
+        "tags": [
+          "zotero"
+        ],
+        "summary": "Refreshes the `.bib` file from Zotero now.",
+        "operationId": "zotero_sync",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoteroSyncResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/public/{token}": {
       "get": {
         "tags": [
@@ -9792,6 +10272,41 @@
           "owner"
         ]
       },
+      "ProjectZotero": {
+        "type": "object",
+        "required": [
+          "available",
+          "in_plan",
+          "connected",
+          "can_edit"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "The caller may link, refresh and cite."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "The caller connected their Zotero account."
+          },
+          "in_plan": {
+            "type": "boolean"
+          },
+          "link": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ZoteroLinkInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "PublicProject": {
         "type": "object",
         "required": [
@@ -10966,6 +11481,293 @@
           },
           "personal": {
             "type": "boolean"
+          }
+        }
+      },
+      "ZoteroAccount": {
+        "type": "object",
+        "required": [
+          "available",
+          "connected"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Zotero is set up on this installation."
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ZoteroCiteBody": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Zotero item keys, at most 20."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ZoteroCited": {
+        "type": "object",
+        "required": [
+          "citekeys",
+          "path"
+        ],
+        "properties": {
+          "citekeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The citation keys, in the order asked."
+          },
+          "path": {
+            "type": "string",
+            "description": "The `.bib` file they are in."
+          }
+        }
+      },
+      "ZoteroCollection": {
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The parent collection's key."
+          }
+        }
+      },
+      "ZoteroConnectBody": {
+        "type": "object",
+        "properties": {
+          "return_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where to come back to in the web app, a path such as `/project/…`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ZoteroConnectUrl": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Open this page on zotero.org."
+          }
+        }
+      },
+      "ZoteroItem": {
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "creators",
+          "item_type"
+        ],
+        "properties": {
+          "citekey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key it is cited with in this project, once it has one."
+          },
+          "creators": {
+            "type": "string"
+          },
+          "item_type": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "Zotero's item key."
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ZoteroLibrary": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`user` (the person's own library) or `group`."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ZoteroLinkBody": {
+        "type": "object",
+        "required": [
+          "library_kind",
+          "library_id"
+        ],
+        "properties": {
+          "collection_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Narrow to one collection (and its items only, not sub-collections)."
+          },
+          "library_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "library_kind": {
+            "type": "string",
+            "description": "`user` or `group`."
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `.bib` file to keep in sync; `zotero.bib` by default."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ZoteroLinkInfo": {
+        "type": "object",
+        "required": [
+          "library_kind",
+          "library_name",
+          "path",
+          "item_count",
+          "next_sync_at",
+          "state",
+          "linked_by_you"
+        ],
+        "properties": {
+          "collection_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "item_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "library_kind": {
+            "type": "string"
+          },
+          "library_name": {
+            "type": "string"
+          },
+          "linked_by_you": {
+            "type": "boolean",
+            "description": "The caller linked it (their Zotero account feeds it)."
+          },
+          "next_sync_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string",
+            "description": "The `.bib` file kept in sync."
+          },
+          "state": {
+            "type": "string",
+            "description": "`ok`, or `unavailable` when the key that reads it is gone."
+          },
+          "synced_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ZoteroLinked": {
+        "type": "object",
+        "required": [
+          "link",
+          "sync"
+        ],
+        "properties": {
+          "link": {
+            "$ref": "#/components/schemas/ZoteroLinkInfo"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/ZoteroSyncResult"
+          }
+        }
+      },
+      "ZoteroSyncResult": {
+        "type": "object",
+        "required": [
+          "changed",
+          "items"
+        ],
+        "properties": {
+          "changed": {
+            "type": "boolean",
+            "description": "The `.bib` file changed."
+          },
+          "items": {
+            "type": "integer",
+            "description": "Entries in the file.",
+            "minimum": 0
           }
         }
       }

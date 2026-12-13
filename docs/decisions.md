@@ -228,3 +228,12 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Suggestion outcomes are reported by the editor who decides (accept/reject happen in the shared document, not on the server), as counts per author; only editors may report, and only for members of the project. AI suggestions are not reported.
 - Each member keeps their newest 500 notifications.
 - System banners are published from the CLI (`texink-cli banners publish`) until the admin console exists, reach every open page live, and can be dismissed per browser.
+
+## Zotero
+
+- Connecting uses Zotero's OAuth 1.0a (HMAC-SHA1, checked against RFC 5849's example) and asks for read-only access to the personal library and groups. The resulting API key is stored encrypted like GitHub tokens and deleted on Zotero when the person disconnects. Browser sessions only.
+- A project links one library (personal or group), optionally narrowed to a collection's top-level items, and keeps it in one `.bib` file (`zotero.bib` by default). The project reads Zotero with the linking editor's key: linking shares that selection's bibliographic data with the project's editors, who can also search the whole linked library to cite.
+- Citation keys are handed out once per item and project and never change: the key pinned in Extra (`Citation Key: …`) when there is one, otherwise the key of Zotero's own BibTeX export, made unique with a, b, c. Renaming an item in Zotero never breaks a `\cite`.
+- Items cited from the search stay in the file even when they are outside the linked collection. The file is regenerated on each sync and says so in its header; edits belong in Zotero.
+- Refresh: every `zotero.refresh_secs` (default one hour) through the jobs runner, using `If-Modified-Since-Version` so an unchanged library costs one request. Failures back off from 5 minutes, doubling up to a day; a refused key pauses the link until its owner reconnects or someone relinks. On-demand refresh is in the citation dialog.
+- The Citation toolbar button opens a dialog that searches the project's `.bib` entries and Zotero together and inserts one `\cite` for everything picked; it offers to add `\bibliography` when the main document has none.

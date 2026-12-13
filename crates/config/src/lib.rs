@@ -31,6 +31,7 @@ pub struct Config {
     pub ai: AiConfig,
     pub billing: BillingConfig,
     pub github: GitHubConfig,
+    pub zotero: ZoteroConfig,
     pub mail: MailConfig,
     pub security: SecurityConfig,
     pub telemetry: TelemetryConfig,
@@ -329,6 +330,39 @@ impl Default for GitHubConfig {
     }
 }
 
+/// The TexInk application registered on zotero.org (OAuth 1.0a). Empty
+/// `client_key` turns Zotero off.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ZoteroConfig {
+    pub client_key: String,
+    pub client_secret: String,
+    /// Web API base. Change only for tests.
+    pub api_url: String,
+    /// OAuth base. Change only for tests.
+    pub web_url: String,
+    /// Seconds between scheduled refreshes of a linked project.
+    pub refresh_secs: u64,
+}
+
+impl ZoteroConfig {
+    pub fn enabled(&self) -> bool {
+        !self.client_key.trim().is_empty()
+    }
+}
+
+impl Default for ZoteroConfig {
+    fn default() -> Self {
+        Self {
+            client_key: String::new(),
+            client_secret: String::new(),
+            api_url: "https://api.zotero.org".into(),
+            web_url: "https://www.zotero.org".into(),
+            refresh_secs: 3600,
+        }
+    }
+}
+
 /// How TexInk sends email (invitations, notices).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -408,6 +442,7 @@ impl Default for Config {
             ai: AiConfig::default(),
             billing: BillingConfig::default(),
             github: GitHubConfig::default(),
+            zotero: ZoteroConfig::default(),
             mail: MailConfig::default(),
             security: SecurityConfig::default(),
             telemetry: TelemetryConfig::default(),
@@ -585,6 +620,9 @@ impl Config {
                         missing.push(key);
                     }
                 }
+            }
+            if self.zotero.enabled() && self.zotero.client_secret.trim().is_empty() {
+                missing.push("zotero.client_secret");
             }
             if !missing.is_empty() {
                 return Err(ConfigError::MissingSecrets(missing));

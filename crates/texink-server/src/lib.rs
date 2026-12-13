@@ -9,7 +9,7 @@ mod openapi;
 mod roles;
 mod state;
 
-pub use http::build_router;
+pub use http::{api_context, build_router};
 pub use openapi::document_json as openapi_json;
 pub use roles::Role;
 pub use state::AppState;

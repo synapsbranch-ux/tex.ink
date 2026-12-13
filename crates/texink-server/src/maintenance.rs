@@ -28,6 +28,10 @@ const HISTORY_BATCH: i64 = 200;
 /// Job kind of the notification email digests.
 pub const DIGEST_KIND: &str = "notifications.digest";
 const DIGEST_INTERVAL: Duration = Duration::from_secs(60);
+/// Job kind of the scheduled Zotero refreshes.
+pub const ZOTERO_KIND: &str = "zotero.sync";
+const ZOTERO_INTERVAL: Duration = Duration::from_secs(60);
+const ZOTERO_BATCH: i64 = 20;
 
 /// Starts the background job runner with every job this server handles.
 pub fn spawn(state: AppState) {
@@ -87,6 +91,25 @@ pub fn spawn(state: AppState) {
         DIGEST_KIND,
         serde_json::json!({}),
         DIGEST_INTERVAL,
+    )
+    .handle(ZOTERO_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                texink_api::zotero::sync_due(&ctx, ZOTERO_BATCH)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        ZOTERO_KIND,
+        ZOTERO_KIND,
+        serde_json::json!({}),
+        ZOTERO_INTERVAL,
     )
     .build();
     let shutdown = state.shutdown_token();

@@ -40,6 +40,11 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `github.webhook_secret` | empty | when GitHub is on | Secret that signs the App's webhooks |
 | `github.api_url` | `https://api.github.com` | | REST API base (GitHub Enterprise, tests) |
 | `github.web_url` | `https://github.com` | | Web base for sign-in and App pages |
+| `zotero.client_key` | empty | | OAuth client key of the TexInk application on zotero.org; empty turns Zotero off |
+| `zotero.client_secret` | empty | when Zotero is on | OAuth client secret of that application |
+| `zotero.refresh_secs` | `3600` | | Seconds between scheduled refreshes of a linked project's `.bib` |
+| `zotero.api_url` | `https://api.zotero.org` | | Web API base (tests) |
+| `zotero.web_url` | `https://www.zotero.org` | | OAuth base (tests) |
 | `mail.transport` | `file` | `smtp` in production | `smtp`, or `file` to write `.eml` files (development, tests) |
 | `mail.smtp_url` | empty | with `smtp` | `smtps://user:pass@host:465` or `smtp://user:pass@host:587?tls=required` |
 | `mail.from` | `TexInk <no-reply@localhost>` | | Sender of invitations and notices |

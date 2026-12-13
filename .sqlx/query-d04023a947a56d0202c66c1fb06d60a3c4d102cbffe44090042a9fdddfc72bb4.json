@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE zotero_links SET sync_lease = now() + make_interval(secs => $2)\n             WHERE project_id = $1 AND (sync_lease IS NULL OR sync_lease < now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d04023a947a56d0202c66c1fb06d60a3c4d102cbffe44090042a9fdddfc72bb4"
+}

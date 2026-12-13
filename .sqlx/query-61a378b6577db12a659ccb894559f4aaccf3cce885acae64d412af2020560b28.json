@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE zotero_links SET state = 'unavailable',\n                 last_error = 'The Zotero account that fed this project was disconnected.'\n             WHERE linked_by = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "61a378b6577db12a659ccb894559f4aaccf3cce885acae64d412af2020560b28"
+}

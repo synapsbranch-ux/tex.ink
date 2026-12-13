@@ -8,6 +8,7 @@ pub mod mail;
 pub mod notify;
 pub mod ratelimit;
 pub mod routes;
+pub mod zotero;
 
 use axum::Router;
 use axum::extract::FromRef;
@@ -31,6 +32,8 @@ pub struct ApiContext {
     pub client: routes::client_config::ClientConfig,
     /// GitHub sync, when this installation set up the App.
     pub github: Option<github::GitHubService>,
+    /// Zotero, when this installation registered an application.
+    pub zotero: Option<zotero::ZoteroService>,
     pub mailer: mail::Mailer,
     /// Live events for members' open tabs (`/me/events`).
     pub user_events: notify::UserEvents,
@@ -85,6 +88,7 @@ where
         .merge(routes::comments::router())
         .merge(routes::history::router())
         .merge(routes::github::router())
+        .merge(routes::zotero::router())
         .merge(routes::sharing::router())
         .with_state(ctx)
 }
@@ -202,6 +206,18 @@ where
         routes::github::pull,
         routes::github::push,
         routes::github::webhook,
+        routes::zotero::zotero_account,
+        routes::zotero::zotero_connect,
+        routes::zotero::zotero_callback,
+        routes::zotero::zotero_disconnect,
+        routes::zotero::zotero_libraries,
+        routes::zotero::zotero_collections,
+        routes::zotero::zotero_link,
+        routes::zotero::zotero_put_link,
+        routes::zotero::zotero_unlink,
+        routes::zotero::zotero_sync,
+        routes::zotero::zotero_search,
+        routes::zotero::zotero_cite,
         routes::sharing::get_sharing,
         routes::sharing::list_sharing_events,
         routes::sharing::invite,
@@ -350,6 +366,19 @@ where
         github::PullResult,
         github::PushResult,
         texink_db::github::LinkState,
+        routes::zotero::ZoteroAccount,
+        routes::zotero::ZoteroConnectBody,
+        routes::zotero::ZoteroConnectUrl,
+        routes::zotero::ZoteroLibrary,
+        routes::zotero::ZoteroCollection,
+        routes::zotero::ZoteroLinkInfo,
+        routes::zotero::ProjectZotero,
+        routes::zotero::ZoteroLinkBody,
+        routes::zotero::ZoteroLinked,
+        routes::zotero::ZoteroItem,
+        routes::zotero::ZoteroCiteBody,
+        routes::zotero::ZoteroCited,
+        zotero::SyncResult,
         routes::sharing::LinkKind,
         routes::sharing::Member,
         routes::sharing::PendingInvitation,

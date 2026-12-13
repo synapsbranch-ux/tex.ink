@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM zotero_accounts WHERE user_id = $1 RETURNING api_key",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "api_key",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "zotero_accounts",
+            "name": "api_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f3253a2f69e6ea8ed7f627a64dc0aff5d4bc8746650156c43ea27fa7c953b6fc"
+}

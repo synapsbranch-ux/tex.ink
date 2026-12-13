@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE zotero_links SET state = 'ok', failures = 0, last_error = NULL,\n                 next_sync_at = now()\n             WHERE linked_by = $1 AND state = 'unavailable'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6ac38133b809dd839f15f3838dc9661eac23923b167549f551c524bc16d5550e"
+}

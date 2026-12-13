@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE zotero_citekeys SET cited = true\n             WHERE project_id = $1 AND item_key = ANY($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e180055d56401d31a98c696bf91ea6e1c5dc32300572e366a32bbb4453a1b943"
+}

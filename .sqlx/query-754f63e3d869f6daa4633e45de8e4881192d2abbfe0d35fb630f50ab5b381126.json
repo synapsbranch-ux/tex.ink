@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM zotero_oauth_states WHERE token_hash = $1\n             RETURNING user_id, token_secret, return_to, expires_at > now() AS \"live!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "zotero_oauth_states",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "token_secret",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "zotero_oauth_states",
+            "name": "token_secret"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "return_to",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_oauth_states",
+            "name": "return_to"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "live!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "754f63e3d869f6daa4633e45de8e4881192d2abbfe0d35fb630f50ab5b381126"
+}

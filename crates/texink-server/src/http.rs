@@ -19,10 +19,9 @@ use crate::state::AppState;
 
 const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 
-/// Builds the full router: API under `/api/v1`, health and metrics, and the
-/// built web app as a single-page application when `server.web_dir` is set.
-pub fn build_router(state: AppState) -> Router {
-    let api_context = texink_api::ApiContext {
+/// What API handlers (and jobs that reuse them) need.
+pub fn api_context(state: &AppState) -> texink_api::ApiContext {
+    texink_api::ApiContext {
         db: state.db().clone(),
         auth: state.auth().clone(),
         limits: state.limits().clone(),
@@ -32,6 +31,7 @@ pub fn build_router(state: AppState) -> Router {
         ai: state.ai().clone(),
         client: texink_api::routes::client_config::ClientConfig::from_config(&state.config().auth),
         github: state.github().cloned(),
+        zotero: state.zotero().cloned(),
         mailer: state.mailer().clone(),
         user_events: state.user_events().clone(),
         public_url: state
@@ -40,7 +40,13 @@ pub fn build_router(state: AppState) -> Router {
             .public_url
             .trim_end_matches('/')
             .to_owned(),
-    };
+    }
+}
+
+/// Builds the full router: API under `/api/v1`, health and metrics, and the
+/// built web app as a single-page application when `server.web_dir` is set.
+pub fn build_router(state: AppState) -> Router {
+    let api_context = api_context(&state);
     let api = texink_api::router(api_context.clone())
         .route(
             "/openapi.json",

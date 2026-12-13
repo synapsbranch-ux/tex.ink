@@ -65,6 +65,7 @@
 	import SettingsDialog from '#lib/editor/settings-dialog.svelte';
 	import ShareDialog from '#lib/sharing/share-dialog.svelte';
 	import ToolDialogs from '#lib/editor/tool-dialogs.svelte';
+	import CiteDialog from '#lib/editor/cite-dialog.svelte';
 	import Toolbar from '#lib/editor/toolbar.svelte';
 	import { Workspace } from '#lib/editor/workspace.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -78,6 +79,8 @@
 	let view = $state<EditorView | null>(null);
 	let visual = $state(false);
 	let tool = $state<'table' | 'formula' | 'markdown' | 'packages' | null>(null);
+	// Back from zotero.org (?tool=cite): the citation dialog opens again.
+	let citeOpen = $state(page.url.searchParams.get('tool') === 'cite');
 	let paletteOpen = $state(false);
 	let settingsOpen = $state(false);
 	let shareOpen = $state(false);
@@ -278,6 +281,11 @@
 		{ id: 'screen.formula', label: 'Formula editor', run: () => (tool = 'formula') },
 		{ id: 'screen.markdown', label: 'Paste Markdown as LaTeX', run: () => (tool = 'markdown') },
 		{ id: 'screen.packages', label: 'Packages', run: () => (tool = 'packages') },
+		{
+			id: 'screen.cite',
+			label: 'Cite from the bibliography or Zotero',
+			run: () => (citeOpen = true)
+		},
 		{ id: 'screen.settings', label: 'Project settings', run: () => (settingsOpen = true) },
 		{ id: 'screen.share', label: 'Share the project', run: () => (shareOpen = true) }
 	]);
@@ -408,7 +416,7 @@
 					disabled={!ws.canType}
 					{visual}
 					onvisual={(v) => (visual = v)}
-					ontool={(t) => (tool = t)}
+					ontool={(t) => (t === 'cite' ? (citeOpen = true) : (tool = t))}
 					workspace={ws}
 				/>
 				<div class="min-h-0 flex-1">
@@ -717,6 +725,7 @@
 		{/if}
 	</div>
 	<ToolDialogs bind:tool {view} workspace={ws} />
+	<CiteDialog bind:open={citeOpen} {view} workspace={ws} />
 	<AiDialog workspace={ws} />
 	<FigureDialog workspace={ws} />
 	<CommandPalette bind:open={paletteOpen} {view} extra={screenCommands} />

@@ -44,7 +44,7 @@
 		disabled: boolean;
 		visual: boolean;
 		onvisual: (visual: boolean) => void;
-		ontool: (tool: 'table' | 'formula' | 'markdown' | 'packages') => void;
+		ontool: (tool: 'table' | 'formula' | 'markdown' | 'packages' | 'cite') => void;
 		workspace: Workspace;
 	}
 
@@ -101,7 +101,8 @@
 				group,
 				icon: ICONS[a.icon ?? ''] ?? CodeIcon,
 				action: a,
-				run: () => runAction(a)
+				// Citations open the search over the bibliography and Zotero.
+				run: a.id === 'insert.cite' ? () => ontool('cite') : () => runAction(a)
 			}))
 		),
 		{

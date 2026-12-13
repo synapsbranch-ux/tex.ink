@@ -63,6 +63,16 @@ webhook_secret = ""
 # api_url = "https://api.github.com"
 # web_url = "https://github.com"
 
+[zotero]
+# The TexInk application registered at https://www.zotero.org/oauth/apps.
+# Leave client_key empty to turn Zotero off.
+client_key = ""
+client_secret = ""
+# Seconds between scheduled refreshes of each linked project.
+refresh_secs = 3600
+# api_url = "https://api.zotero.org"
+# web_url = "https://www.zotero.org"
+
 [billing]
 stripe_secret_key = ""
 stripe_webhook_secret = ""

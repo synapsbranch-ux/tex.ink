@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT item_key, citekey, cited FROM zotero_citekeys WHERE project_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_citekeys",
+            "name": "item_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "citekey",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "zotero_citekeys",
+            "name": "citekey"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cited",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "zotero_citekeys",
+            "name": "cited"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "57f8833f435584fd9aa3a866600fc02fdb5373582546331258c8bb356332dec2"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE zotero_links SET failures = failures + 1, last_error = $2,\n                 next_sync_at = now() + make_interval(secs => $3),\n                 state = CASE WHEN $4 THEN 'unavailable' ELSE state END\n             WHERE project_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Float8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1af9f38a16d47786352b6a8e53d0e17bb9cdada4dfeaea4af32478356da68766"
+}

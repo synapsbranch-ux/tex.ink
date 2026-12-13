@@ -131,6 +131,20 @@ export const fakeGitHub = {
 	}
 };
 
+export const fakeZotero = {
+	base: 'http://127.0.0.1:4488',
+	async reset() {
+		await fetch(`${this.base}/_test/reset`, { method: 'POST' });
+	},
+	async edit(key: string, title: string) {
+		await fetch(`${this.base}/_test/edit`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ key, title })
+		});
+	}
+};
+
 /**
  * Calls a TexInk MCP tool the way an external AI client does: JSON-RPC
  * over Streamable HTTP with a personal access token. Returns the tool's

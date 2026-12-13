@@ -29,6 +29,7 @@ struct Inner {
     synctex: texink_api::routes::synctex::SynctexCache,
     ai: texink_ai::AiService,
     github: Option<texink_api::github::GitHubService>,
+    zotero: Option<texink_api::zotero::ZoteroService>,
     mailer: texink_api::mail::Mailer,
     user_events: texink_api::notify::UserEvents,
     roles: BTreeSet<Role>,
@@ -89,11 +90,13 @@ impl AppState {
         let ai =
             texink_ai::AiService::new(db.clone(), &config.ai, &config.server.public_url, ai_keys);
         let github = github_service(&config, secret);
+        let zotero = zotero_service(&config, secret);
         let mailer = texink_api::mail::Mailer::new(&config.mail);
         Self {
             inner: Arc::new(Inner {
                 ai,
                 github,
+                zotero,
                 mailer,
                 user_events: texink_api::notify::UserEvents::new(),
                 config,
@@ -162,6 +165,10 @@ impl AppState {
 
     pub fn github(&self) -> Option<&texink_api::github::GitHubService> {
         self.inner.github.as_ref()
+    }
+
+    pub fn zotero(&self) -> Option<&texink_api::zotero::ZoteroService> {
+        self.inner.zotero.as_ref()
     }
 
     pub fn synctex(&self) -> &texink_api::routes::synctex::SynctexCache {
@@ -250,5 +257,43 @@ fn github_service(config: &Config, secret: &[u8]) -> Option<texink_api::github::
         webhook_secret: gh.webhook_secret.clone(),
         callback_url: format!("{public_url}/api/v1/integrations/github/callback"),
         public_url,
+    })
+}
+
+/// Zotero when `zotero.client_key` is set. Keys are encrypted like GitHub
+/// tokens.
+fn zotero_service(config: &Config, secret: &[u8]) -> Option<texink_api::zotero::ZoteroService> {
+    use texink_integrations::crypto::TokenCipher;
+    use texink_integrations::zotero::{Zotero, ZoteroSettings};
+    let z = &config.zotero;
+    if !z.enabled() {
+        return None;
+    }
+    let cipher = match TokenCipher::derived(secret, "texink integration tokens v1") {
+        Ok(c) => c,
+        Err(error) => {
+            tracing::error!(%error, "Zotero is off: no token key");
+            return None;
+        }
+    };
+    let client = match Zotero::new(ZoteroSettings {
+        client_key: z.client_key.clone(),
+        client_secret: z.client_secret.clone(),
+        api_url: z.api_url.clone(),
+        web_url: z.web_url.clone(),
+    }) {
+        Ok(c) => c,
+        Err(error) => {
+            tracing::error!(%error, "Zotero is off");
+            return None;
+        }
+    };
+    let public_url = config.server.public_url.trim_end_matches('/').to_owned();
+    Some(texink_api::zotero::ZoteroService {
+        client,
+        cipher,
+        callback_url: format!("{public_url}/api/v1/integrations/zotero/callback"),
+        public_url,
+        refresh_secs: z.refresh_secs.clamp(300, 7 * 86_400) as i64,
     })
 }

@@ -88,3 +88,12 @@ make sure `security.encryption_key` is set: user tokens are stored encrypted
 with it. Every repository call uses the signed-in person's own GitHub token,
 so GitHub enforces their access to each repository and commits carry their
 name. The server must be able to reach `github.com` and `api.github.com`.
+
+### Zotero
+
+Register an application at <https://www.zotero.org/oauth/apps> with the
+callback URL `<public_url>/api/v1/integrations/zotero/callback`, then set
+`zotero.client_key` and `zotero.client_secret`. TexInk asks people for
+read-only access to their library and groups; the API key Zotero returns
+is stored encrypted like GitHub tokens. The server must be able to reach
+`www.zotero.org` and `api.zotero.org`.

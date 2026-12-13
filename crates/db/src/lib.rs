@@ -19,6 +19,7 @@ pub mod sharing;
 pub mod tex_packages;
 pub mod tokens;
 pub mod users;
+pub mod zotero;
 
 use std::time::Duration;
 
@@ -129,6 +130,10 @@ impl Db {
 
     pub fn github(&self) -> github::GitHubRepo<'_> {
         github::GitHubRepo { pool: &self.pool }
+    }
+
+    pub fn zotero(&self) -> zotero::ZoteroRepo<'_> {
+        zotero::ZoteroRepo { pool: &self.pool }
     }
 
     pub fn history(&self) -> history::History<'_> {

@@ -592,7 +592,16 @@ async fn pull_locked(
         ctx.db.history().note_edit(project.id, &[me]).await?;
 
         for (path, data) in incoming {
-            write_path(ctx, project.id, path, local.get(path), data, me).await?;
+            write_path(
+                ctx,
+                project.id,
+                path,
+                local.get(path),
+                data,
+                me,
+                PULL_ORIGIN,
+            )
+            .await?;
             out.updated.push(path.to_owned());
         }
     }
@@ -611,14 +620,16 @@ async fn pull_locked(
     Ok(out)
 }
 
-/// Writes GitHub's content of a path into the project, or removes it.
-async fn write_path(
+/// Writes content of a path into the project (GitHub's on a pull, a
+/// Zotero export on a sync), or removes it.
+pub(crate) async fn write_path(
     ctx: &ApiContext,
     project_id: Uuid,
     path: &str,
     existing: Option<&LocalFile>,
     data: Option<Vec<u8>>,
     by: Uuid,
+    origin: &str,
 ) -> Result<(), ApiError> {
     let db = &ctx.db;
     let Some(data) = data else {
@@ -656,7 +667,7 @@ async fn write_path(
             let applied = texink_collab::live::apply(&doc, *entry_id, body, &target, false);
             if !applied.updates.is_empty() {
                 db.collab()
-                    .append(project_id, &applied.updates, PULL_ORIGIN)
+                    .append(project_id, &applied.updates, origin)
                     .await?;
             }
         }

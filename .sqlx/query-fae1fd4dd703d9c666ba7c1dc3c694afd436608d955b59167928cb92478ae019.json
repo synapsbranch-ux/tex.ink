@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE zotero_links SET sync_lease = NULL WHERE project_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fae1fd4dd703d9c666ba7c1dc3c694afd436608d955b59167928cb92478ae019"
+}

@@ -25,6 +25,7 @@ import { Chat, type ChatEvent } from './chat.svelte.ts';
 import { Comments } from './comments.svelte.ts';
 import { Figures } from './figures.svelte.ts';
 import { Git } from './git.svelte.ts';
+import { ZoteroLink } from './zotero.svelte.ts';
 import { History } from './history.svelte.ts';
 import { type FileEntry, isTextName, pathIndex, pathOf } from './tree.ts';
 
@@ -89,6 +90,7 @@ export class Workspace {
 	/** Versions and the activity feed. */
 	readonly history: History;
 	readonly git: Git;
+	readonly zotero: ZoteroLink;
 	/** AI figures and images. */
 	readonly figures: Figures;
 	/** Set by the screen: a comment thread was selected (e.g. in the text). */
@@ -102,6 +104,7 @@ export class Workspace {
 		this.chat = new Chat(this);
 		this.history = new History(this);
 		this.git = new Git(this);
+		this.zotero = new ZoteroLink(this);
 		this.figures = new Figures(this);
 	}
 
@@ -242,6 +245,7 @@ export class Workspace {
 				if (ev.type === 'compile') void this.onCompileEvent(String(ev.compile_id));
 				if (ev.type === 'files') void this.refreshFiles();
 				if (ev.type === 'github') this.git.onEvent();
+				if (ev.type === 'zotero') this.zotero.onEvent();
 				// The owner changed our role: menus and checks follow the new one.
 				if (ev.type === 'role') void this.reloadProject();
 				if (ev.type === 'chat') void this.chat.onEvent(ev as unknown as ChatEvent);

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO zotero_oauth_states (token_hash, user_id, token_secret, return_to, expires_at)\n             VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Bytea",
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d67b68e85962cdd5b30228deee65dfc924e1238b6e1c3f365f1ceae34bdb5651"
+}

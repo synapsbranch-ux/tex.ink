@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO zotero_citekeys (project_id, item_key, citekey)\n             SELECT $1, * FROM UNNEST($2::text[], $3::text[])\n             ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "081811832d1f4361d11019edca9c066914c190d79928c7ebbb80a1b2821e0b6e"
+}

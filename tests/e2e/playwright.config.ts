@@ -5,6 +5,7 @@ const serverPort = 8090;
 const oidcPort = 4455;
 const openrouterPort = 4466;
 const githubPort = 4477;
+const zoteroPort = 4488;
 const github = {
 	clientId: 'Iv1.texink-e2e',
 	clientSecret: 'e2e-github-client-secret',
@@ -55,6 +56,16 @@ export default defineConfig({
 			reuseExistingServer: !process.env.CI
 		},
 		{
+			command: 'node fake-zotero.mjs',
+			wait: { stdout: /fake Zotero on/ },
+			env: {
+				FAKE_ZOTERO_PORT: String(zoteroPort),
+				FAKE_ZOTERO_CLIENT_KEY: 'e2e-zotero-client',
+				FAKE_ZOTERO_CLIENT_SECRET: 'e2e-zotero-secret'
+			},
+			reuseExistingServer: !process.env.CI
+		},
+		{
 			// The server serves the built web app (apps/web/build) and the API.
 			command: process.env.E2E_SERVER_BIN
 				? `${process.env.E2E_SERVER_BIN} --migrate`
@@ -86,6 +97,10 @@ export default defineConfig({
 				TEXINK_GITHUB__WEBHOOK_SECRET: github.webhookSecret,
 				TEXINK_GITHUB__API_URL: `http://127.0.0.1:${githubPort}/api`,
 				TEXINK_GITHUB__WEB_URL: `http://127.0.0.1:${githubPort}`,
+				TEXINK_ZOTERO__CLIENT_KEY: 'e2e-zotero-client',
+				TEXINK_ZOTERO__CLIENT_SECRET: 'e2e-zotero-secret',
+				TEXINK_ZOTERO__API_URL: `http://127.0.0.1:${zoteroPort}`,
+				TEXINK_ZOTERO__WEB_URL: `http://127.0.0.1:${zoteroPort}`,
 				TEXINK_MAIL__FILE_DIR: '/tmp/texink-e2e-mail',
 				SQLX_OFFLINE: 'true',
 				NO_PROXY: '127.0.0.1,localhost'

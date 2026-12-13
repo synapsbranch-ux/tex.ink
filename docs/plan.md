@@ -75,7 +75,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **I4. GitHub.** GitHub App, link repo and branch, push, pull with version, changes view, file-by-file conflict resolution, webhook marking behind, encrypted tokens. Depends on: R4.
 - [x] **I7. Choose AI models.** Per-member model for the assistant, quick edits and images from a configured list with maker logos (any OpenRouter model with one's own key); model switch in the assistant's prompt box; icons in the account navigation and menu.
 - [x] **I6. Bring your own AI key.** (Added by sami.) A member's own OpenRouter key, checked and stored encrypted, pays for their AI calls instead of credits; account page to add, test, turn off and delete it. See decisions, "Bring your own AI key".
-- [ ] **I5. Zotero.** OAuth, library and collection pick, `.bib` sync with stable keys, scheduled refresh with backoff, citation search. Depends on: A4, W3.
+- [x] **I5. Zotero.** OAuth, library and collection pick, `.bib` sync with stable keys, scheduled refresh with backoff, citation search. Depends on: A4, W3.
 
 ## Phase 9. Admin and landing
 
