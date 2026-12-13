@@ -55,14 +55,14 @@
 	});
 </script>
 
-<div class="flex h-full min-h-0 flex-col text-sm" data-testid="log-panel">
+<div class="@container flex h-full min-h-0 flex-col text-sm" data-testid="log-panel">
 	<div class="flex h-10 shrink-0 items-center gap-2 border-b pr-1.5 pl-3">
 		{#if compile}
-			<span class="shrink-0 font-medium whitespace-nowrap" data-testid="compile-status">
+			<span class="min-w-0 truncate font-medium whitespace-nowrap" data-testid="compile-status">
 				{STATUS[compile.status] ?? compile.status}
 			</span>
 			{#if compile.duration_ms != null}
-				<span class="text-muted-foreground shrink-0 text-xs">
+				<span class="text-muted-foreground hidden shrink-0 text-xs @sm:inline">
 					{(compile.duration_ms / 1000).toFixed(1)} s
 				</span>
 			{/if}
@@ -73,7 +73,7 @@
 			<span class="text-muted-foreground whitespace-nowrap">No compile yet</span>
 		{/if}
 		<div class="no-scrollbar ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto">
-			{#each [['all', 'All', entries.length], ['error', 'Errors', counts.error], ['warning', 'Warnings', counts.warning], ['typesetting', 'Layout', counts.typesetting]] as const as [key, label, n] (key)}
+			{#each [['all', 'All', entries.length, null], ['error', 'Errors', counts.error, CircleAlertIcon], ['warning', 'Warnings', counts.warning, TriangleAlertIcon], ['typesetting', 'Layout', counts.typesetting, InfoIcon]] as const as [key, label, n, Icon] (key)}
 				<button
 					class={[
 						'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors',
@@ -82,9 +82,19 @@
 							: 'text-muted-foreground hover:bg-accent hover:text-foreground'
 					]}
 					aria-pressed={filter === key}
+					title={label}
 					onclick={() => (filter = key)}
 				>
-					{label}
+					{#if Icon}
+						<Icon
+							class={[
+								'size-3.5 @lg:hidden',
+								key === 'error' && n && 'text-destructive',
+								key === 'warning' && n && 'text-amber-500'
+							]}
+						/>
+					{/if}
+					<span class={Icon ? 'sr-only @lg:not-sr-only' : ''}>{label}</span>
 					<span class="text-muted-foreground tabular-nums">{n}</span>
 				</button>
 			{/each}

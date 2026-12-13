@@ -49,7 +49,9 @@
 	import GitPanel from '#lib/editor/git-panel.svelte';
 	import HistoryPanel from '#lib/editor/history-panel.svelte';
 	import HistoryView from '#lib/editor/history-view.svelte';
+	import EditorTabs from '#lib/editor/editor-tabs.svelte';
 	import LogPanel from '#lib/editor/log-panel.svelte';
+	import StatusBar from '#lib/editor/status-bar.svelte';
 	import OutlinePanel from '#lib/editor/outline-panel.svelte';
 	import PanelHeader from '#lib/editor/panel-header.svelte';
 	import PdfViewer from '#lib/editor/pdf-viewer.svelte';
@@ -341,6 +343,7 @@
 					<HistoryView workspace={ws} />
 				</div>
 			{/if}
+			<EditorTabs workspace={ws} />
 			{#if open?.kind === 'doc'}
 				<Toolbar
 					{view}
@@ -635,6 +638,15 @@
 					{/if}
 				</PaneGroup>
 			</div>
+			<StatusBar
+				workspace={ws}
+				{view}
+				onlog={() => {
+					outputPane?.expand();
+					logPane?.expand();
+				}}
+				ongit={() => showSide('git')}
+			/>
 		{/if}
 	</div>
 	<ToolDialogs bind:tool {view} workspace={ws} />

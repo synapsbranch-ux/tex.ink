@@ -48,6 +48,8 @@ export class Workspace {
 	error = $state<string | null>(null);
 	/** The file shown in the editor (a doc) or the preview (a binary file). */
 	openId = $state<string | null>(null);
+	/** Files open as tabs above the source, in order (VS Code style). */
+	tabs = $state<string[]>([]);
 	/** Tree selection, may be a folder. */
 	selectedId = $state<string | null>(null);
 	status = $state<ConnectionStatus>('connecting');
@@ -178,6 +180,7 @@ export class Workspace {
 		const main = this.project?.main_document_id;
 		this.openId = main ?? this.files.find((f) => f.kind === 'doc')?.id ?? null;
 		this.selectedId = this.openId;
+		this.restoreTabs();
 		this.connect();
 	}
 
@@ -260,8 +263,64 @@ export class Workspace {
 		if (!entry) return;
 		this.selectedId = id;
 		if (entry.kind === 'folder') return;
+		if (!this.tabs.includes(id)) {
+			// A new tab opens next to the current one.
+			const at = this.openId ? this.tabs.indexOf(this.openId) : -1;
+			this.tabs = at < 0 ? [...this.tabs, id] : this.tabs.toSpliced(at + 1, 0, id);
+			this.saveTabs();
+		}
 		this.openId = id;
 		if (this.provider) setActiveFile(this.provider, entry.kind === 'doc' ? id : null);
+	}
+
+	/** Closes a tab; closing the shown file shows its neighbour. */
+	closeTab(id: string) {
+		const at = this.tabs.indexOf(id);
+		if (at < 0) return;
+		this.tabs = this.tabs.filter((t) => t !== id);
+		this.saveTabs();
+		if (this.openId === id) {
+			const next = this.tabs[Math.min(at, this.tabs.length - 1)] ?? null;
+			if (next) this.open(next);
+			else {
+				this.openId = null;
+				if (this.provider) setActiveFile(this.provider, null);
+			}
+		}
+	}
+
+	/** Moves a tab to another place in the row (drag and drop). */
+	moveTab(id: string, to: number) {
+		const rest = this.tabs.filter((t) => t !== id);
+		this.tabs = rest.toSpliced(Math.max(0, Math.min(to, rest.length)), 0, id);
+		this.saveTabs();
+	}
+
+	private get tabsKey() {
+		return `texink-tabs-${this.id}`;
+	}
+
+	private saveTabs() {
+		try {
+			localStorage.setItem(this.tabsKey, JSON.stringify(this.tabs));
+		} catch {
+			// Private mode or full storage: tabs just do not survive a reload.
+		}
+	}
+
+	/** The tabs of the last visit, still existing, with the open file among them. */
+	private restoreTabs() {
+		let saved: unknown;
+		try {
+			saved = JSON.parse(localStorage.getItem(this.tabsKey) ?? '[]');
+		} catch {
+			saved = [];
+		}
+		const exists = (id: unknown): id is string =>
+			typeof id === 'string' && this.files.some((f) => f.id === id && f.kind !== 'folder');
+		const tabs = Array.isArray(saved) ? saved.filter(exists) : [];
+		if (this.openId && !tabs.includes(this.openId)) tabs.unshift(this.openId);
+		this.tabs = tabs;
 	}
 
 	/** The entry a path from a log or SyncTeX names. */
@@ -355,8 +414,10 @@ export class Workspace {
 		});
 		if (!ok) return;
 		await this.refreshFiles();
+		this.tabs = this.tabs.filter((t) => this.files.some((f) => f.id === t));
+		this.saveTabs();
 		if (this.openId && !this.files.some((f) => f.id === this.openId)) {
-			this.openId = this.project?.main_document_id ?? null;
+			this.openId = this.tabs.at(-1) ?? this.project?.main_document_id ?? null;
 		}
 		if (this.selectedId === id) this.selectedId = null;
 	}
