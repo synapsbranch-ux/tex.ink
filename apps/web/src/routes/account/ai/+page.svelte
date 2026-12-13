@@ -14,7 +14,11 @@
 		Label,
 		Switch
 	} from '@texink/ui';
+	import BoxesIcon from '@lucide/svelte/icons/boxes';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+
+	import ModelPicker from '#lib/ai/model-picker.svelte';
+	import { aiModels, SLOTS, type ModelSlot } from '#lib/ai/models.svelte.ts';
 
 	import { message, session } from '#lib/session.svelte.ts';
 
@@ -60,7 +64,21 @@
 
 	$effect(() => {
 		void load();
+		void aiModels.load(true);
 	});
+
+	/** The slot whose "other model" box is open. */
+	let other = $state<ModelSlot | null>(null);
+	let otherId = $state('');
+
+	async function saveOther(event: SubmitEvent) {
+		event.preventDefault();
+		if (!other || !otherId.trim()) return;
+		if (await aiModels.choose(other, otherId.trim())) {
+			other = null;
+			otherId = '';
+		}
+	}
 
 	async function act(run: () => Promise<Schema<'OwnKeyStatus'> | undefined>, done: string) {
 		busy = true;
@@ -70,6 +88,8 @@
 			const next = await run();
 			if (next) status = next;
 			notice = done;
+			// The key decides whether any OpenRouter model may be chosen.
+			void aiModels.load(true);
 		} catch (e) {
 			error = message(e);
 		} finally {
@@ -114,6 +134,60 @@
 	{#if error}
 		<Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
 	{/if}
+	<Card>
+		<CardHeader>
+			<CardTitle class="flex items-center gap-2">
+				<BoxesIcon class="size-5" /> Models
+			</CardTitle>
+			<CardDescription>
+				Choose which AI model does each job. Every request is billed at the model's real price, so
+				cheaper models make your credits last longer.
+				{#if aiModels.settings?.custom_allowed}
+					With your own key you can also use any other OpenRouter model.
+				{:else}
+					Add your own key below to use any other OpenRouter model.
+				{/if}
+			</CardDescription>
+		</CardHeader>
+		<CardContent class="flex flex-col divide-y" data-testid="ai-models">
+			{#if aiModels.error}
+				<Alert variant="destructive" class="mb-3">
+					<AlertDescription>{aiModels.error}</AlertDescription>
+				</Alert>
+			{/if}
+			{#each SLOTS as s (s.slot)}
+				<div class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
+					<div class="min-w-0 flex-1">
+						<p class="text-sm font-medium">{s.label}</p>
+						<p class="text-muted-foreground text-xs">{s.hint}</p>
+					</div>
+					<ModelPicker
+						slot={s.slot}
+						kind={s.kind}
+						label="{s.label} model"
+						onother={aiModels.settings?.custom_allowed ? () => (other = s.slot) : undefined}
+					/>
+				</div>
+				{#if other === s.slot}
+					<form class="flex flex-col gap-2 pb-3 sm:flex-row" onsubmit={saveOther}>
+						<Input
+							aria-label="OpenRouter model id"
+							placeholder="maker/model, like meta-llama/llama-4-maverick"
+							spellcheck={false}
+							autocomplete="off"
+							bind:value={otherId}
+							class="font-mono sm:flex-1"
+						/>
+						<div class="flex gap-2">
+							<Button type="submit" disabled={!otherId.trim() || aiModels.saving}>Use it</Button>
+							<Button variant="ghost" type="button" onclick={() => (other = null)}>Cancel</Button>
+						</div>
+					</form>
+				{/if}
+			{/each}
+		</CardContent>
+	</Card>
+
 	<Card>
 		<CardHeader>
 			<CardTitle class="flex items-center gap-2">

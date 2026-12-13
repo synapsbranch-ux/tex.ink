@@ -11,6 +11,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
+use texink_ai::models::{ModelChoices, ModelSettings};
 use texink_ai::quick::QuickRequest;
 use texink_ai::{AiStatus, OwnKeyStatus, QuickEvent};
 use texink_contracts::{ApiError, ErrorCode, ProjectRole};
@@ -33,6 +34,35 @@ pub fn router() -> Router<ApiContext> {
                 .delete(delete_own_key),
         )
         .route("/me/ai-key/test", post(test_own_key))
+        .route("/me/ai-models", get(ai_models).put(save_ai_models))
+}
+
+/// The models you can choose for the assistant, quick edits and images,
+/// with your choices and what your calls use now.
+#[utoipa::path(get, path = "/api/v1/me/ai-models", tag = "ai", security(("bearer" = [])),
+    responses((status = 200, body = ModelSettings), (status = 401, body = texink_contracts::ErrorBody)))]
+pub async fn ai_models(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+) -> Result<Json<ModelSettings>, ApiError> {
+    Ok(Json(ctx.ai.model_settings(principal.user_id()).await?))
+}
+
+/// Chooses your models; `null` goes back to the default. With your own
+/// OpenRouter key on, any OpenRouter model id is accepted.
+#[utoipa::path(put, path = "/api/v1/me/ai-models", tag = "ai", security(("bearer" = [])),
+    request_body = ModelChoices,
+    responses((status = 200, body = ModelSettings), (status = 400, body = texink_contracts::ErrorBody),
+        (status = 403, body = texink_contracts::ErrorBody)))]
+pub async fn save_ai_models(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+    Json(choices): Json<ModelChoices>,
+) -> Result<Json<ModelSettings>, ApiError> {
+    principal.require_write()?;
+    Ok(Json(
+        ctx.ai.save_models(principal.user_id(), &choices).await?,
+    ))
 }
 
 /// Keys are managed from a browser session only: a personal access token

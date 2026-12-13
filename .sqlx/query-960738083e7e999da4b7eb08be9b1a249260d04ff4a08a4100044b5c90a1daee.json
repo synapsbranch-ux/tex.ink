@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT agent_model AS agent, quick_model AS quick, image_model AS image\n               FROM user_ai_models WHERE user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agent",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_ai_models",
+            "name": "agent_model"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "quick",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_ai_models",
+            "name": "quick_model"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "image",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_ai_models",
+            "name": "image_model"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "960738083e7e999da4b7eb08be9b1a249260d04ff4a08a4100044b5c90a1daee"
+}

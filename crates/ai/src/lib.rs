@@ -3,6 +3,7 @@
 
 pub mod agent;
 pub mod figure;
+pub mod models;
 pub mod openrouter;
 pub mod quick;
 
@@ -131,6 +132,8 @@ pub struct Access {
     pub monthly: i64,
     /// Images the paying workspace may generate each month.
     pub images_monthly: i64,
+    /// The models this member's calls use.
+    pub models: models::ModelSet,
 }
 
 /// An event of a streaming quick action.
@@ -206,6 +209,35 @@ impl AiService {
                 Ok(None)
             }
         }
+    }
+
+    /// The models offered, the defaults and the member's choices.
+    pub async fn model_settings(&self, user_id: Uuid) -> Result<models::ModelSettings, ApiError> {
+        let prefs = self.db.ai().model_prefs(user_id).await?;
+        let own = self.own_client(user_id).await?.is_some();
+        Ok(models::ModelSettings {
+            options: models::options(&self.config),
+            defaults: models::defaults(&self.config),
+            chosen: models::ModelChoices {
+                agent: prefs.agent.clone(),
+                quick: prefs.quick.clone(),
+                image: prefs.image.clone(),
+            },
+            effective: models::effective(&self.config, &prefs, own),
+            custom_allowed: own,
+        })
+    }
+
+    /// Saves the member's model choices.
+    pub async fn save_models(
+        &self,
+        user_id: Uuid,
+        choices: &models::ModelChoices,
+    ) -> Result<models::ModelSettings, ApiError> {
+        let own = self.own_client(user_id).await?.is_some();
+        let prefs = models::validate(&self.config, choices, own)?;
+        self.db.ai().set_model_prefs(user_id, &prefs).await?;
+        self.model_settings(user_id).await
     }
 
     /// The member's own key, as the account page shows it.
@@ -410,12 +442,15 @@ impl AiService {
         {
             return Err(reason.error());
         }
+        let prefs = self.db.ai().model_prefs(user_id).await?;
+        let models = models::effective(&self.config, &prefs, own.is_some());
         Ok(Access {
             user_id,
             payer,
             own,
             monthly,
             images_monthly,
+            models,
         })
     }
 
@@ -468,7 +503,7 @@ impl AiService {
         let id = Uuid::now_v7().simple().to_string();
         let messages = quick::messages(&request, &id[20..]);
         let chat = ChatRequest {
-            model: self.config.small_model.clone(),
+            model: access.models.quick.clone(),
             messages,
             tools: Vec::new(),
             max_tokens: Some(request.action.max_tokens()),
@@ -540,7 +575,7 @@ impl AiService {
         messages: Vec<openrouter::Message>,
     ) -> Result<(String, i64, CreditBalance), ApiError> {
         let chat = ChatRequest {
-            model: self.config.large_model.clone(),
+            model: access.models.agent.clone(),
             messages,
             tools: Vec::new(),
             max_tokens: Some(figure::MAX_TOKENS),
@@ -559,10 +594,7 @@ impl AiService {
                         access,
                         Some(project_id),
                         "figure",
-                        completion
-                            .model
-                            .as_deref()
-                            .or(Some(&self.config.large_model)),
+                        completion.model.as_deref().or(Some(&access.models.agent)),
                         completion.usage,
                     )
                     .await?;
@@ -615,12 +647,7 @@ impl AiService {
         }
         let image = self
             .client_for(access)
-            .image(
-                &self.config.image_model,
-                prompt,
-                aspect_ratio,
-                IMAGE_TIMEOUT,
-            )
+            .image(&access.models.image, prompt, aspect_ratio, IMAGE_TIMEOUT)
             .await
             .map_err(|e| self.call_failed(access, e))?;
         let (millicredits, credits) = self
@@ -628,7 +655,7 @@ impl AiService {
                 access,
                 Some(project_id),
                 IMAGE_OPERATION,
-                Some(&self.config.image_model),
+                Some(&access.models.image),
                 Some(image.usage),
             )
             .await?;

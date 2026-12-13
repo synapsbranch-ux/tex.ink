@@ -234,6 +234,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/ai-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The models you can choose for the assistant, quick edits and images,
+         *     with your choices and what your calls use now.
+         */
+        get: operations["ai_models"];
+        /**
+         * Chooses your models; `null` goes back to the default. With your own
+         *     OpenRouter key on, any OpenRouter model id is accepted.
+         */
+        put: operations["save_ai_models"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/dictionary": {
         parameters: {
             query?: never;
@@ -2397,6 +2421,45 @@ export interface components {
          * @enum {string}
          */
         Mode: "ask" | "agent" | "suggest";
+        /** @description A member's choices; `null` means the default. */
+        ModelChoices: {
+            agent?: string | null;
+            image?: string | null;
+            quick?: string | null;
+        };
+        ModelOption: {
+            /**
+             * Format: int32
+             * @description Relative price, 1 (cheapest) to 4.
+             */
+            cost: number;
+            id: string;
+            /** @description `text` or `image`. */
+            kind: string;
+            label: string;
+            note: string;
+            /** @description The maker, for the logo (`anthropic`, `openai`, `google`, ...). */
+            provider: string;
+        };
+        /** @description The models one call uses. */
+        ModelSet: {
+            /** @description The assistant, the agent and figure code. */
+            agent: string;
+            /** @description Generated images. */
+            image: string;
+            /** @description Quick edits from the AI menu. */
+            quick: string;
+        };
+        /** @description What the account page shows. */
+        ModelSettings: {
+            chosen: components["schemas"]["ModelChoices"];
+            /** @description The member's own key is on, so any OpenRouter model may be named. */
+            custom_allowed: boolean;
+            defaults: components["schemas"]["ModelSet"];
+            /** @description What calls use now. */
+            effective: components["schemas"]["ModelSet"];
+            options: components["schemas"]["ModelOption"][];
+        };
         MoveProject: {
             /** Format: uuid */
             workspace_id: string;
@@ -3581,6 +3644,72 @@ export interface operations {
                 };
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ai_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSettings"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    save_ai_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelChoices"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSettings"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

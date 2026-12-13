@@ -654,3 +654,42 @@ mod tests {
         assert_eq!(b.remaining_millicredits, -3);
     }
 }
+
+/// A member's model choices; `None` means the server's default.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ModelPrefs {
+    pub agent: Option<String>,
+    pub quick: Option<String>,
+    pub image: Option<String>,
+}
+
+impl Ai<'_> {
+    pub async fn model_prefs(&self, user_id: Uuid) -> DbResult<ModelPrefs> {
+        Ok(sqlx::query_as!(
+            ModelPrefs,
+            r#"SELECT agent_model AS agent, quick_model AS quick, image_model AS image
+               FROM user_ai_models WHERE user_id = $1"#,
+            user_id
+        )
+        .fetch_optional(self.pool)
+        .await?
+        .unwrap_or_default())
+    }
+
+    pub async fn set_model_prefs(&self, user_id: Uuid, prefs: &ModelPrefs) -> DbResult<()> {
+        sqlx::query!(
+            "INSERT INTO user_ai_models (user_id, agent_model, quick_model, image_model)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (user_id) DO UPDATE
+             SET agent_model = excluded.agent_model, quick_model = excluded.quick_model,
+                 image_model = excluded.image_model, updated_at = now()",
+            user_id,
+            prefs.agent,
+            prefs.quick,
+            prefs.image
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
+}

@@ -123,6 +123,167 @@ pub struct AiConfig {
     pub large_model: String,
     /// Model for generated images.
     pub image_model: String,
+    /// Models members may choose instead of the defaults above. With their
+    /// own OpenRouter key they may also name any other model.
+    pub models: Vec<ModelChoice>,
+}
+
+/// One model offered in the account's AI settings.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ModelChoice {
+    /// OpenRouter model id, such as `anthropic/claude-sonnet-5.5`.
+    pub id: String,
+    pub label: String,
+    /// Who makes it, for the logo: the part of the id before the slash.
+    pub provider: String,
+    pub kind: ModelKind,
+    /// One short line shown under the name.
+    #[serde(default)]
+    pub note: String,
+    /// Relative price, 1 (cheapest) to 4.
+    #[serde(default = "default_cost")]
+    pub cost: u8,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelKind {
+    /// Writes text: the assistant, quick edits and figure code.
+    Text,
+    /// Draws images.
+    Image,
+}
+
+fn default_cost() -> u8 {
+    2
+}
+
+fn choice(id: &str, label: &str, kind: ModelKind, note: &str, cost: u8) -> ModelChoice {
+    ModelChoice {
+        id: id.into(),
+        label: label.into(),
+        provider: id.split('/').next().unwrap_or_default().into(),
+        kind,
+        note: note.into(),
+        cost,
+    }
+}
+
+/// The models offered when the configuration lists none (OpenRouter ids
+/// checked against its model list in December 2026).
+pub fn default_models() -> Vec<ModelChoice> {
+    use ModelKind::{Image, Text};
+    vec![
+        choice(
+            "anthropic/claude-opus-5.5",
+            "Claude Opus 5.5",
+            Text,
+            "Best for long LaTeX edits and the agent",
+            3,
+        ),
+        choice(
+            "anthropic/claude-sonnet-5.5",
+            "Claude Sonnet 5.5",
+            Text,
+            "Strong and quicker",
+            2,
+        ),
+        choice(
+            "anthropic/claude-haiku-5.5",
+            "Claude Haiku 5.5",
+            Text,
+            "Fast and cheap, good for quick edits",
+            1,
+        ),
+        choice(
+            "anthropic/claude-fable-5.2",
+            "Claude Fable 5.2",
+            Text,
+            "Most capable Claude",
+            4,
+        ),
+        choice(
+            "openai/gpt-6.3-astra",
+            "GPT-6.3 Astra",
+            Text,
+            "OpenAI's latest",
+            4,
+        ),
+        choice(
+            "google/gemini-4-hydrogen",
+            "Gemini 4 Hydrogen",
+            Text,
+            "Google, balanced",
+            2,
+        ),
+        choice(
+            "google/gemini-4-carbon",
+            "Gemini 4 Carbon",
+            Text,
+            "Google, strongest",
+            3,
+        ),
+        choice("x-ai/grok-4.7", "Grok 4.7", Text, "xAI", 2),
+        choice(
+            "mistralai/mistral-large-4-0",
+            "Mistral Large 4",
+            Text,
+            "Mistral, made in Europe",
+            1,
+        ),
+        choice(
+            "deepseek/deepseek-v4.1-flash",
+            "DeepSeek V4.1 Flash",
+            Text,
+            "Very cheap",
+            1,
+        ),
+        choice("qwen/qwen4-max", "Qwen4 Max", Text, "Alibaba", 2),
+        choice(
+            "moonshotai/kimi-k3.1-pro",
+            "Kimi K3.1 Pro",
+            Text,
+            "Moonshot AI",
+            2,
+        ),
+        choice("z-ai/glm-5.4", "GLM 5.4", Text, "Z.ai", 2),
+        choice(
+            "google/gemini-3.1-flash-image",
+            "Nano Banana 2",
+            Image,
+            "Google, fast and cheap",
+            1,
+        ),
+        choice(
+            "google/gemini-3-pro-image",
+            "Nano Banana Pro",
+            Image,
+            "Google, best detail and text in images",
+            3,
+        ),
+        choice(
+            "google/gemini-nano-banana-3",
+            "Nano Banana 3",
+            Image,
+            "Google's newest",
+            2,
+        ),
+        choice(
+            "openai/gpt-5.4-image-2",
+            "GPT-5.4 Image 2",
+            Image,
+            "OpenAI",
+            4,
+        ),
+        choice(
+            "google/gemini-2.5-flash-image",
+            "Nano Banana",
+            Image,
+            "Google, the original",
+            1,
+        ),
+    ]
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -311,7 +472,8 @@ impl Default for AiConfig {
             openrouter_base_url: "https://openrouter.ai/api/v1".into(),
             small_model: "anthropic/claude-haiku-5.5".into(),
             large_model: "anthropic/claude-opus-5.5".into(),
-            image_model: "google/gemini-2.5-flash-image".into(),
+            image_model: "google/gemini-3.1-flash-image".into(),
+            models: default_models(),
         }
     }
 }

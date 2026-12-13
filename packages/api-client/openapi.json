@@ -697,6 +697,91 @@
         ]
       }
     },
+    "/api/v1/me/ai-models": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "The models you can choose for the assistant, quick edits and images,\nwith your choices and what your calls use now.",
+        "operationId": "ai_models",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Chooses your models; `null` goes back to the default. With your own\nOpenRouter key on, any OpenRouter model id is accepted.",
+        "operationId": "save_ai_models",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelChoices"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/dictionary": {
       "get": {
         "tags": [
@@ -8416,6 +8501,123 @@
           "agent",
           "suggest"
         ]
+      },
+      "ModelChoices": {
+        "type": "object",
+        "description": "A member's choices; `null` means the default.",
+        "properties": {
+          "agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quick": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ModelOption": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "provider",
+          "kind",
+          "note",
+          "cost"
+        ],
+        "properties": {
+          "cost": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Relative price, 1 (cheapest) to 4.",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`text` or `image`."
+          },
+          "label": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "description": "The maker, for the logo (`anthropic`, `openai`, `google`, ...)."
+          }
+        }
+      },
+      "ModelSet": {
+        "type": "object",
+        "description": "The models one call uses.",
+        "required": [
+          "agent",
+          "quick",
+          "image"
+        ],
+        "properties": {
+          "agent": {
+            "type": "string",
+            "description": "The assistant, the agent and figure code."
+          },
+          "image": {
+            "type": "string",
+            "description": "Generated images."
+          },
+          "quick": {
+            "type": "string",
+            "description": "Quick edits from the AI menu."
+          }
+        }
+      },
+      "ModelSettings": {
+        "type": "object",
+        "description": "What the account page shows.",
+        "required": [
+          "options",
+          "defaults",
+          "chosen",
+          "effective",
+          "custom_allowed"
+        ],
+        "properties": {
+          "chosen": {
+            "$ref": "#/components/schemas/ModelChoices"
+          },
+          "custom_allowed": {
+            "type": "boolean",
+            "description": "The member's own key is on, so any OpenRouter model may be named."
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/ModelSet"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/ModelSet",
+            "description": "What calls use now."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelOption"
+            }
+          }
+        }
       },
       "MoveProject": {
         "type": "object",

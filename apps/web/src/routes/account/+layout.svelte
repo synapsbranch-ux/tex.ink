@@ -1,18 +1,27 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
+	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+	import PlugIcon from '@lucide/svelte/icons/plug';
+	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
+	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import UserIcon from '@lucide/svelte/icons/user';
 	import { cn } from '@texink/ui';
+
+	import NibIcon from '#lib/icons/nib-icon.svelte';
 
 	let { children } = $props();
 
 	const sections = [
-		{ href: '/account', label: 'Profile' },
-		{ href: '/account/security', label: 'Security' },
-		{ href: '/account/preferences', label: 'Preferences' },
-		{ href: '/account/plan', label: 'Plan and usage' },
-		{ href: '/account/ai', label: 'AI' },
-		{ href: '/account/tokens', label: 'Access tokens' },
-		{ href: '/account/integrations', label: 'Integrations' },
-		{ href: '/account/delete', label: 'Delete account' }
+		{ href: '/account', label: 'Profile', icon: UserIcon },
+		{ href: '/account/security', label: 'Security', icon: ShieldCheckIcon },
+		{ href: '/account/preferences', label: 'Preferences', icon: SlidersHorizontalIcon },
+		{ href: '/account/plan', label: 'Plan and usage', icon: CreditCardIcon },
+		{ href: '/account/ai', label: 'AI', icon: NibIcon },
+		{ href: '/account/tokens', label: 'Access tokens', icon: KeyRoundIcon },
+		{ href: '/account/integrations', label: 'Integrations', icon: PlugIcon },
+		{ href: '/account/delete', label: 'Delete account', icon: Trash2Icon, danger: true }
 	];
 </script>
 
@@ -24,14 +33,17 @@
 			aria-label="Account"
 		>
 			{#each sections as section (section.href)}
+				{@const current = page.url.pathname === section.href}
 				<a
 					href={section.href}
 					class={cn(
-						'hover:bg-accent rounded-md px-3 py-1.5 text-sm whitespace-nowrap',
-						page.url.pathname === section.href ? 'bg-accent font-medium' : 'text-muted-foreground'
+						'hover:bg-accent flex items-center gap-2 rounded-md px-3 py-1.5 text-sm whitespace-nowrap',
+						current ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground',
+						section.danger && !current && 'hover:text-destructive'
 					)}
-					aria-current={page.url.pathname === section.href ? 'page' : undefined}
+					aria-current={current ? 'page' : undefined}
 				>
+					<section.icon class={cn('size-4 shrink-0', !current && 'opacity-80')} />
 					{section.label}
 				</a>
 			{/each}

@@ -26,6 +26,8 @@
 	import Markdown from 'svelte-exmarkdown';
 
 	import { formatRelative } from '#lib/format.ts';
+	import ModelPicker from '#lib/ai/model-picker.svelte';
+	import { aiModels } from '#lib/ai/models.svelte.ts';
 	import NibIcon from '#lib/icons/nib-icon.svelte';
 
 	import { credits } from './ai.svelte.ts';
@@ -144,6 +146,10 @@
 		}
 	];
 	const mode = $derived(MODES.find((m) => m.id === assistant.effectiveMode) ?? MODES[0]!);
+
+	$effect(() => {
+		void aiModels.load();
+	});
 
 	$effect(() => {
 		void workspace.assistant.loadList();
@@ -567,6 +573,7 @@
 				>
 					<AtSignIcon class="size-3.5" />
 				</button>
+				<ModelPicker slot="agent" kind="text" label="Model" compact />
 				<DropdownMenu>
 					<DropdownMenuTrigger>
 						{#snippet child({ props })}

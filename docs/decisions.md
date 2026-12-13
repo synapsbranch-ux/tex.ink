@@ -211,3 +211,10 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - The `chat` event carries only the message id and `seq`; clients fetch what is new with `?after=`. NOTIFY payloads stay small and no message text goes through Postgres notifications.
 - Messages count as read only while the Chat panel is on screen and the tab is visible.
 - The API schema is `ProjectChatMessage`, since the assistant already has a `ChatMessage`.
+
+## Choosing AI models
+
+- Members pick a model for three jobs: the assistant and agent (also figure code), quick edits, and images. No choice means the server's default (`small_model`, `large_model`, `image_model`).
+- The offered list is `[[ai.models]]` in the configuration, with a built-in list of current OpenRouter models (checked against OpenRouter's model list in December 2026). Each entry names its maker for the logo, a one-line note and a relative price from 1 to 4.
+- Calls are billed at the model's real OpenRouter cost, so any listed model is fair to offer on credits. Unlisted models are allowed only with the member's own key on, since then they pay. A saved choice that leaves the list, or a custom model after the key is turned off, quietly falls back to the default.
+- Maker logos come from Simple Icons (CC0), vendored as SVG paths; makers without one (OpenAI, Z.ai) get a monogram.

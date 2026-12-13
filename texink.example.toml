@@ -44,7 +44,15 @@ openrouter_api_key = ""
 openrouter_base_url = "https://openrouter.ai/api/v1"
 small_model = "anthropic/claude-haiku-5.5"
 large_model = "anthropic/claude-opus-5.5"
-image_model = "google/gemini-2.5-flash-image"
+image_model = "google/gemini-3.1-flash-image"
+# Models members can pick under Account, AI. Leave out to offer the built-in list.
+# [[ai.models]]
+# id = "anthropic/claude-sonnet-5.5"
+# label = "Claude Sonnet 5.5"
+# provider = "anthropic"
+# kind = "text"   # or "image"
+# note = "Strong and quicker"
+# cost = 2        # 1 (cheapest) to 4
 
 [github]
 # The TexInk GitHub App. Leave client_id empty to turn GitHub sync off.

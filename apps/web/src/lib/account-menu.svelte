@@ -1,5 +1,7 @@
 <script lang="ts">
+	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import UserIcon from '@lucide/svelte/icons/user';
@@ -15,6 +17,7 @@
 		toggleMode
 	} from '@texink/ui';
 
+	import NibIcon from './icons/nib-icon.svelte';
 	import { session } from './session.svelte';
 
 	// The avatar menu: who is signed in, account, theme and sign out.
@@ -58,6 +61,16 @@
 		<DropdownMenuItem onSelect={() => (window.location.href = '/account')}>
 			<UserIcon /> Account
 		</DropdownMenuItem>
+		<DropdownMenuItem onSelect={() => (window.location.href = '/account/preferences')}>
+			<SlidersHorizontalIcon /> Preferences
+		</DropdownMenuItem>
+		<DropdownMenuItem onSelect={() => (window.location.href = '/account/ai')}>
+			<NibIcon /> AI models and key
+		</DropdownMenuItem>
+		<DropdownMenuItem onSelect={() => (window.location.href = '/account/plan')}>
+			<CreditCardIcon /> Plan and usage
+		</DropdownMenuItem>
+		<DropdownMenuSeparator />
 		{#if theme}
 			<DropdownMenuItem onSelect={toggleMode}>
 				{#if mode.current === 'dark'}<SunIcon /> Light theme{:else}<MoonIcon /> Dark theme{/if}

@@ -180,6 +180,7 @@ let calls = 0;
 
 /** The key of the last chat call, for tests that check whose key paid. */
 let lastKey = '';
+let lastModel = '';
 
 createServer((req, res) => {
 	if (req.method === 'POST' && req.url === '/api/v1/images') {
@@ -222,7 +223,7 @@ createServer((req, res) => {
 	}
 	if (req.method === 'GET' && req.url === '/_test/last-key') {
 		res.writeHead(200, { 'content-type': 'application/json' });
-		res.end(JSON.stringify({ key: lastKey }));
+		res.end(JSON.stringify({ key: lastKey, model: lastModel }));
 		return;
 	}
 	if (req.method !== 'POST' || req.url !== '/api/v1/chat/completions') {
@@ -242,6 +243,7 @@ createServer((req, res) => {
 	req.on('data', (chunk) => (body += chunk));
 	req.on('end', () => {
 		const request = JSON.parse(body);
+		lastModel = request.model;
 		// The video's model thinks a moment before each step.
 		setTimeout(() => respond(request), demo && request.tools?.length ? 900 : 0);
 	});

@@ -367,7 +367,7 @@ impl AiService {
                 }
             }
             let chat = ChatRequest {
-                model: self.config.large_model.clone(),
+                model: access.models.agent.clone(),
                 messages: messages.clone(),
                 tools: tools.clone(),
                 max_tokens: Some(STEP_MAX_TOKENS),
@@ -406,10 +406,7 @@ impl AiService {
                     &access,
                     Some(project_id),
                     "agent",
-                    completion
-                        .model
-                        .as_deref()
-                        .or(Some(&self.config.large_model)),
+                    completion.model.as_deref().or(Some(&access.models.agent)),
                     completion.usage,
                 )
                 .await
