@@ -30,6 +30,7 @@ struct Inner {
     ai: texink_ai::AiService,
     github: Option<texink_api::github::GitHubService>,
     mailer: texink_api::mail::Mailer,
+    user_events: texink_api::notify::UserEvents,
     roles: BTreeSet<Role>,
     metrics: PrometheusHandle,
     shutting_down: AtomicBool,
@@ -94,6 +95,7 @@ impl AppState {
                 ai,
                 github,
                 mailer,
+                user_events: texink_api::notify::UserEvents::new(),
                 config,
                 db,
                 auth,
@@ -152,6 +154,10 @@ impl AppState {
 
     pub fn mailer(&self) -> &texink_api::mail::Mailer {
         &self.inner.mailer
+    }
+
+    pub fn user_events(&self) -> &texink_api::notify::UserEvents {
+        &self.inner.user_events
     }
 
     pub fn github(&self) -> Option<&texink_api::github::GitHubService> {

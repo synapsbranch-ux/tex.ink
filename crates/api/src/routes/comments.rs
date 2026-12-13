@@ -20,7 +20,8 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::routes::projects::member_project;
-use crate::{ApiContext, CurrentUser};
+use crate::{ApiContext, CurrentUser, notify};
+use texink_db::notifications::Kind;
 
 const MAX_BODY: usize = 10_000;
 const MAX_QUOTE: usize = 1_000;
@@ -177,6 +178,11 @@ fn anchor(value: &str) -> Result<&str, ApiError> {
     }
 }
 
+/// Opens the project at the thread.
+fn thread_url(project: Uuid, thread: Uuid) -> String {
+    format!("/project/{project}?panel=review&thread={thread}")
+}
+
 async fn announce(ctx: &ApiContext, project_id: Uuid, thread_id: Uuid, deleted: bool) {
     let event = json!({ "type": "comment", "thread_id": thread_id, "deleted": deleted });
     if let Err(error) = ctx.db.comments().notify(project_id, &event).await {
@@ -255,6 +261,16 @@ pub async fn create_thread(
         .await
         .map_err(limit)?;
     announce(&ctx, id, thread_id, false).await;
+    notify::mentions(
+        &ctx,
+        &mentioned,
+        (principal.user_id(), &principal.user.display_name),
+        (id, &project.name),
+        "a comment",
+        text,
+        &thread_url(id, thread_id),
+    )
+    .await;
     let thread = ctx.db.comments().thread(id, thread_id).await?;
     Ok((StatusCode::CREATED, Json(thread)))
 }
@@ -281,6 +297,16 @@ pub async fn reply(
         .await
         .map_err(limit)?;
     announce(&ctx, id, thread, false).await;
+    notify::mentions(
+        &ctx,
+        &mentioned,
+        (principal.user_id(), &principal.user.display_name),
+        (id, &project.name),
+        "a comment",
+        text,
+        &thread_url(id, thread),
+    )
+    .await;
     let thread = ctx.db.comments().thread(id, thread).await?;
     Ok((StatusCode::CREATED, Json(thread)))
 }
@@ -310,6 +336,25 @@ pub async fn update_thread(
             }
         }
         comments.set_assignee(id, thread, assignee).await?;
+        if let Some(to) = assignee {
+            let quote = comments.thread(id, thread).await?.quote;
+            notify::send(
+                &ctx,
+                notify::Notice {
+                    to,
+                    kind: Kind::Assigned,
+                    project_id: Some(id),
+                    actor_id: principal.user_id(),
+                    title: format!(
+                        "{} assigned you a comment in “{}”",
+                        principal.user.display_name, project.name
+                    ),
+                    body: &quote,
+                    url: thread_url(id, thread),
+                },
+            )
+            .await;
+        }
     }
     if let Some(resolved) = update.resolved {
         let by = resolved.then(|| principal.user_id());

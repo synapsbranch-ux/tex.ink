@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Banners from the operators showing now. */
+        get: operations["list_banners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/client-config": {
         parameters: {
             query?: never;
@@ -313,6 +330,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A stream of small events for your open tabs: `notification` (a new
+         *     one), `notification_read`, `banner` (banners changed) and `ready`.
+         *     Fetch what changed with the other routes.
+         */
+        get: operations["user_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/github": {
         parameters: {
             query?: never;
@@ -427,6 +465,58 @@ export interface paths {
         put?: never;
         /** Accepts an invitation listed on the dashboard. */
         post: operations["accept_my_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your notifications, newest first, with the unread count. */
+        get: operations["list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** For each kind: shown in the app, and sent by email. */
+        get: operations["notification_preferences"];
+        /** Changes the preferences of the kinds given. */
+        put: operations["set_notification_preferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marks notifications read (all of them without `ids`). */
+        post: operations["read_notifications"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1497,6 +1587,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/suggestions/decided": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tells the authors that an editor accepted or rejected their
+         *     suggestions (the editor applies them in the live document).
+         */
+        post: operations["suggestions_decided"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/transfer": {
         parameters: {
             query?: never;
@@ -1819,6 +1929,18 @@ export interface components {
             reason?: components["schemas"]["Unavailable"] | null;
             /** @description The credits are a team's shared pool. */
             team_pool: boolean;
+        };
+        Banner: {
+            /** Format: date-time */
+            ends_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description `info`, `warning` or `critical`. */
+            level: string;
+            link_url?: string | null;
+            message: string;
+            /** Format: date-time */
+            starts_at: string;
         };
         Change: {
             direction: components["schemas"]["Direction"];
@@ -2393,6 +2515,10 @@ export interface components {
             line?: number | null;
             message: string;
         };
+        MarkRead: {
+            /** @description These notifications; leave out to mark all of them. */
+            ids?: string[] | null;
+        };
         /** @description The signed-in user's own profile. */
         Me: {
             /** @description The caller may open the admin console in this session. */
@@ -2484,6 +2610,43 @@ export interface components {
         };
         /** @enum {string} */
         NewKind: "folder" | "doc";
+        Notification: {
+            /** Format: uuid */
+            actor_id?: string | null;
+            actor_name?: string | null;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["NotificationKind"];
+            /** Format: uuid */
+            project_id?: string | null;
+            /** Format: date-time */
+            read_at?: string | null;
+            title: string;
+            /** @description A path in the web app. */
+            url: string;
+        };
+        /**
+         * @description What a notification is about.
+         * @enum {string}
+         */
+        NotificationKind: "invitation" | "mention" | "assigned" | "suggestion" | "transfer" | "role" | "billing";
+        NotificationPage: {
+            /** @description Newest first. */
+            items: components["schemas"]["Notification"][];
+            /**
+             * Format: int64
+             * @description Unread notifications, at most 100.
+             */
+            unread: number;
+        };
+        NotificationPref: {
+            email: boolean;
+            in_app: boolean;
+            kind: components["schemas"]["NotificationKind"];
+        };
         /** @enum {string} */
         Order: "asc" | "desc";
         /** @description A member's own key, as their account page shows it (never the key itself). */
@@ -2601,6 +2764,12 @@ export interface components {
             /** @enum {string} */
             kind: "grant";
             reason: string;
+        };
+        PrefInput: {
+            email: boolean;
+            in_app: boolean;
+            /** @description invitation, mention, assigned, suggestion, transfer, role or billing. */
+            kind: string;
         };
         /**
          * @description A user's editor and appearance preferences. The database checks every
@@ -2940,6 +3109,12 @@ export interface components {
              */
             used_bytes: number;
         };
+        SuggestionDecisions: {
+            /** @description The author of each accepted suggestion (once per suggestion). */
+            accepted?: string[];
+            /** @description The author of each rejected suggestion. */
+            rejected?: string[];
+        };
         SyncStatus: {
             /** @description Every path that differs, with the way it goes. */
             changes: components["schemas"]["Change"][];
@@ -3015,6 +3190,10 @@ export interface components {
             conflicts: number;
             /** @description Documents put back. */
             files: string[];
+        };
+        Unread: {
+            /** Format: int64 */
+            unread: number;
         };
         UpdateEntry: {
             name?: string | null;
@@ -3124,6 +3303,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_banners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Banner"][];
+                };
+            };
+        };
+    };
     client_config: {
         parameters: {
             query?: never;
@@ -3837,6 +4035,26 @@ export interface operations {
             };
         };
     };
+    user_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+        };
+    };
     get_account: {
         parameters: {
             query?: never;
@@ -4027,6 +4245,119 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_notifications: {
+        parameters: {
+            query?: {
+                /** @description The last id of the previous page. */
+                before?: string;
+                /** @description At most 100; 30 by default. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    notification_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPref"][];
+                };
+            };
+        };
+    };
+    set_notification_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrefInput"][];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPref"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkRead"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unread"];
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6897,6 +7228,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StorageUsage"];
+                };
+            };
+        };
+    };
+    suggestions_decided: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionDecisions"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

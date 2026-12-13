@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE notifications SET email_state = 'skipped'\n             WHERE email_state = 'pending' AND read_at IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "f2f3bf31266334c7bc1df29e1bfef19b7a4dd233322c04a1061f471f6771dc43"
+}

@@ -20,7 +20,7 @@ use uuid::Uuid;
 use crate::ratelimit::Bucket;
 use crate::routes::comments::mentions;
 use crate::routes::projects::member_project;
-use crate::{ApiContext, CurrentUser};
+use crate::{ApiContext, CurrentUser, notify};
 
 const MAX_BODY: usize = 4_000;
 const PAGE: i64 = 50;
@@ -194,7 +194,7 @@ pub async fn send(
     principal.require_write()?;
     let user = principal.user_id();
     ctx.limits.check(Bucket::Chat, &user.to_string())?;
-    member_project(&ctx, id, user).await?;
+    let project = member_project(&ctx, id, user).await?;
     let text = body(&input.body)?;
     let mentioned = mentions(&ctx, id, &input.mentions).await?;
     let message = ctx
@@ -204,6 +204,16 @@ pub async fn send(
         .await
         .map_err(full)?;
     announce(&ctx, id, &message, false).await;
+    notify::mentions(
+        &ctx,
+        &mentioned,
+        (user, &principal.user.display_name),
+        (id, &project.name),
+        "the chat",
+        text,
+        &format!("/project/{id}?panel=chat"),
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(message)))
 }
 

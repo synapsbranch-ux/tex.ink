@@ -1,13 +1,16 @@
 //! Fans compile state changes (`compile` events) and other project events
 //! (such as `comment`) out to the editors of the project on the
-//! collaboration socket.
+//! collaboration socket, and user events (notifications, banners) to the
+//! open `/me/events` streams.
 
 use std::time::Duration;
 
 use serde_json::json;
 use sqlx::postgres::PgListener;
+use texink_api::notify::UserEvent;
 use texink_db::comments::PROJECT_EVENTS_CHANNEL;
 use texink_db::compiles::{CompileEvent, EVENTS_CHANNEL};
+use texink_db::notifications::USER_EVENTS_CHANNEL;
 use uuid::Uuid;
 
 use crate::state::AppState;
@@ -29,10 +32,31 @@ pub async fn forward_compile_events(state: AppState) {
 async fn forward_once(state: &AppState) -> Result<(), sqlx::Error> {
     let mut listener = PgListener::connect_with(state.db().pool()).await?;
     listener
-        .listen_all([EVENTS_CHANNEL, PROJECT_EVENTS_CHANNEL])
+        .listen_all([EVENTS_CHANNEL, PROJECT_EVENTS_CHANNEL, USER_EVENTS_CHANNEL])
         .await?;
+    // Tabs may have missed events while the listener was down.
+    state.user_events().send(UserEvent {
+        user_id: None,
+        json: r#"{"type":"ready"}"#.into(),
+    });
     loop {
         let notification = listener.recv().await?;
+        if notification.channel() == USER_EVENTS_CHANNEL {
+            #[derive(serde::Deserialize)]
+            struct Payload {
+                user_id: Option<Uuid>,
+                event: serde_json::Value,
+            }
+            if let Ok(p) = serde_json::from_str::<Payload>(notification.payload())
+                && p.event.get("type").is_some_and(|t| t.is_string())
+            {
+                state.user_events().send(UserEvent {
+                    user_id: p.user_id,
+                    json: p.event.to_string().into(),
+                });
+            }
+            continue;
+        }
         if notification.channel() == PROJECT_EVENTS_CHANNEL {
             #[derive(serde::Deserialize)]
             struct ProjectEvent {

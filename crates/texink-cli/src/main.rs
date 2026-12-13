@@ -38,6 +38,30 @@ enum Command {
     /// Plans granted by hand (support, partners, tests).
     #[command(subcommand)]
     Plans(PlansCommand),
+    /// Messages shown at the top of every open session (maintenance, incidents).
+    #[command(subcommand)]
+    Banners(BannersCommand),
+}
+
+#[derive(Debug, Subcommand)]
+enum BannersCommand {
+    /// Publishes a banner; open sessions show it at once.
+    Publish {
+        message: String,
+        /// info, warning or critical.
+        #[arg(long, default_value = "info")]
+        level: String,
+        /// A link for "Learn more", https:// or a path in the app.
+        #[arg(long)]
+        link: Option<String>,
+        /// Hours until it ends; without it, it shows until cleared.
+        #[arg(long)]
+        hours: Option<i64>,
+    },
+    /// Lists the banners showing now.
+    List,
+    /// Ends every banner showing now.
+    Clear,
 }
 
 #[derive(Debug, Subcommand)]
@@ -153,6 +177,44 @@ async fn main() -> anyhow::Result<()> {
                 })
                 .await?;
             println!("granted {plan} to {email} ({})", grant.id);
+        }
+        Command::Banners(BannersCommand::Publish {
+            message,
+            level,
+            link,
+            hours,
+        }) => {
+            let message = message.trim();
+            anyhow::ensure!(
+                !message.is_empty() && message.chars().count() <= 500,
+                "a banner holds 1 to 500 characters"
+            );
+            if let Some(link) = &link {
+                anyhow::ensure!(
+                    link.starts_with("https://") || link.starts_with('/'),
+                    "the link must start with https:// or /"
+                );
+            }
+            let id = db
+                .notifications()
+                .publish_banner(
+                    message,
+                    &level,
+                    link.as_deref(),
+                    hours.map(|h| time::OffsetDateTime::now_utc() + time::Duration::hours(h)),
+                    "texink-cli",
+                )
+                .await?;
+            println!("banner {id} published");
+        }
+        Command::Banners(BannersCommand::List) => {
+            for b in db.notifications().banners().await? {
+                println!("{}  {:<8} {}", b.id, b.level, b.message);
+            }
+        }
+        Command::Banners(BannersCommand::Clear) => {
+            let n = db.notifications().clear_banners().await?;
+            println!("{n} banner(s) ended");
         }
         Command::Packages(PackagesCommand::Import {
             source,

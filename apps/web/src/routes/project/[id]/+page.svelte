@@ -44,6 +44,8 @@
 	import ChatPanel from '#lib/editor/chat-panel.svelte';
 	import CodeEditor from '#lib/editor/code-editor.svelte';
 	import AccountMenu from '#lib/account-menu.svelte';
+	import NotificationBell from '#lib/notifications/notification-bell.svelte';
+	import SystemBanners from '#lib/notifications/system-banners.svelte';
 	import CommandPalette from '#lib/editor/command-palette.svelte';
 	import ConnectionBanner from '#lib/editor/connection-banner.svelte';
 	import FilePreview from '#lib/editor/file-preview.svelte';
@@ -125,6 +127,29 @@
 		workspace = ws;
 		void ws.start();
 		return () => ws.destroy();
+	});
+
+	// Links from notifications open a panel (?panel=chat|review|history|github)
+	// and select a comment thread (&thread=<id>).
+	$effect(() => {
+		const panel = page.url.searchParams.get('panel');
+		const thread = page.url.searchParams.get('thread');
+		const ws = workspace;
+		untrack(() => {
+			const tabs: Record<string, SideTab> = {
+				chat: 'chat',
+				review: 'review',
+				history: 'history',
+				github: 'git'
+			};
+			const tab = panel ? tabs[panel] : undefined;
+			if (tab) {
+				sideTab = tab;
+				if (narrow.current) screen = 'side';
+				else sidePane?.expand();
+			}
+			if (thread && ws) ws.comments.selected = thread;
+		});
 	});
 
 	// Chat messages count as read only while the chat is on screen.
@@ -453,6 +478,7 @@
 	{/snippet}
 
 	<div class="flex h-dvh min-h-0 flex-col">
+		<SystemBanners />
 		<header class="flex h-12 shrink-0 items-center gap-1 border-b pr-2 pl-1.5 sm:gap-2">
 			<a
 				href="/projects"
@@ -530,6 +556,7 @@
 						</DropdownMenuContent>
 					</DropdownMenu>
 				{/if}
+				<NotificationBell size="icon-sm" />
 				<AccountMenu theme size="icon-sm" />
 			</div>
 		</header>

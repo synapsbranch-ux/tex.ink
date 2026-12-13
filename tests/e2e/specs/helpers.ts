@@ -67,6 +67,26 @@ export async function editMode(page: Page, mode: 'Editing' | 'Suggesting') {
 	await expect(page.getByRole('button', { name: `Editing mode: ${mode}` })).toBeVisible();
 }
 
+/** Runs `texink-cli` against the test database. */
+export function cli(...cliArgs: string[]): string {
+	const root = new URL('../../..', import.meta.url).pathname;
+	const bin = process.env.E2E_CLI_BIN;
+	const [cmd, args] = bin
+		? [bin, [] as string[]]
+		: ['cargo', ['run', '-q', '-p', 'texink-cli', '--']];
+	return execFileSync(cmd, [...args, ...cliArgs], {
+		cwd: root,
+		encoding: 'utf8',
+		env: {
+			...process.env,
+			TEXINK_CONFIG: '/nonexistent/texink.toml',
+			TEXINK_DATABASE__URL:
+				process.env.E2E_DATABASE_URL ?? 'postgres://texink:texink@localhost:5432/texink',
+			SQLX_OFFLINE: 'true'
+		}
+	});
+}
+
 /** Grants a plan to a signed-in user's workspace with `texink-cli plans grant`. */
 export function grantPlan(user: string, plan: string) {
 	const root = new URL('../../..', import.meta.url).pathname;

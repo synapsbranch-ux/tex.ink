@@ -11,6 +11,7 @@ pub mod files;
 pub mod github;
 pub mod history;
 pub mod jobs;
+pub mod notifications;
 pub mod plans;
 pub mod preferences;
 pub mod projects;
@@ -116,6 +117,10 @@ impl Db {
 
     pub fn chat(&self) -> chat::Chat<'_> {
         chat::Chat { pool: &self.pool }
+    }
+
+    pub fn notifications(&self) -> notifications::Notifications<'_> {
+        notifications::Notifications { pool: &self.pool }
     }
 
     pub fn comments(&self) -> comments::Comments<'_> {

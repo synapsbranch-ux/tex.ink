@@ -64,7 +64,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 ## Phase 7. Billing and notifications
 
 - [ ] **B1. Billing.** `billing` crate: Checkout, Customer Portal, verified idempotent webhooks, subscriptions table, cancellation at period end, grace period, per-seat sync, manual grants. Stripe fake server for tests. Depends on: A2.
-- [ ] **N1. Notifications.** In-app center with real-time delivery, email via SMTP with mention digests, per-type preferences, live system banners. Depends on: C1, F7.
+- [x] **N1. Notifications.** In-app center with real-time delivery, email via SMTP with mention digests, per-type preferences, live system banners. Depends on: C1, F7.
 
 ## Phase 8. AI and integrations
 

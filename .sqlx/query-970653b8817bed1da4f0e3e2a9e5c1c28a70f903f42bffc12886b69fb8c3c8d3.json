@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT in_app, email FROM notification_prefs WHERE user_id = $1 AND kind = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "in_app",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "notification_prefs",
+            "name": "in_app"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "notification_prefs",
+            "name": "email"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "970653b8817bed1da4f0e3e2a9e5c1c28a70f903f42bffc12886b69fb8c3c8d3"
+}

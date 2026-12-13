@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE system_banners SET ends_at = now() WHERE ends_at IS NULL OR ends_at > now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "aaf31205f6a424bc9956a5134df1e909a62190258fc55a26c88495ad42283c43"
+}

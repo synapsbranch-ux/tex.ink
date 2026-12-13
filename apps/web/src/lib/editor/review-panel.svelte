@@ -27,13 +27,13 @@
 	}
 
 	function accept(s: PlacedSuggestion) {
-		workspace.suggestions?.accept(s.id);
+		workspace.decideSuggestions([s], true);
 	}
 
 	function reject(s: PlacedSuggestion) {
 		const store = workspace.suggestions;
 		if (!store) return;
-		if (editor) store.rejectAll([s.id]);
+		if (editor) workspace.decideSuggestions([s], false);
 		else store.remove(s.id);
 	}
 </script>
@@ -88,7 +88,7 @@
 					size="sm"
 					variant="outline"
 					class="h-7 px-2 text-xs"
-					onclick={() => workspace.suggestions?.acceptAll(list.map((s) => s.id))}
+					onclick={() => workspace.decideSuggestions(list, true)}
 				>
 					Accept all
 				</Button>
@@ -96,7 +96,7 @@
 					size="sm"
 					variant="outline"
 					class="h-7 px-2 text-xs"
-					onclick={() => workspace.suggestions?.rejectAll(list.map((s) => s.id))}
+					onclick={() => workspace.decideSuggestions(list, false)}
 				>
 					Reject all
 				</Button>

@@ -11,6 +11,7 @@ pub mod github;
 pub mod history;
 pub mod imports;
 pub mod me;
+pub mod notifications;
 pub mod plans;
 pub mod projects;
 pub mod sharing;

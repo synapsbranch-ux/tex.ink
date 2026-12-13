@@ -4,6 +4,7 @@
 	import type { Schema } from '@texink/api-client';
 	import { Alert, AlertDescription, Button } from '@texink/ui';
 
+	import { notifications } from '#lib/notifications/center.svelte.ts';
 	import { message, session } from '#lib/session.svelte.ts';
 	import { ROLE_SENTENCES } from '#lib/sharing/sharing.ts';
 
@@ -11,7 +12,13 @@
 	let error = $state<string | null>(null);
 	let busy = $state<string | null>(null);
 
+	// Refetched when a new invitation notification arrives.
+	const latestInvitation = $derived(
+		notifications.items.find((n) => n.kind === 'invitation')?.id ?? null
+	);
+
 	$effect(() => {
+		void latestInvitation;
 		session.api
 			.GET('/api/v1/me/invitations')
 			.then(({ data }) => (invitations = data ?? []))

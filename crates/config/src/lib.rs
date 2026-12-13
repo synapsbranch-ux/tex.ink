@@ -353,6 +353,9 @@ pub struct MailConfig {
     pub file_dir: PathBuf,
     /// Seconds before an SMTP attempt gives up.
     pub timeout_secs: u64,
+    /// Seconds a notification waits before it goes out in an email digest,
+    /// so several mentions become one email and ones read in the app none.
+    pub digest_delay_secs: u64,
 }
 
 impl Default for MailConfig {
@@ -363,6 +366,7 @@ impl Default for MailConfig {
             from: "TexInk <no-reply@localhost>".into(),
             file_dir: PathBuf::from(".data/mail"),
             timeout_secs: 10,
+            digest_delay_secs: 600,
         }
     }
 }

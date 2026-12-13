@@ -25,6 +25,9 @@ pub const KIND: &str = "maintenance.sweep";
 pub const HISTORY_KIND: &str = "history.auto";
 const HISTORY_INTERVAL: Duration = Duration::from_secs(60);
 const HISTORY_BATCH: i64 = 200;
+/// Job kind of the notification email digests.
+pub const DIGEST_KIND: &str = "notifications.digest";
+const DIGEST_INTERVAL: Duration = Duration::from_secs(60);
 
 /// Starts the background job runner with every job this server handles.
 pub fn spawn(state: AppState) {
@@ -60,6 +63,30 @@ pub fn spawn(state: AppState) {
         HISTORY_KIND,
         serde_json::json!({}),
         HISTORY_INTERVAL,
+    )
+    .handle(DIGEST_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                let config = state.config();
+                texink_api::notify::send_digests(
+                    state.db(),
+                    state.mailer(),
+                    config.server.public_url.trim_end_matches('/'),
+                    config.mail.digest_delay_secs,
+                )
+                .await
+                .map(|_| ())
+                .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        DIGEST_KIND,
+        DIGEST_KIND,
+        serde_json::json!({}),
+        DIGEST_INTERVAL,
     )
     .build();
     let shutdown = state.shutdown_token();

@@ -9,6 +9,34 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/banners": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Banners from the operators showing now.",
+        "operationId": "list_banners",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Banner"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/client-config": {
       "get": {
         "tags": [
@@ -929,6 +957,28 @@
         ]
       }
     },
+    "/api/v1/me/events": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "A stream of small events for your open tabs: `notification` (a new\none), `notification_read`, `banner` (banners changed) and `ready`.\nFetch what changed with the other routes.",
+        "operationId": "user_events",
+        "responses": {
+          "200": {
+            "description": "Server-sent events",
+            "content": {
+              "text/event-stream": {}
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/github": {
       "get": {
         "tags": [
@@ -1199,6 +1249,182 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/notifications": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Your notifications, newest first, with the unread count.",
+        "operationId": "list_notifications",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "description": "The last id of the previous page.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "At most 100; 30 by default.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/notifications/preferences": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "For each kind: shown in the app, and sent by email.",
+        "operationId": "notification_preferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationPref"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Changes the preferences of the kinds given.",
+        "operationId": "set_notification_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PrefInput"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationPref"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/notifications/read": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Marks notifications read (all of them without `ids`).",
+        "operationId": "read_notifications",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unread"
+                }
+              }
+            }
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -5776,6 +6002,71 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/suggestions/decided": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Tells the authors that an editor accepted or rejected their\nsuggestions (the editor applies them in the live document).",
+        "operationId": "suggestions_decided",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionDecisions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/transfer": {
       "post": {
         "tags": [
@@ -6723,6 +7014,45 @@
           "team_pool": {
             "type": "boolean",
             "description": "The credits are a team's shared pool."
+          }
+        }
+      },
+      "Banner": {
+        "type": "object",
+        "required": [
+          "id",
+          "message",
+          "level",
+          "starts_at"
+        ],
+        "properties": {
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string",
+            "description": "`info`, `warning` or `critical`."
+          },
+          "link_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -8420,6 +8750,23 @@
         },
         "additionalProperties": false
       },
+      "MarkRead": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "These notifications; leave out to mark all of them."
+          }
+        },
+        "additionalProperties": false
+      },
       "Me": {
         "type": "object",
         "description": "The signed-in user's own profile.",
@@ -8684,6 +9031,120 @@
           "folder",
           "doc"
         ]
+      },
+      "Notification": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "url",
+          "created_at"
+        ],
+        "properties": {
+          "actor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "actor_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationKind"
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "read_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "A path in the web app."
+          }
+        }
+      },
+      "NotificationKind": {
+        "type": "string",
+        "description": "What a notification is about.",
+        "enum": [
+          "invitation",
+          "mention",
+          "assigned",
+          "suggestion",
+          "transfer",
+          "role",
+          "billing"
+        ]
+      },
+      "NotificationPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "unread"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "description": "Newest first."
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unread notifications, at most 100."
+          }
+        }
+      },
+      "NotificationPref": {
+        "type": "object",
+        "required": [
+          "kind",
+          "in_app",
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "boolean"
+          },
+          "in_app": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationKind"
+          }
+        }
       },
       "Order": {
         "type": "string",
@@ -9029,6 +9490,27 @@
           }
         ],
         "description": "Where the effective plan comes from."
+      },
+      "PrefInput": {
+        "type": "object",
+        "required": [
+          "kind",
+          "in_app",
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "boolean"
+          },
+          "in_app": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "description": "invitation, mention, assigned, suggestion, transfer, role or billing."
+          }
+        },
+        "additionalProperties": false
       },
       "Preferences": {
         "type": "object",
@@ -9962,6 +10444,28 @@
           }
         }
       },
+      "SuggestionDecisions": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The author of each accepted suggestion (once per suggestion)."
+          },
+          "rejected": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The author of each rejected suggestion."
+          }
+        },
+        "additionalProperties": false
+      },
       "SyncStatus": {
         "type": "object",
         "required": [
@@ -10185,6 +10689,18 @@
               "type": "string"
             },
             "description": "Documents put back."
+          }
+        }
+      },
+      "Unread": {
+        "type": "object",
+        "required": [
+          "unread"
+        ],
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

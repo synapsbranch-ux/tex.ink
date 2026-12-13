@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import BellIcon from '@lucide/svelte/icons/bell';
 	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 	import PlugIcon from '@lucide/svelte/icons/plug';
@@ -17,6 +18,7 @@
 		{ href: '/account', label: 'Profile', icon: UserIcon },
 		{ href: '/account/security', label: 'Security', icon: ShieldCheckIcon },
 		{ href: '/account/preferences', label: 'Preferences', icon: SlidersHorizontalIcon },
+		{ href: '/account/notifications', label: 'Notifications', icon: BellIcon },
 		{ href: '/account/plan', label: 'Plan and usage', icon: CreditCardIcon },
 		{ href: '/account/ai', label: 'AI', icon: NibIcon },
 		{ href: '/account/tokens', label: 'Access tokens', icon: KeyRoundIcon },

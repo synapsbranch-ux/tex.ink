@@ -609,6 +609,22 @@ pub async fn transfer_project(
     {
         tracing::error!(%error, "could not record a sharing event");
     }
+    crate::notify::send(
+        &ctx,
+        crate::notify::Notice {
+            to: body.user_id,
+            kind: texink_db::notifications::Kind::Transfer,
+            project_id: Some(id),
+            actor_id: me,
+            title: format!(
+                "{} made you the owner of “{}”",
+                principal.user.display_name, project.name
+            ),
+            body: "",
+            url: format!("/project/{id}"),
+        },
+    )
+    .await;
     Ok(Json(member_project(&ctx, id, me).await?.into()))
 }
 

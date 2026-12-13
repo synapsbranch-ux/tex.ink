@@ -3,6 +3,7 @@
 	import { cn, ThemeToggle } from '@texink/ui';
 
 	import AccountMenu from './account-menu.svelte';
+	import NotificationBell from './notifications/notification-bell.svelte';
 
 	const links = [
 		{ href: '/projects', label: 'Projects' },
@@ -34,6 +35,7 @@
 		</nav>
 		<div class="ml-auto flex items-center gap-1">
 			<ThemeToggle />
+			<NotificationBell />
 			<AccountMenu />
 		</div>
 	</div>

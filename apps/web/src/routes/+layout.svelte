@@ -14,6 +14,8 @@
 	import { onMount } from 'svelte';
 
 	import AppHeader from '#lib/app-header.svelte';
+	import { notifications } from '#lib/notifications/center.svelte.ts';
+	import SystemBanners from '#lib/notifications/system-banners.svelte';
 	import SignIn from '#lib/sign-in.svelte';
 	import { session } from '#lib/session.svelte.ts';
 
@@ -28,6 +30,12 @@
 
 	onMount(() => {
 		void session.start();
+	});
+
+	// Notifications and banners follow the session.
+	$effect(() => {
+		if (session.status === 'signed-in') notifications.start();
+		else notifications.stop();
 	});
 </script>
 
@@ -53,6 +61,7 @@
 		<SignIn />
 	{:else}
 		<div class="flex min-h-dvh flex-col">
+			{#if session.status === 'signed-in' && !isEditor}<SystemBanners />{/if}
 			{#if !isEditor && session.status === 'signed-in'}<AppHeader />{/if}
 			<main class="flex-1">{@render children()}</main>
 		</div>

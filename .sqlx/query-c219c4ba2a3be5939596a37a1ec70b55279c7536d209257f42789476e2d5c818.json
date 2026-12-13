@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notifications WHERE user_id = $1 AND id IN (\n                 SELECT id FROM notifications WHERE user_id = $1\n                 ORDER BY created_at DESC OFFSET $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c219c4ba2a3be5939596a37a1ec70b55279c7536d209257f42789476e2d5c818"
+}

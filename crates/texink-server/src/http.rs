@@ -33,6 +33,7 @@ pub fn build_router(state: AppState) -> Router {
         client: texink_api::routes::client_config::ClientConfig::from_config(&state.config().auth),
         github: state.github().cloned(),
         mailer: state.mailer().clone(),
+        user_events: state.user_events().clone(),
         public_url: state
             .config()
             .server

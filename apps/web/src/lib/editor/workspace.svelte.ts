@@ -278,6 +278,26 @@ export class Workspace {
 		if (this.provider) setActiveFile(this.provider, entry.kind === 'doc' ? id : null);
 	}
 
+	/**
+	 * Accepts or rejects suggestions (editors), then tells their authors.
+	 * The authors' notice is a courtesy: its failure changes nothing here.
+	 */
+	decideSuggestions(list: PlacedSuggestion[], accept: boolean) {
+		const store = this.suggestions;
+		if (!store || list.length === 0) return;
+		const ids = list.map((s) => s.id);
+		const done = accept ? store.acceptAll(ids) : store.rejectAll(ids);
+		if (done === 0) return;
+		const authors = list.filter((s) => s.origin !== 'ai').map((s) => s.author_id);
+		if (authors.length === 0) return;
+		void session.api
+			.POST('/api/v1/projects/{id}/suggestions/decided', {
+				params: { path: { id: this.id } },
+				body: accept ? { accepted: authors } : { rejected: authors }
+			})
+			.catch(() => undefined);
+	}
+
 	/** Closes a tab; closing the shown file shows its neighbour. */
 	closeTab(id: string) {
 		const at = this.tabs.indexOf(id);

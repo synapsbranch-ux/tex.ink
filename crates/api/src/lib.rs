@@ -5,6 +5,7 @@ mod extract;
 pub mod github;
 pub mod history;
 pub mod mail;
+pub mod notify;
 pub mod ratelimit;
 pub mod routes;
 
@@ -31,6 +32,8 @@ pub struct ApiContext {
     /// GitHub sync, when this installation set up the App.
     pub github: Option<github::GitHubService>,
     pub mailer: mail::Mailer,
+    /// Live events for members' open tabs (`/me/events`).
+    pub user_events: notify::UserEvents,
     /// The web app's address, for links in emails and share links.
     pub public_url: String,
 }
@@ -78,6 +81,7 @@ where
         .merge(routes::agent::router())
         .merge(routes::figures::router())
         .merge(routes::chat::router())
+        .merge(routes::notifications::router())
         .merge(routes::comments::router())
         .merge(routes::history::router())
         .merge(routes::github::router())
@@ -146,6 +150,13 @@ where
         routes::agent::run_agent,
         routes::figures::generate_figure,
         routes::figures::generate_image,
+        routes::notifications::list_notifications,
+        routes::notifications::read_notifications,
+        routes::notifications::notification_preferences,
+        routes::notifications::set_notification_preferences,
+        routes::notifications::list_banners,
+        routes::notifications::user_events,
+        routes::notifications::suggestions_decided,
         routes::chat::list,
         routes::chat::unread,
         routes::chat::read,
@@ -288,6 +299,15 @@ where
         routes::agent::UndoResult,
         texink_ai::agent::Mode,
         texink_db::projects::ProjectMember,
+        texink_db::notifications::Notification,
+        texink_db::notifications::Kind,
+        texink_db::notifications::Pref,
+        texink_db::notifications::Banner,
+        routes::notifications::NotificationPage,
+        routes::notifications::MarkRead,
+        routes::notifications::Unread,
+        routes::notifications::PrefInput,
+        routes::notifications::SuggestionDecisions,
         texink_db::chat::ChatMessage,
         texink_db::chat::ChatUnread,
         routes::chat::ChatPage,

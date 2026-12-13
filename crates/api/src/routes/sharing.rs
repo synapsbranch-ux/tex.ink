@@ -537,6 +537,27 @@ pub async fn invite(
     )
     .await
     .map_err(mail_failed)?;
+    // Someone who already has an account with this address sees it in the app too.
+    for user in ctx.db.users().by_email(&email).await? {
+        if user.email_verified {
+            crate::notify::send(
+                &ctx,
+                crate::notify::Notice {
+                    to: user.id,
+                    kind: texink_db::notifications::Kind::Invitation,
+                    project_id: Some(id),
+                    actor_id: me,
+                    title: format!(
+                        "{} invited you to “{}”",
+                        principal.user.display_name, project.name
+                    ),
+                    body: &format!("You will be able to {}.", role_words(body.role)),
+                    url: "/projects".into(),
+                },
+            )
+            .await;
+        }
+    }
     Ok((
         StatusCode::CREATED,
         Json(PendingInvitation {
@@ -678,6 +699,24 @@ pub async fn change_role(
                 role: Some(role),
                 detail: Some(&format!("was {from}")),
                 ..Default::default()
+            },
+        )
+        .await;
+        crate::notify::send(
+            &ctx,
+            crate::notify::Notice {
+                to: user_id,
+                kind: texink_db::notifications::Kind::Role,
+                project_id: Some(id),
+                actor_id: me,
+                title: format!(
+                    "{} changed your role in “{}”: you can now {}",
+                    principal.user.display_name,
+                    project.name,
+                    role_words(body.role)
+                ),
+                body: "",
+                url: format!("/project/{id}"),
             },
         )
         .await;

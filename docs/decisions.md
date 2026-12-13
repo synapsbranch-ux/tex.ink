@@ -218,3 +218,13 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - The offered list is `[[ai.models]]` in the configuration, with a built-in list of current OpenRouter models (checked against OpenRouter's model list in December 2026). Each entry names its maker for the logo, a one-line note and a relative price from 1 to 4.
 - Calls are billed at the model's real OpenRouter cost, so any listed model is fair to offer on credits. Unlisted models are allowed only with the member's own key on, since then they pay. A saved choice that leaves the list, or a custom model after the key is turned off, quietly falls back to the default.
 - Maker logos come from Simple Icons (CC0), vendored as SVG paths; makers without one (OpenAI, Z.ai) get a monogram.
+
+## Notifications
+
+- Kinds: invitation, mention (comments and chat), assigned (comment threads), suggestion (your suggestions accepted or rejected), transfer, role, billing. Nobody is notified about their own action.
+- Each member sets per kind whether it shows in the app and whether it is emailed. Defaults: mentions, assignments, transfers and billing both; the rest in the app only. Billing always shows in the app. A kind turned fully off is not stored at all.
+- Live delivery: one Postgres channel (`texink_user_events`) carries only ids, forwarded by the server to each member's `/me/events` stream (SSE). The stream says `ready` after every (re)connect so the client refetches what it may have missed. No Redis.
+- Email is a digest: a job every minute gathers what has waited at least `mail.digest_delay_secs` (default 10 minutes) and is still unread, and sends one email per member (up to 10 items). Read before then means no email.
+- Suggestion outcomes are reported by the editor who decides (accept/reject happen in the shared document, not on the server), as counts per author; only editors may report, and only for members of the project. AI suggestions are not reported.
+- Each member keeps their newest 500 notifications.
+- System banners are published from the CLI (`texink-cli banners publish`) until the admin console exists, reach every open page live, and can be dismissed per browser.
