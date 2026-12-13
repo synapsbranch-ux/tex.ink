@@ -92,6 +92,11 @@ jobs:
           bin=$(cargo test --locked -p texink-compiler --test sandbox --no-run --message-format=json \
             | jq -r 'select(.profile.test == true and .target.name == "sandbox") | .executable')
           sudo -E env "PATH=$PATH" TEST_SANDBOX_PLAIN=1 TEST_SANDBOX_GVISOR=1 "$bin" --nocapture
+      - name: Backup and restore drill
+        run: |
+          cargo build --quiet --locked -p texink-cli
+          TEXINK_DATABASE__URL="$DATABASE_URL" TEXINK_CONFIG=/nonexistent.toml target/debug/texink-cli migrate
+          scripts/backup-drill.sh
       - name: OpenAPI drift
         run: |
           cargo run --quiet --locked -p texink-server -- --print-openapi > /tmp/openapi.json

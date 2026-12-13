@@ -108,6 +108,18 @@ currency = "usd"
 [security]
 encryption_key = ""             # 32 random bytes, base64
 
+[backup]
+# texink-cli backup create|list|verify|restore|prune. Keep the key outside
+# the installation: without it, backups cannot be restored.
+key = ""                        # 32 random bytes, base64
+keep_days = 30
+# pg_dump = "pg_dump"
+# pg_restore = "pg_restore"
+
+[backup.storage]
+backend = "local"               # use "s3" with a separate bucket in production
+local_path = ".data/backups"
+
 [telemetry]
 log_filter = "info"
 log_format = "pretty"           # "pretty" or "json"

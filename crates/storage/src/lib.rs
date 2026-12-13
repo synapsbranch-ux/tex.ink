@@ -143,6 +143,34 @@ impl Storage {
         }
     }
 
+    /// A plain object store for `config`, without content addressing or
+    /// presigned URLs (database backups use it).
+    pub fn object_store(config: &StorageConfig) -> StorageResult<Arc<dyn ObjectStore>> {
+        Ok(match config.backend {
+            StorageBackend::Local => {
+                std::fs::create_dir_all(&config.local_path).map_err(|e| {
+                    StorageError::Config(format!("{}: {e}", config.local_path.display()))
+                })?;
+                Arc::new(LocalFileSystem::new_with_prefix(&config.local_path)?)
+            }
+            StorageBackend::S3 => {
+                let s3 = &config.s3;
+                let mut builder = AmazonS3Builder::new()
+                    .with_bucket_name(&s3.bucket)
+                    .with_region(&s3.region)
+                    .with_access_key_id(&s3.access_key_id)
+                    .with_secret_access_key(&s3.secret_access_key)
+                    .with_virtual_hosted_style_request(!s3.force_path_style);
+                if let Some(endpoint) = &s3.endpoint {
+                    builder = builder
+                        .with_endpoint(endpoint)
+                        .with_allow_http(endpoint.starts_with("http://"));
+                }
+                Arc::new(builder.build()?)
+            }
+        })
+    }
+
     /// A local-disk store with its own signing secret, for tests.
     pub fn local(root: &std::path::Path, public_url: &str, secret: &[u8]) -> StorageResult<Self> {
         let config = StorageConfig {

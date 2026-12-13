@@ -1,0 +1,6 @@
+apiVersion: v2
+name: texink
+description: TexInk, collaborative LaTeX. The server (web app, admin console, API, collaboration, jobs) and autoscaled compile workers.
+type: application
+version: 2.0.0
+appVersion: '2.0.0'

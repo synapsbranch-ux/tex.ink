@@ -1,0 +1,163 @@
+# TexInk on one machine: Caddy (HTTPS), the TexInk server (web app, admin
+# console, API, collaboration, jobs), compile workers, PostgreSQL, Zitadel
+# (sign-in) and, with the `s3` profile, MinIO for files.
+#
+#   cp .env.example .env    # then fill in every value marked CHANGE
+#   docker compose up -d
+#   docker compose up -d --scale compiler=3     # more compile workers
+#
+# Step-by-step setup, including the Zitadel project and client: docs/deploy.md.
+
+name: texink
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  caddy:
+    <<: *restart
+    image: caddy:2.10-alpine
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      TEXINK_DOMAIN: ${TEXINK_DOMAIN}
+      AUTH_DOMAIN: ${AUTH_DOMAIN}
+      FILES_DOMAIN: ${FILES_DOMAIN:-files.invalid}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      server:
+        condition: service_healthy
+      zitadel-api:
+        condition: service_healthy
+
+  postgres:
+    <<: *restart
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      TEXINK_DB_PASSWORD: ${TEXINK_DB_PASSWORD}
+      ZITADEL_DB_PASSWORD: ${ZITADEL_DB_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  zitadel-api:
+    <<: *restart
+    image: ghcr.io/zitadel/zitadel:${ZITADEL_VERSION:-v4.16.0}
+    user: '0'
+    command: start-from-init --masterkey "${ZITADEL_MASTERKEY}"
+    environment:
+      ZITADEL_PORT: 8080
+      ZITADEL_EXTERNALDOMAIN: ${AUTH_DOMAIN}
+      ZITADEL_EXTERNALPORT: 443
+      ZITADEL_EXTERNALSECURE: 'true'
+      ZITADEL_TLS_ENABLED: 'false'
+      ZITADEL_DATABASE_POSTGRES_DSN: postgresql://zitadel:${ZITADEL_DB_PASSWORD}@postgres:5432/zitadel?sslmode=disable
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME: ${ZITADEL_ADMIN_USERNAME:-admin}
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: ${ZITADEL_ADMIN_PASSWORD}
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED: 'true'
+      ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH: /zitadel/bootstrap/login-client.pat
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME: login-client
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME: IAM_LOGIN_CLIENT
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE: '2099-01-01T00:00:00Z'
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: 'true'
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: https://${AUTH_DOMAIN}/ui/v2/login/
+      ZITADEL_OIDC_DEFAULTLOGINURLV2: https://${AUTH_DOMAIN}/ui/v2/login/login?authRequest=
+      ZITADEL_OIDC_DEFAULTLOGOUTURLV2: https://${AUTH_DOMAIN}/ui/v2/login/logout?post_logout_redirect=
+      ZITADEL_SAML_DEFAULTLOGINURLV2: https://${AUTH_DOMAIN}/ui/v2/login/login?samlRequest=
+    healthcheck:
+      test: ['CMD', '/app/zitadel', 'ready']
+      interval: 10s
+      timeout: 30s
+      retries: 12
+      start_period: 20s
+    volumes:
+      - zitadel-bootstrap:/zitadel/bootstrap:rw
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  zitadel-login:
+    <<: *restart
+    image: ghcr.io/zitadel/zitadel-login:${ZITADEL_VERSION:-v4.16.0}
+    user: '0'
+    environment:
+      ZITADEL_API_URL: http://zitadel-api:8080
+      NEXT_PUBLIC_BASE_PATH: /ui/v2/login
+      ZITADEL_SERVICE_USER_TOKEN_FILE: /zitadel/bootstrap/login-client.pat
+      ZITADEL_SESSION_COOKIE_SECRET: ${LOGIN_SESSION_COOKIE_SECRET}
+      CUSTOM_REQUEST_HEADERS: Host:${AUTH_DOMAIN},X-Forwarded-Proto:https
+    volumes:
+      - zitadel-bootstrap:/zitadel/bootstrap:ro
+    depends_on:
+      zitadel-api:
+        condition: service_healthy
+
+  server:
+    <<: *restart
+    image: ${TEXINK_SERVER_IMAGE:-ghcr.io/synapsbranch-ux/tex.ink/server:latest}
+    env_file: texink.env
+    environment:
+      TEXINK_MIGRATE: 'true'
+      TEXINK_SERVER__PUBLIC_URL: https://${TEXINK_DOMAIN}
+      TEXINK_DATABASE__URL: postgres://texink:${TEXINK_DB_PASSWORD}@postgres:5432/texink
+      TEXINK_AUTH__ISSUER: https://${AUTH_DOMAIN}
+      TEXINK_COMPILE__WORKER_KEY: ${COMPILE_WORKER_KEY}
+      TEXINK_SECURITY__ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+    volumes:
+      - blobs:/var/lib/texink/blobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  compiler:
+    <<: *restart
+    image: ${TEXINK_COMPILER_IMAGE:-ghcr.io/synapsbranch-ux/tex.ink/compiler:latest}
+    environment:
+      TEXINK_COMPILER_SERVER_URL: http://server:8080
+      TEXINK_COMPILER_KEY: ${COMPILE_WORKER_KEY}
+      TEXINK_COMPILER_SLOTS: ${COMPILER_SLOTS:-4}
+      # gvisor or namespaces; a missing sandbox stops the worker instead of
+      # running untrusted documents unprotected. See docs/deploy.md.
+      TEXINK_COMPILER_SANDBOX: ${COMPILER_SANDBOX:-namespaces}
+    # bubblewrap needs unprivileged user namespaces.
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+    volumes:
+      - compiler-cache:/var/cache/texink
+    depends_on:
+      server:
+        condition: service_healthy
+
+  minio:
+    <<: *restart
+    profiles: ['s3']
+    image: minio/minio:latest
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-texink}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    volumes:
+      - minio:/data
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres:
+  zitadel-bootstrap:
+  blobs:
+  compiler-cache:
+  minio:

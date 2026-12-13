@@ -35,6 +35,7 @@ pub struct Config {
     pub print: PrintConfig,
     pub mail: MailConfig,
     pub security: SecurityConfig,
+    pub backup: BackupConfig,
     pub telemetry: TelemetryConfig,
 }
 
@@ -486,6 +487,38 @@ pub struct SecurityConfig {
     pub encryption_key: String,
 }
 
+/// Database backups made by `texink-cli backup`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BackupConfig {
+    /// Where backups go. Use a different bucket (ideally another account or
+    /// region) than `storage`, so one mistake cannot remove both.
+    pub storage: StorageConfig,
+    /// Base64 key (32 bytes) that encrypts backups. Keep a copy outside the
+    /// installation: without it, backups cannot be restored.
+    pub key: String,
+    /// Backups older than this are removed after each new backup.
+    pub keep_days: u32,
+    /// The `pg_dump` and `pg_restore` programs (version at least the server's).
+    pub pg_dump: PathBuf,
+    pub pg_restore: PathBuf,
+}
+
+impl Default for BackupConfig {
+    fn default() -> Self {
+        Self {
+            storage: StorageConfig {
+                local_path: PathBuf::from(".data/backups"),
+                ..StorageConfig::default()
+            },
+            key: String::new(),
+            keep_days: 30,
+            pg_dump: PathBuf::from("pg_dump"),
+            pg_restore: PathBuf::from("pg_restore"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum LogFormat {
@@ -520,6 +553,7 @@ impl Default for Config {
             print: PrintConfig::default(),
             mail: MailConfig::default(),
             security: SecurityConfig::default(),
+            backup: BackupConfig::default(),
             telemetry: TelemetryConfig::default(),
         }
     }

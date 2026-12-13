@@ -64,6 +64,10 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `mail.file_dir` | `.data/mail` | | Where the `file` transport writes messages |
 | `mail.timeout_secs` | `10` | | SMTP timeout |
 | `security.encryption_key` | empty | yes | Base64 32-byte key for tokens at rest |
+| `backup.key` | empty | for backups | Base64 32-byte key that encrypts backups; keep a copy outside the installation |
+| `backup.keep_days` | `30` | | Backups older than this are removed after each new one (the newest always stays) |
+| `backup.storage.*` | local `.data/backups` | | Where backups go, same keys as `storage.*`; use a separate bucket |
+| `backup.pg_dump`, `backup.pg_restore` | `pg_dump`, `pg_restore` | | Programs used, at least the database's major version |
 | `telemetry.log_filter` | `info` | | `tracing` filter; `RUST_LOG` wins |
 | `telemetry.log_format` | `pretty` | | `pretty` or `json` |
 | `telemetry.otlp_endpoint` | none | | OTLP/HTTP (protobuf) collector base URL, such as `http://otel-collector:4318`; spans go to `<url>/v1/traces`. Unset disables trace export. |

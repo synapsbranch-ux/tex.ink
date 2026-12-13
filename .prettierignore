@@ -12,3 +12,4 @@ docs/
 .github/
 tests/sandbox/
 packages/editor/src/lang/parser*.ts
+deploy/helm/texink/templates

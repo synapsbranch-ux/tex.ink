@@ -1,0 +1,34 @@
+{{- if .Values.autoscaling.enabled }}
+# Compile workers follow the queue: KEDA reads, every 15 seconds, how long the
+# oldest queued compile has waited, and adds workers while it exceeds the
+# target. Needs KEDA installed in the cluster.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ .Release.Name }}-queue
+spec:
+  secretTargetRef:
+    - parameter: connection
+      name: {{ .Values.existingSecret }}
+      key: {{ .Values.autoscaling.connectionSecretKey }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ .Release.Name }}-compiler
+spec:
+  scaleTargetRef: { name: {{ .Release.Name }}-compiler }
+  minReplicaCount: {{ .Values.autoscaling.minReplicas }}
+  maxReplicaCount: {{ .Values.autoscaling.maxReplicas }}
+  pollingInterval: 15
+  cooldownPeriod: 300
+  triggers:
+    - type: postgresql
+      authenticationRef: { name: {{ .Release.Name }}-queue }
+      metadata:
+        query: >-
+          SELECT COALESCE(EXTRACT(EPOCH FROM now() - min(queued_at)), 0)::int
+          FROM compiles WHERE state = 'queued'
+        targetQueryValue: {{ .Values.autoscaling.targetWaitSeconds | quote }}
+        activationTargetQueryValue: '0'
+{{- end }}

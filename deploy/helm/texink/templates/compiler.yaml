@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-compiler
+  labels: {{- include "texink.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.compiler.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: compiler }
+  template:
+    metadata:
+      labels:
+        {{- include "texink.labels" . | nindent 8 }}
+        app.kubernetes.io/component: compiler
+    spec:
+      {{- if and (eq .Values.compiler.sandbox "gvisor") .Values.compiler.runtimeClassName }}
+      runtimeClassName: {{ .Values.compiler.runtimeClassName }}
+      {{- end }}
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001 }
+      # A worker finishes its running builds before it stops.
+      terminationGracePeriodSeconds: 330
+      containers:
+        - name: compiler
+          image: {{ .Values.image.compiler }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - { name: TEXINK_COMPILER_SERVER_URL, value: 'http://{{ .Release.Name }}-server:8080' }
+            - { name: TEXINK_COMPILER_SLOTS, value: {{ .Values.compiler.slots | quote }} }
+            - { name: TEXINK_COMPILER_SANDBOX, value: {{ .Values.compiler.sandbox | quote }} }
+            - name: TEXINK_COMPILER_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: TEXINK_COMPILER_KEY
+              valueFrom: { secretKeyRef: { name: {{ .Values.existingSecret }}, key: TEXINK_COMPILE__WORKER_KEY } }
+          resources: {{- toYaml .Values.compiler.resources | nindent 12 }}
+          {{- if eq .Values.compiler.sandbox "namespaces" }}
+          securityContext:
+            seccompProfile: { type: Unconfined }
+            appArmorProfile: { type: Unconfined }
+          {{- end }}
+          volumeMounts: [{ name: cache, mountPath: /var/cache/texink }]
+      volumes: [{ name: cache, emptyDir: { sizeLimit: 20Gi } }]

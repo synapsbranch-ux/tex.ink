@@ -3729,12 +3729,19 @@ dependencies = [
 name = "texink-cli"
 version = "2.0.0"
 dependencies = [
+ "aes-gcm",
  "anyhow",
+ "base64 0.23.1",
  "clap",
+ "futures-util",
+ "getrandom 0.3.4",
  "lzma-rs",
+ "object_store",
  "reqwest",
+ "tempfile",
  "texink-config",
  "texink-db",
+ "texink-storage",
  "texink-telemetry",
  "texink-texlive",
  "time",

@@ -1,0 +1,22 @@
+{{- if .Values.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-backup
+  labels: {{- include "texink.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+          containers:
+            - name: backup
+              image: {{ .Values.image.server }}
+              command: [/usr/local/bin/texink-cli, backup, create]
+              envFrom: [{ secretRef: { name: {{ .Values.existingSecret }} } }]
+{{- end }}

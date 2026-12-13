@@ -1,0 +1,27 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# The app: web app at /, admin console at /admin, API, collaboration sockets.
+{$TEXINK_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy server:8080 {
+		# Long-lived sockets and event streams.
+		flush_interval -1
+	}
+}
+
+# Sign-in: Zitadel's API speaks HTTP/2 without TLS; the login UI is separate.
+{$AUTH_DOMAIN} {
+	handle /ui/v2/login* {
+		reverse_proxy zitadel-login:3000
+	}
+	handle {
+		reverse_proxy h2c://zitadel-api:8080
+	}
+}
+
+# Files, when storage is MinIO (profile s3): presigned URLs point here.
+{$FILES_DOMAIN} {
+	reverse_proxy minio:9000
+}

@@ -5,6 +5,7 @@ import {
 	emailedLink,
 	fakeGitHub,
 	fakeLulu,
+	fakeOidc,
 	fakeStripe,
 	fakeZotero,
 	grantPlan,
@@ -209,6 +210,18 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 	// ---------------------------------------------------------------- start
 	scene('A new project in seconds', 'Blank, from a template, or a zip you already have.');
 	await pause(1200);
+	await click(page, page.getByRole('button', { name: 'New project' }));
+	await pause(600);
+	await click(page, page.getByRole('menuitem', { name: 'From a template' }));
+	const gallery = page.getByRole('dialog');
+	await expect(gallery.getByTestId('template-card').first()).toBeVisible();
+	caption('Theses, papers, CVs, slides and letters, ready to fill in.');
+	await pause(1800);
+	await click(page, gallery.getByTestId('template-card').filter({ hasText: 'Thesis' }).first());
+	await expect(gallery.getByTestId('template-preview')).toBeVisible();
+	await pause(2200);
+	await page.keyboard.press('Escape');
+	await pause(600);
 	await click(page, page.getByRole('button', { name: 'New project' }));
 	await pause(700);
 	await click(page, page.getByRole('menuitem', { name: 'Blank project' }));
@@ -708,6 +721,123 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 		timeout: 30_000
 	});
 	await pause(3200);
+
+	// ----------------------------------------------------------------- teams
+	await page.goto('/teams');
+	await expect(page.getByRole('button', { name: 'New team' })).toBeVisible();
+	await pause(500);
+	scene('Teams', 'One plan for the whole lab: shared projects, templates and seats.');
+	await click(page, page.getByRole('button', { name: 'New team' }));
+	await page.getByLabel('Team name').click();
+	await type(page, 'Physics Lab', 60);
+	await pause(400);
+	await click(page, page.getByRole('button', { name: 'Create team' }));
+	await expect(page.getByTestId('team-upgrade')).toBeVisible();
+	const teamId = page.url().split('/teams/')[1]!.split('?')[0]!;
+	await pause(1400);
+	await click(page, page.getByRole('button', { name: 'Start for 1 seat' }));
+	await click(page, page.getByRole('button', { name: 'Subscribe' }));
+	await expect(page.getByTestId('team-plan')).toContainText('Team plan', { timeout: 30_000 });
+	caption('Seats follow the team: invite someone and billing keeps up.');
+	await page.getByLabel('Invite by email').click();
+	await type(page, `${coauthor}@example.com`, 40);
+	await click(page, page.getByRole('button', { name: 'Invite', exact: true }));
+	await expect(page.getByText(`Invitation sent to ${coauthor}@example.com.`)).toBeVisible();
+	{
+		const ctx = await browser.newContext();
+		const p = await ctx.newPage();
+		await p.goto('/projects');
+		await p.getByRole('button', { name: 'Sign in', exact: true }).click();
+		await p.getByLabel('User').fill(coauthor);
+		await p.getByRole('button', { name: 'Continue' }).click();
+		await expect(p.getByRole('heading', { name: 'Projects' })).toBeVisible();
+		await p.goto(emailedLink(`${coauthor}@example.com`, '/team-invite/'));
+		await p.getByTestId('join-button').click();
+		await expect(p).toHaveURL(/\/teams\//);
+		await ctx.close();
+	}
+	await page.reload();
+	await expect(page.getByTestId('team-member')).toHaveCount(2);
+	await pause(2200);
+
+	// --------------------------------------------------------- company sign-in
+	scene(
+		'Your university’s sign-in',
+		'Verify your email domain, connect your login, and people join on their own.'
+	);
+	await click(page, page.getByRole('tab', { name: 'Settings' }));
+	const domains = page.getByTestId('team-domains');
+	await domains.scrollIntoViewIfNeeded();
+	const domain = `univ-lyon${Date.now().toString(36)}.fr`;
+	await domains.getByLabel('Domain').click();
+	await type(page, domain, 45);
+	await click(page, domains.getByRole('button', { name: 'Add domain' }));
+	const domainRow = domains.getByTestId('team-domain');
+	await expect(domainRow).toContainText('Not verified yet');
+	caption('Add one DNS record to prove the domain is yours.');
+	await pause(2200);
+	const recordName = await domainRow.locator('dd').nth(0).getAttribute('title');
+	const recordValue = await domainRow.locator('dd').nth(1).getAttribute('title');
+	await page.request.post(`${fakeOidc}/_test/txt`, {
+		data: { name: recordName, value: recordValue }
+	});
+	await click(page, domainRow.getByRole('button', { name: 'Verify' }));
+	await expect(domainRow).toContainText('Verified');
+	await pause(1200);
+	const sso = page.getByTestId('team-sso');
+	await sso.scrollIntoViewIfNeeded();
+	await pause(400);
+	await zoom(sso);
+	await sso.getByLabel('Button name').click();
+	await type(page, 'Université de Lyon', 45);
+	await sso.getByLabel('Issuer').fill('https://login.univ-lyon.fr');
+	await sso.getByLabel('Client ID').fill('texink');
+	await sso.getByLabel('Client secret').fill('secret-value');
+	await pause(500);
+	await click(page, sso.getByRole('button', { name: 'Connect' }));
+	await expect(sso.getByRole('button', { name: 'Disconnect' })).toBeVisible();
+	caption('Students sign in with their university account.');
+	await pause(2200);
+	unzoom();
+
+	// ------------------------------------------------------------- team audit
+	scene(
+		'Every change, on the record',
+		'Invitations, roles, sharing and billing in one audit trail.'
+	);
+	const activity = page.getByTestId('team-activity');
+	await activity.scrollIntoViewIfNeeded();
+	await pause(500);
+	await zoom(activity);
+	await pause(3200);
+	unzoom();
+	await pause(600);
+
+	// ------------------------------------------------------------------ admin
+	await page.goto('/admin');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await page.getByLabel('User').fill(`ops${Date.now().toString(36)}`);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible({ timeout: 30_000 });
+	await pause(1200);
+	scene(
+		'Run it yourself',
+		'An admin console for the people who run TexInk, behind two-step sign-in.'
+	);
+	await pause(2400);
+	caption('Users, projects, AI spend and compile workers, live.');
+	await click(page, page.getByRole('link', { name: 'Users', exact: true }));
+	await page.getByRole('searchbox', { name: 'Search users' }).click();
+	await type(page, user, 60);
+	await pause(1200);
+	await click(page, page.getByRole('link', { name: new RegExp(user, 'i') }).first());
+	await pause(2400);
+	await click(page, page.getByRole('link', { name: 'Compile workers' }));
+	await pause(2200);
+	await click(page, page.getByRole('link', { name: 'Audit log' }));
+	caption('Every admin action is logged, and exports to a spreadsheet.');
+	await pause(2400);
+	void teamId;
 	end();
 
 	// ---------------------------------------------------------------- mobile

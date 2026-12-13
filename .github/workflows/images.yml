@@ -14,7 +14,11 @@ on:
     branches: [main]
     paths:
       - images/**
-      - crates/texink-compiler/**
+      - crates/**
+      - apps/web/**
+      - apps/admin/**
+      - packages/**
+      - pnpm-lock.yaml
       - crates/texink-contracts/**
       - tests/sandbox/**
       - tests/images/**
@@ -42,6 +46,7 @@ concurrency:
 env:
   TEXLIVE_IMAGE: ghcr.io/${{ github.repository }}/texlive:2026
   COMPILER_IMAGE: ghcr.io/${{ github.repository }}/compiler
+  SERVER_IMAGE: ghcr.io/${{ github.repository }}/server
 
 jobs:
   images:
@@ -143,3 +148,44 @@ jobs:
           docker tag "$COMPILER_IMAGE:${{ github.sha }}" "$COMPILER_IMAGE:latest"
           docker push -q "$COMPILER_IMAGE:${{ github.sha }}"
           docker push -q "$COMPILER_IMAGE:latest"
+
+  server:
+    # The server image: texink-server and texink-cli with the web app and the
+    # admin console. Starts it against PostgreSQL and checks it answers.
+    name: Server image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: texink
+          POSTGRES_PASSWORD: texink
+          POSTGRES_DB: texink
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U texink" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: DOCKER_BUILDKIT=1 docker build -f images/server.Dockerfile -t "$SERVER_IMAGE:${{ github.sha }}" .
+      - name: Starts, migrates and serves the apps
+        run: |
+          docker run -d --name texink --network host \
+            -e TEXINK_MODE=development -e TEXINK_MIGRATE=true \
+            -e TEXINK_SERVER__BIND=127.0.0.1:8080 \
+            -e TEXINK_DATABASE__URL=postgres://texink:texink@127.0.0.1:5432/texink \
+            "$SERVER_IMAGE:${{ github.sha }}"
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/health/ready && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<html'
+          curl -fsS http://127.0.0.1:8080/admin/ | grep -q '<html'
+          docker exec texink texink-cli --help > /dev/null
+      - name: Logs
+        if: failure()
+        run: docker logs texink
+      - name: Push
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$SERVER_IMAGE:${{ github.sha }}" "$SERVER_IMAGE:latest"
+          docker push -q "$SERVER_IMAGE:${{ github.sha }}"
+          docker push -q "$SERVER_IMAGE:latest"

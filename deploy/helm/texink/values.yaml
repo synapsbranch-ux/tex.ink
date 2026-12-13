@@ -1,0 +1,57 @@
+# PostgreSQL, Zitadel and object storage are expected to exist already
+# (managed services or their own charts). See docs/deploy.md.
+
+image:
+  server: ghcr.io/synapsbranch-ux/tex.ink/server:latest
+  compiler: ghcr.io/synapsbranch-ux/tex.ink/compiler:latest
+  pullPolicy: IfNotPresent
+
+# Public origin, for example https://tex.example.org.
+publicUrl: ''
+
+# Secret holding the TEXINK_* settings (database URL, auth, keys, SMTP, ...).
+# Every key of docs/config.md as TEXINK_<SECTION>__<KEY>. It must include
+# TEXINK_COMPILE__WORKER_KEY; the workers read the same key from it.
+existingSecret: texink
+
+server:
+  replicas: 2
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 2Gi }
+  # Apply migrations when a server starts (safe with several replicas: they
+  # take a lock).
+  migrate: true
+
+compiler:
+  slots: 4
+  # gvisor needs the runsc RuntimeClass on the nodes; namespaces needs user
+  # namespaces (the pod runs unconfined for bubblewrap).
+  sandbox: gvisor
+  runtimeClassName: gvisor
+  resources:
+    requests: { cpu: '2', memory: 4Gi }
+    limits: { memory: 8Gi }
+  replicas: 2
+
+# Scales compile workers on queue wait with KEDA (https://keda.sh): when the
+# oldest queued compile has waited longer than targetWaitSeconds, add workers.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 20
+  targetWaitSeconds: 5
+  # Secret key holding a read-only PostgreSQL connection string for KEDA.
+  connectionSecretKey: TEXINK_DATABASE__URL
+
+backup:
+  # Daily `texink-cli backup create` (needs TEXINK_BACKUP__* in the secret).
+  enabled: true
+  schedule: '17 2 * * *'
+
+ingress:
+  enabled: true
+  className: ''
+  host: ''
+  tlsSecret: ''
+  annotations: {}

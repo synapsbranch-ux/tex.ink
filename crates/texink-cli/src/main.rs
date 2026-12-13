@@ -1,5 +1,7 @@
-//! `texink-cli`: operator tasks. Migrations, seeding, the v1 import and
-//! backups join here as their work items land.
+//! `texink-cli`: operator tasks: migrations, seeding, the package catalog,
+//! plans, banners and encrypted database backups.
+
+mod backup;
 
 use std::path::PathBuf;
 
@@ -41,6 +43,32 @@ enum Command {
     /// Messages shown at the top of every open session (maintenance, incidents).
     #[command(subcommand)]
     Banners(BannersCommand),
+    /// Encrypted database backups (`[backup]` in the configuration).
+    #[command(subcommand)]
+    Backup(BackupCommand),
+}
+
+#[derive(Debug, Subcommand)]
+enum BackupCommand {
+    /// Dumps the database, encrypts it, uploads it and removes backups older
+    /// than `backup.keep_days`. Run it from a daily scheduler.
+    Create,
+    /// Lists the stored backups, oldest first.
+    List,
+    /// Decrypts a backup and checks pg_restore can read it.
+    Verify { name: String },
+    /// Restores a backup. Without --to it replaces the configured database,
+    /// which needs --yes; stop the servers first.
+    Restore {
+        name: String,
+        /// Restore into this database URL instead (for drills and checks).
+        #[arg(long)]
+        to: Option<String>,
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Removes backups older than `backup.keep_days` (the newest stays).
+    Prune,
 }
 
 #[derive(Debug, Subcommand)]
@@ -251,6 +279,7 @@ async fn main() -> anyhow::Result<()> {
             let count = db.tex_packages().replace_all(&rows).await?;
             println!("imported {count} TeX Live packages");
         }
+        Command::Backup(command) => run_backup(&config, command).await?,
         Command::Packages(PackagesCommand::Status) => {
             println!(
                 "{} TeX Live packages in the catalog",
@@ -259,6 +288,45 @@ async fn main() -> anyhow::Result<()> {
         }
     }
     telemetry.shutdown();
+    Ok(())
+}
+
+async fn run_backup(config: &Config, command: BackupCommand) -> anyhow::Result<()> {
+    let backups = backup::Backups::new(config)?;
+    match command {
+        BackupCommand::Create => {
+            let name = backups.create().await?;
+            println!("backup {name} stored");
+            for old in backups.prune().await? {
+                println!("removed {old}");
+            }
+        }
+        BackupCommand::List => {
+            for e in backups.list().await? {
+                println!("{}  {:>12} bytes  {}", e.name, e.size, e.at);
+            }
+        }
+        BackupCommand::Verify { name } => {
+            let entries = backups.verify(&name).await?;
+            println!("{name} decrypts and holds {entries} entries");
+        }
+        BackupCommand::Restore { name, to, yes } => {
+            let target = match to {
+                Some(url) => url,
+                None if yes => config.database.url.clone(),
+                None => anyhow::bail!(
+                    "this replaces the configured database: add --yes, or --to <url> for another one"
+                ),
+            };
+            backups.restore(&name, &target).await?;
+            println!("{name} restored");
+        }
+        BackupCommand::Prune => {
+            for old in backups.prune().await? {
+                println!("removed {old}");
+            }
+        }
+    }
     Ok(())
 }
 
