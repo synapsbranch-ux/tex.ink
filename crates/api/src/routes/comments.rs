@@ -131,7 +131,11 @@ fn body(text: &str) -> Result<&str, ApiError> {
 }
 
 /// Mentions must name members of the project; duplicates are dropped.
-async fn mentions(ctx: &ApiContext, project_id: Uuid, ids: &[Uuid]) -> Result<Vec<Uuid>, ApiError> {
+pub(crate) async fn mentions(
+    ctx: &ApiContext,
+    project_id: Uuid,
+    ids: &[Uuid],
+) -> Result<Vec<Uuid>, ApiError> {
     let mut out: Vec<Uuid> = Vec::new();
     for id in ids {
         if !out.contains(id) {

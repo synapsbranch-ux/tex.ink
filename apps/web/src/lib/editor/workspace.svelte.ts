@@ -21,6 +21,7 @@ import { message, session } from '#lib/session.svelte.ts';
 
 import { AiAssist } from './ai.svelte.ts';
 import { Assistant } from './assistant.svelte.ts';
+import { Chat, type ChatEvent } from './chat.svelte.ts';
 import { Comments } from './comments.svelte.ts';
 import { Figures } from './figures.svelte.ts';
 import { Git } from './git.svelte.ts';
@@ -84,6 +85,7 @@ export class Workspace {
 	readonly assistant: Assistant;
 	/** Review comments. */
 	readonly comments: Comments;
+	readonly chat: Chat;
 	/** Versions and the activity feed. */
 	readonly history: History;
 	readonly git: Git;
@@ -97,6 +99,7 @@ export class Workspace {
 		this.ai = new AiAssist(this);
 		this.assistant = new Assistant(this);
 		this.comments = new Comments(this);
+		this.chat = new Chat(this);
 		this.history = new History(this);
 		this.git = new Git(this);
 		this.figures = new Figures(this);
@@ -231,6 +234,7 @@ export class Workspace {
 				if (s) {
 					void this.refreshFiles();
 					void this.comments.load();
+					void this.chat.load();
 				}
 			}),
 			provider.onEvent((ev) => {
@@ -240,6 +244,7 @@ export class Workspace {
 				if (ev.type === 'github') this.git.onEvent();
 				// The owner changed our role: menus and checks follow the new one.
 				if (ev.type === 'role') void this.reloadProject();
+				if (ev.type === 'chat') void this.chat.onEvent(ev as unknown as ChatEvent);
 				if (ev.type === 'comment') {
 					void this.comments.onEvent(String(ev.thread_id), ev.deleted === true);
 				}

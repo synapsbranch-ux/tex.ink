@@ -203,3 +203,11 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - While it is on, all of that member's AI calls (assistant, quick actions, figures, images) use it in every project, including team projects: no credits are debited and the monthly image quota does not apply. The calls are still recorded in `ai_usage` with `own_key = true` and zero credits, for the member's history. It is never used for anyone else. A team's AI switch still applies.
 - A server without its own OpenRouter key offers AI only to members with a key.
 - A refusal (401, 402, 403) during a call is reported as the member's key being refused (`own_key_refused`), and the reason shows on the account page until a test passes.
+
+## Project chat
+
+- Every member chats, viewers included: the chat is how a viewer asks for changes. Personal access tokens need write access to post.
+- Messages are ordered by a `seq` column (bigserial), not by id, so read markers are a single number per member (`chat_reads.last_seq`). Unread counts stop at 100 ("99+").
+- The `chat` event carries only the message id and `seq`; clients fetch what is new with `?after=`. NOTIFY payloads stay small and no message text goes through Postgres notifications.
+- Messages count as read only while the Chat panel is on screen and the tab is visible.
+- The API schema is `ProjectChatMessage`, since the assistant already has a `ChatMessage`.

@@ -3,6 +3,7 @@
 
 pub mod ai;
 pub mod billing;
+pub mod chat;
 pub mod collab;
 pub mod comments;
 pub mod compiles;
@@ -111,6 +112,10 @@ impl Db {
     pub async fn ping(&self) -> DbResult<()> {
         sqlx::query("SELECT 1").execute(&self.pool).await?;
         Ok(())
+    }
+
+    pub fn chat(&self) -> chat::Chat<'_> {
+        chat::Chat { pool: &self.pool }
     }
 
     pub fn comments(&self) -> comments::Comments<'_> {

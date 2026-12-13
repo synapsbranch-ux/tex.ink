@@ -22,6 +22,8 @@ pub enum Bucket {
     Ai,
     /// Upload and import requests, per account.
     Upload,
+    /// Chat messages, per account.
+    Chat,
 }
 
 impl Bucket {
@@ -34,6 +36,7 @@ impl Bucket {
             Self::Compile => (20.0, 1.0),
             Self::Ai => (30.0, 0.5),
             Self::Upload => (60.0, 1.0),
+            Self::Chat => (30.0, 1.0),
         }
     }
 
@@ -45,6 +48,7 @@ impl Bucket {
             Self::Compile => "compile",
             Self::Ai => "ai",
             Self::Upload => "upload",
+            Self::Chat => "chat",
         }
     }
 }

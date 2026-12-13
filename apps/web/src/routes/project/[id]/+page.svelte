@@ -9,6 +9,7 @@
 	import GitBranchIcon from '@lucide/svelte/icons/git-branch';
 	import HistoryIcon from '@lucide/svelte/icons/history';
 	import ListTreeIcon from '@lucide/svelte/icons/list-tree';
+	import MessageCircleIcon from '@lucide/svelte/icons/message-circle';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 	import PanelLeftIcon from '@lucide/svelte/icons/panel-left';
 	import PlayIcon from '@lucide/svelte/icons/play';
@@ -40,6 +41,7 @@
 	import AiDialog from '#lib/editor/ai-dialog.svelte';
 	import FigureDialog from '#lib/editor/figure-dialog.svelte';
 	import AssistantPanel from '#lib/editor/assistant-panel.svelte';
+	import ChatPanel from '#lib/editor/chat-panel.svelte';
 	import CodeEditor from '#lib/editor/code-editor.svelte';
 	import AccountMenu from '#lib/account-menu.svelte';
 	import CommandPalette from '#lib/editor/command-palette.svelte';
@@ -77,7 +79,7 @@
 	let paletteOpen = $state(false);
 	let settingsOpen = $state(false);
 	let shareOpen = $state(false);
-	type SideTab = 'files' | 'outline' | 'search' | 'review' | 'history' | 'git';
+	type SideTab = 'files' | 'outline' | 'search' | 'review' | 'chat' | 'history' | 'git';
 	// Coming back from GitHub's sign-in opens the GitHub panel.
 	let sideTab = $state<SideTab>(page.url.searchParams.get('panel') === 'github' ? 'git' : 'files');
 	let assistantOpen = $state(false);
@@ -123,6 +125,20 @@
 		workspace = ws;
 		void ws.start();
 		return () => ws.destroy();
+	});
+
+	// Chat messages count as read only while the chat is on screen.
+	let pageVisible = $state(true);
+	$effect(() => {
+		const update = () => (pageVisible = document.visibilityState === 'visible');
+		update();
+		document.addEventListener('visibilitychange', update);
+		return () => document.removeEventListener('visibilitychange', update);
+	});
+	$effect(() => {
+		const shown =
+			sideTab === 'chat' && pageVisible && (narrow.current ? screen === 'side' : sideOpen);
+		workspace?.chat.setVisible(shown);
 	});
 
 	$effect(() => {
@@ -191,6 +207,7 @@
 		{ id: 'screen.search', label: 'Search in all files', run: () => showSide('search') },
 		{ id: 'screen.assistant', label: 'Open the assistant', run: toggleAssistant },
 		{ id: 'screen.review', label: 'Review comments and suggestions', run: showReview },
+		{ id: 'screen.chat', label: 'Show project chat', run: () => showSide('chat') },
 		{ id: 'screen.history', label: 'Show history', run: () => showSide('history') },
 		{ id: 'screen.github', label: 'Show GitHub sync', run: () => showSide('git') },
 		{
@@ -252,6 +269,7 @@
 		{ value: 'outline', label: 'Outline', icon: ListTreeIcon },
 		{ value: 'search', label: 'Search', icon: SearchIcon },
 		{ value: 'review', label: 'Review', icon: MessagesSquareIcon },
+		{ value: 'chat', label: 'Chat', icon: MessageCircleIcon },
 		{ value: 'history', label: 'History', icon: HistoryIcon },
 		{ value: 'git', label: 'GitHub', icon: GitBranchIcon }
 	] as const}
@@ -263,7 +281,7 @@
 			aria-orientation={vertical ? 'vertical' : 'horizontal'}
 			class={vertical
 				? 'flex flex-col items-center gap-1'
-				: 'bg-muted grid grid-cols-6 gap-0.5 rounded-lg p-0.5'}
+				: 'bg-muted grid grid-cols-7 gap-0.5 rounded-lg p-0.5'}
 		>
 			{#each sideTabs as tab (tab.value)}
 				{@const selected = sideTab === tab.value && (narrow.current || sideOpen)}
@@ -297,6 +315,19 @@
 							{pending}
 						</span>
 					{/if}
+					{#if tab.value === 'chat' && ws.chat.unread > 0 && !selected}
+						<span
+							class={cn(
+								'rounded-full px-1 text-[10px] leading-4 font-semibold text-white tabular-nums',
+								ws.chat.mentions > 0 ? 'bg-amber-600' : 'bg-red-600',
+								vertical && 'absolute -top-0.5 -right-0.5 min-w-4'
+							)}
+							data-testid="chat-unread"
+							aria-label="{ws.chat.unread} unread"
+						>
+							{ws.chat.unread >= 100 ? '99+' : ws.chat.unread}
+						</span>
+					{/if}
 				</button>
 			{/each}
 		</div>
@@ -318,6 +349,8 @@
 			{:else if sideTab === 'search'}
 				{#if hide}<PanelHeader title="Search" onhide={hide} />{/if}
 				<div class="min-h-0 flex-1"><SearchPanel workspace={ws} /></div>
+			{:else if sideTab === 'chat'}
+				<ChatPanel workspace={ws} onhide={hide} compact={narrow.current} />
 			{:else if sideTab === 'git'}
 				<GitPanel workspace={ws} onhide={hide} compact={narrow.current} />
 			{:else if sideTab === 'history'}
@@ -549,7 +582,14 @@
 					>
 						<item.icon class="size-5" />
 						{item.label}
-						{#if item.id === 'side' && pending > 0}
+						{#if item.id === 'side' && ws.chat.unread > 0 && !(screen === 'side' && sideTab === 'chat')}
+							<span
+								class="absolute top-1.5 left-1/2 ml-2 rounded-full bg-red-600 px-1 text-[10px] leading-4 font-semibold text-white tabular-nums"
+								data-testid="chat-unread-nav"
+							>
+								{ws.chat.unread >= 100 ? '99+' : ws.chat.unread}
+							</span>
+						{:else if item.id === 'side' && pending > 0}
 							<span class="bg-primary absolute top-2 left-1/2 ml-2 size-2 rounded-full"></span>
 						{/if}
 						{#if item.id === 'output' && ws.compiling}

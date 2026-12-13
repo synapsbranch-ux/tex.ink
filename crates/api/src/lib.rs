@@ -77,6 +77,7 @@ where
         .merge(routes::ai::router())
         .merge(routes::agent::router())
         .merge(routes::figures::router())
+        .merge(routes::chat::router())
         .merge(routes::comments::router())
         .merge(routes::history::router())
         .merge(routes::github::router())
@@ -143,6 +144,12 @@ where
         routes::agent::run_agent,
         routes::figures::generate_figure,
         routes::figures::generate_image,
+        routes::chat::list,
+        routes::chat::unread,
+        routes::chat::read,
+        routes::chat::send,
+        routes::chat::edit,
+        routes::chat::delete,
         routes::comments::list_members,
         routes::comments::list_threads,
         routes::comments::get_thread,
@@ -275,6 +282,11 @@ where
         routes::agent::UndoResult,
         texink_ai::agent::Mode,
         texink_db::projects::ProjectMember,
+        texink_db::chat::ChatMessage,
+        texink_db::chat::ChatUnread,
+        routes::chat::ChatPage,
+        routes::chat::ChatInput,
+        routes::chat::ChatRead,
         texink_db::comments::Comment,
         texink_db::comments::CommentThread,
         routes::comments::NewCommentThread,

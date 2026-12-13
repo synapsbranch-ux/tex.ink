@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button, Textarea } from '@texink/ui';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 
 	import { mentionedIn, type ProjectMember } from './comments.svelte.ts';
 
@@ -15,6 +15,9 @@
 		/** Members already mentioned in `initial`. */
 		initialMentions?: string[];
 		autofocus?: boolean;
+		placeholder?: string;
+		/** Enter sends and Shift+Enter starts a new line (chat). */
+		enterSends?: boolean;
 		onsubmit: (body: string, mentions: string[]) => Promise<boolean> | boolean;
 		oncancel?: () => void;
 	}
@@ -26,6 +29,8 @@
 		initial = '',
 		initialMentions = [],
 		autofocus = false,
+		placeholder = 'Write a comment, @ to mention',
+		enterSends = false,
 		onsubmit,
 		oncancel
 	}: Props = $props();
@@ -71,7 +76,8 @@
 		if (!picked.some((p) => p.user_id === member.user_id)) picked = [...picked, member];
 		query = null;
 		const at = before.length;
-		requestAnimationFrame(() => {
+		// Right after the value updates, so typing goes on after the name.
+		void tick().then(() => {
 			ref?.focus();
 			ref?.setSelectionRange(at, at);
 		});
@@ -82,7 +88,8 @@
 		if (!body || busy) return;
 		busy = true;
 		try {
-			if (await onsubmit(body, mentionedIn(body, picked))) {
+			// Text typed while sending stays in the box.
+			if ((await onsubmit(body, mentionedIn(body, picked))) && text.trim() === body) {
 				text = '';
 				picked = [];
 			}
@@ -110,7 +117,10 @@
 			if (query !== null) query = null;
 			else oncancel?.();
 			event.stopPropagation();
-		} else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+		} else if (
+			event.key === 'Enter' &&
+			(event.ctrlKey || event.metaKey || (enterSends && !event.shiftKey && !event.isComposing))
+		) {
 			event.preventDefault();
 			void submit();
 		}
@@ -122,7 +132,7 @@
 		bind:ref
 		bind:value={text}
 		aria-label={label}
-		placeholder="Write a comment, @ to mention"
+		{placeholder}
 		class="min-h-14 text-sm"
 		oninput={updateQuery}
 		onclick={updateQuery}
