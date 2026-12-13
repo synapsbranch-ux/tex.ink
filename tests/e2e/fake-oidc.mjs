@@ -26,6 +26,16 @@ function jwt(claims) {
 	return `${header}.${body}.${b64url(signature)}`;
 }
 
+// Users named `ops…` are platform admins who signed in with a second
+// factor; `ops-nomfa…` have the role but no second factor.
+function adminClaims(user) {
+	if (!user.startsWith('ops')) return {};
+	return {
+		'urn:zitadel:iam:org:project:roles': { admin: { texink: 'texink' } },
+		amr: user.startsWith('ops-nomfa') ? ['pwd'] : ['pwd', 'mfa', 'otp']
+	};
+}
+
 // `name` signs in as name@example.com; a full address signs in with it.
 function profile(user) {
 	const [local, domain] = user.includes('@') ? user.split('@') : [user, 'example.com'];
@@ -43,7 +53,12 @@ function tokens(grant) {
 	const refresh = randomBytes(24).toString('base64url');
 	refreshTokens.set(refresh, grant);
 	return {
-		access_token: jwt({ ...base, aud: [audience, grant.clientId], amr: ['pwd'] }),
+		access_token: jwt({
+			...base,
+			aud: [audience, grant.clientId],
+			amr: ['pwd'],
+			...adminClaims(grant.user)
+		}),
 		id_token: jwt({ ...base, aud: grant.clientId, nonce: grant.nonce, azp: grant.clientId }),
 		refresh_token: refresh,
 		token_type: 'Bearer',

@@ -103,8 +103,9 @@ impl Chat<'_> {
     pub async fn message(&self, project_id: Uuid, id: Uuid) -> DbResult<ChatMessage> {
         sqlx::query_as!(
             ChatMessage,
-            r#"SELECT m.id, m.seq, m.author_id, u.display_name AS "author_name?",
-                      m.body, m.mentions, m.created_at, m.edited_at
+            r#"SELECT m.id AS "id!", m.seq AS "seq!", m.author_id,
+                      u.display_name AS "author_name?", m.body AS "body!",
+                      m.mentions AS "mentions!", m.created_at AS "created_at!", m.edited_at
                FROM chat_messages m LEFT JOIN users u ON u.id = m.author_id
                WHERE m.project_id = $1 AND m.id = $2"#,
             project_id,

@@ -9,6 +9,1209 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/admin/ai": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "AI usage and provider cost by day, model, operation and user.",
+        "operationId": "ai_usage",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Days back from today, 1 to 366. Default 30.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin actions, newest first, with actor, target and time.",
+        "operationId": "audit_log",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the actor, the target's name or the action, or a target id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_kind",
+            "in": "query",
+            "description": "`user`, `workspace`, `plan` or `banner`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "From this moment (RFC 3339).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Before this moment (RFC 3339).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/audit.csv": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The audit log as CSV, with the same filters as the list.",
+        "operationId": "audit_csv",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the actor, the target's name or the action, or a target id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_kind",
+            "in": "query",
+            "description": "`user`, `workspace`, `plan` or `banner`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "From this moment (RFC 3339).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Before this moment (RFC 3339).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/banners": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "list_banners",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BannerRow"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Publishes a system banner. One that starts now appears at once in every\nopen session; a scheduled one appears when it starts.",
+        "operationId": "publish_banner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BannerRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/banners/{id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Ends a live banner, or cancels a scheduled one.",
+        "operationId": "end_banner",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BannerRow"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The platform right now: sign-ups, active users, open projects, compiles\nand queue wait, storage and AI spend.",
+        "operationId": "overview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/plans": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Every plan, custom contract plans included, with how many workspaces use it.",
+        "operationId": "list_plans",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanRow"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Adds a custom contract plan, for an institution with its own limits.\nAssign it with a plan grant.",
+        "operationId": "create_plan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRow"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/plans/{plan}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Changes a plan's limits. Every workspace on the plan gets the new limits\non its next request.",
+        "operationId": "update_plan",
+        "parameters": [
+          {
+            "name": "plan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/projects": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "list_projects",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the project name or the owner's email, or a project id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "description": "Only projects this user is a member of.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "Only projects of this workspace.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ProjectRow"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/projects/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "A project with its owner, members, size, compile history and state.",
+        "operationId": "get_project",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProjectDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/stats": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The overview figures per day, for the statistics charts.",
+        "operationId": "stats",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Days back from today, 1 to 366. Default 30.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayStat"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/teams": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "list_teams",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search text.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number, from 1.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TeamRow"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/teams/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "A team or institution with members, seats, subscription, usage and its\neffective (possibly custom) limits.",
+        "operationId": "get_team",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeamDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "list_users",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the email or the name, or a user id exactly.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "banned",
+            "in": "query",
+            "description": "Only banned accounts.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_UserRow"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "A user with their plan and how it was resolved, usage against limits,\nprojects, AI usage, grants and the admin actions taken on the account.",
+        "operationId": "get_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/ban": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Bans an account: every request is refused and open editing sessions\nclose at once.",
+        "operationId": "ban_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BanBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lifts a ban.",
+        "operationId": "unban_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRow"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workers": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Connected compile workers with their sandbox tier, slots and load, and\nthe queue.",
+        "operationId": "workers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkersReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workspaces/{id}/credits": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Grants bonus AI credits to a workspace (a user's personal workspace or a\nteam). Bonus credits carry over between months.",
+        "operationId": "grant_credits",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditBalance"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workspaces/{id}/grants": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Grants a plan by hand to a workspace. The best active plan applies, so a\ngrant above the paid plan takes effect at once.",
+        "operationId": "grant_plan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlements"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workspaces/{id}/grants/{grant}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Ends a manual plan grant now.",
+        "operationId": "revoke_plan_grant",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "grant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlements"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/banners": {
       "get": {
         "tags": [
@@ -9408,6 +10611,196 @@
         },
         "additionalProperties": false
       },
+      "AdminProjectDetail": {
+        "type": "object",
+        "required": [
+          "project",
+          "members",
+          "docs",
+          "files",
+          "compiles"
+        ],
+        "properties": {
+          "compiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompileRow"
+            },
+            "description": "The latest compiles, newest first."
+          },
+          "docs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Text documents and other files."
+          },
+          "files": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberRow"
+            }
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectRow"
+          }
+        }
+      },
+      "AdminTeamDetail": {
+        "type": "object",
+        "required": [
+          "team",
+          "members",
+          "entitlements",
+          "usage",
+          "credits",
+          "projects",
+          "subscriptions",
+          "grants",
+          "credit_grants",
+          "audit"
+        ],
+        "properties": {
+          "audit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "credit_grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditGrantRow"
+            }
+          },
+          "credits": {
+            "$ref": "#/components/schemas/CreditBalance"
+          },
+          "entitlements": {
+            "$ref": "#/components/schemas/Entitlements"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantRow"
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberRow"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRow"
+            }
+          },
+          "subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionRow"
+            }
+          },
+          "team": {
+            "$ref": "#/components/schemas/TeamRow"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/WorkspaceUsage"
+          }
+        }
+      },
+      "AdminUserDetail": {
+        "type": "object",
+        "required": [
+          "user",
+          "workspace_id",
+          "entitlements",
+          "usage",
+          "credits",
+          "active_days_30",
+          "ai_month",
+          "teams",
+          "projects",
+          "subscriptions",
+          "grants",
+          "credit_grants",
+          "audit"
+        ],
+        "properties": {
+          "active_days_30": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Days active in the last 30."
+          },
+          "ai_month": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageRow"
+            },
+            "description": "AI usage by operation this month."
+          },
+          "audit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "description": "Admin actions on this account and its personal workspace."
+          },
+          "credit_grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditGrantRow"
+            }
+          },
+          "credits": {
+            "$ref": "#/components/schemas/CreditBalance"
+          },
+          "entitlements": {
+            "$ref": "#/components/schemas/Entitlements",
+            "description": "The effective plan and how it was resolved."
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantRow"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRow"
+            },
+            "description": "Projects the user is a member of, most recent first."
+          },
+          "subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionRow"
+            }
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamRef"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/WorkspaceUsage"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserRow"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The personal workspace, target of plan and credit grants."
+          }
+        }
+      },
       "AgentEvent": {
         "oneOf": [
           {
@@ -9708,6 +11101,47 @@
         },
         "additionalProperties": false
       },
+      "AiReport": {
+        "type": "object",
+        "required": [
+          "days",
+          "by_day",
+          "by_model",
+          "by_operation",
+          "by_user"
+        ],
+        "properties": {
+          "by_day": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageRow"
+            }
+          },
+          "by_model": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageRow"
+            }
+          },
+          "by_operation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageRow"
+            }
+          },
+          "by_user": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageRow"
+            },
+            "description": "The 50 heaviest users."
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AiStatus": {
         "type": "object",
         "description": "What the editor needs to show the AI controls.",
@@ -9745,6 +11179,133 @@
           }
         }
       },
+      "AiUsageRow": {
+        "type": "object",
+        "description": "AI usage summed over a group (a user, a model, a day, an operation).",
+        "required": [
+          "key",
+          "label",
+          "calls",
+          "prompt_tokens",
+          "completion_tokens",
+          "cost_micro_usd"
+        ],
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cost_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "key": {
+            "type": "string",
+            "description": "The user id, model id, `YYYY-MM-DD` day or operation."
+          },
+          "label": {
+            "type": "string",
+            "description": "A readable name: the user's email for users, else the key."
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AuditEntry": {
+        "type": "object",
+        "description": "One admin action.",
+        "required": [
+          "id",
+          "actor_email",
+          "action",
+          "target_kind",
+          "target_id",
+          "target_label",
+          "detail",
+          "created_at"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor_email": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detail": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_id": {
+            "type": "string"
+          },
+          "target_kind": {
+            "type": "string"
+          },
+          "target_label": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditPage": {
+        "type": "object",
+        "required": [
+          "total",
+          "items",
+          "actions"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every action in the log, for the filter menu."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BanBody": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Shown to the user when they try to sign in."
+          }
+        },
+        "additionalProperties": false
+      },
       "Banner": {
         "type": "object",
         "required": [
@@ -9781,6 +11342,99 @@
           "starts_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "BannerBody": {
+        "type": "object",
+        "required": [
+          "message",
+          "level"
+        ],
+        "properties": {
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it stops showing; it stays until ended when absent."
+          },
+          "level": {
+            "type": "string",
+            "description": "`info`, `warning` or `critical`."
+          },
+          "link_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An `https://` address or a path in the app."
+          },
+          "message": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it starts showing; now when absent."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BannerRow": {
+        "type": "object",
+        "description": "A system banner, past, live or scheduled.",
+        "required": [
+          "id",
+          "message",
+          "level",
+          "starts_at",
+          "created_by",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string"
+          },
+          "link_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "`scheduled`, `live` or `ended`."
           }
         }
       },
@@ -10398,6 +12052,75 @@
           }
         }
       },
+      "CompileRow": {
+        "type": "object",
+        "description": "A compile in a project's history.",
+        "required": [
+          "id",
+          "state",
+          "engine",
+          "auto",
+          "queued_at"
+        ],
+        "properties": {
+          "auto": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pages": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "queued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requested_by_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "wait_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "worker_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CompileStatus": {
         "type": "string",
         "enum": [
@@ -10808,6 +12531,127 @@
             "type": "integer",
             "format": "int64",
             "description": "Spent from the allowance this month."
+          }
+        }
+      },
+      "CreditGrantRow": {
+        "type": "object",
+        "description": "Bonus credits given by an admin.",
+        "required": [
+          "id",
+          "credits",
+          "reason",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "credits": {
+            "type": "number",
+            "format": "double"
+          },
+          "granted_by_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "CreditsBody": {
+        "type": "object",
+        "required": [
+          "credits",
+          "reason"
+        ],
+        "properties": {
+          "credits": {
+            "type": "number",
+            "format": "double",
+            "description": "Bonus credits to add; negative takes credits back. One credit is\n0.01 USD of provider cost."
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DayStat": {
+        "type": "object",
+        "description": "One day of the statistics charts.",
+        "required": [
+          "day",
+          "signups",
+          "active_users",
+          "projects_created",
+          "compiles",
+          "compile_failures",
+          "ai_calls",
+          "ai_cost_micro_usd"
+        ],
+        "properties": {
+          "active_users": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ai_calls": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ai_cost_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "compile_failures": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "compiles": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "day": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, UTC."
+          },
+          "projects_created": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "queue_wait_avg_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "signups": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storage_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "From the daily snapshot; absent for days before snapshots began."
+          },
+          "total_users": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -11462,6 +13306,90 @@
           }
         }
       },
+      "GrantBody": {
+        "type": "object",
+        "required": [
+          "plan",
+          "reason"
+        ],
+        "properties": {
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the grant ends; open-ended when absent."
+          },
+          "plan": {
+            "type": "string",
+            "description": "A plan id from `plan_limits`, custom contract plans included."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "seats": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Seats, for per-seat plans. Default 1."
+          }
+        },
+        "additionalProperties": false
+      },
+      "GrantRow": {
+        "type": "object",
+        "description": "A manual plan grant, revoked ones included.",
+        "required": [
+          "id",
+          "plan",
+          "seats",
+          "reason",
+          "starts_at"
+        ],
+        "properties": {
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "granted_by_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "HealthStatus": {
         "type": "object",
         "required": [
@@ -11905,6 +13833,48 @@
           }
         }
       },
+      "MemberRow": {
+        "type": "object",
+        "description": "A member of a project or a team, as the console shows them.",
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "role",
+          "via_team",
+          "joined_at"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "role": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "via_team": {
+            "type": "boolean",
+            "description": "Project members only: the access comes from the team setting."
+          }
+        }
+      },
       "MemberUsageView": {
         "type": "object",
         "required": [
@@ -12270,6 +14240,119 @@
           "failed"
         ]
       },
+      "Overview": {
+        "type": "object",
+        "description": "The platform right now.",
+        "required": [
+          "users",
+          "signups_7d",
+          "signups_30d",
+          "active_today",
+          "active_30d",
+          "banned",
+          "projects",
+          "open_projects",
+          "compiles_24h",
+          "compile_failures_24h",
+          "compiles_queued",
+          "compiles_running",
+          "storage_bytes",
+          "ai_cost_month_micro_usd",
+          "ai_calls_month",
+          "workers",
+          "worker_slots"
+        ],
+        "properties": {
+          "active_30d": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Users who used the app in the last 30 days."
+          },
+          "active_today": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Users who used the app today (UTC)."
+          },
+          "ai_calls_month": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ai_cost_month_micro_usd": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Provider cost of AI calls this month, in millionths of a dollar."
+          },
+          "banned": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "compile_failures_24h": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "compiles_24h": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "compiles_queued": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "compiles_running": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "open_projects": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Projects with a live editing session now."
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "queue_wait_p50_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median wait between queueing and start over the last hour."
+          },
+          "queue_wait_p95_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "signups_30d": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "signups_7d": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes of stored files (each distinct file counted once)."
+          },
+          "users": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "worker_slots": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workers": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "OwnKey": {
         "type": "object",
         "description": "A member's own key, as their account page shows it (never the key itself).",
@@ -12359,6 +14442,243 @@
           "supported": {
             "type": "boolean",
             "description": "Saving a key is possible on this server."
+          }
+        }
+      },
+      "Page_ProjectRow": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A project in the console's lists.",
+              "required": [
+                "id",
+                "name",
+                "owner_id",
+                "owner_email",
+                "workspace_id",
+                "workspace_name",
+                "workspace_kind",
+                "members",
+                "size_bytes",
+                "state",
+                "open",
+                "last_activity_at",
+                "created_at"
+              ],
+              "properties": {
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "last_activity_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "members": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "open": {
+                  "type": "boolean",
+                  "description": "Someone has the project open now."
+                },
+                "owner_email": {
+                  "type": "string"
+                },
+                "owner_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "size_bytes": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "state": {
+                  "type": "string",
+                  "description": "`active`, `archived` or `trashed`, as the owner filed it."
+                },
+                "workspace_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "workspace_kind": {
+                  "type": "string",
+                  "description": "`personal` or `team`."
+                },
+                "workspace_name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Page_TeamRow": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A team in the console's list.",
+              "required": [
+                "id",
+                "name",
+                "members",
+                "projects",
+                "domains",
+                "sso",
+                "created_at"
+              ],
+              "properties": {
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "domains": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Verified email domains."
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "members": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "projects": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "seats": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                },
+                "sso": {
+                  "type": "boolean"
+                },
+                "subscription_plan": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The newest subscription's plan and status, if any."
+                },
+                "subscription_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Page_UserRow": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A user in the console's list.",
+              "required": [
+                "id",
+                "email",
+                "display_name",
+                "created_at",
+                "projects"
+              ],
+              "properties": {
+                "ban_reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "banned_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "last_seen_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "projects": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Projects the user owns."
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -12496,6 +14816,122 @@
             "type": "integer",
             "format": "int32",
             "description": "Monthly price when billed annually."
+          },
+          "price_monthly_cents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storage_bytes_per_seat": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "team_features": {
+            "type": "boolean"
+          },
+          "zotero": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlanRow": {
+        "type": "object",
+        "description": "A row of `plan_limits`. `null` limits are unlimited; per-seat plans\nmultiply credits, images and per-seat storage by seats.",
+        "required": [
+          "plan",
+          "display_name",
+          "per_seat",
+          "price_monthly_cents",
+          "price_annual_monthly_cents",
+          "compile_timeout_secs",
+          "concurrent_compiles",
+          "compile_weight",
+          "storage_bytes",
+          "storage_bytes_per_seat",
+          "ai_credits_monthly",
+          "images_monthly",
+          "personal_access_tokens",
+          "mcp_write",
+          "github_sync",
+          "zotero",
+          "team_features"
+        ],
+        "properties": {
+          "ai_credits_monthly": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "collaborators_per_project": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "compile_timeout_secs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "compile_weight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "concurrent_compiles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "custom": {
+            "type": "boolean",
+            "description": "A contract plan, not on the pricing page."
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "github_sync": {
+            "type": "boolean"
+          },
+          "history_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "images_monthly": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "in_use": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Workspaces on this plan now (subscriptions and grants). Ignored on\nwrites."
+          },
+          "max_projects": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "mcp_write": {
+            "type": "boolean"
+          },
+          "per_seat": {
+            "type": "boolean"
+          },
+          "personal_access_tokens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "price_annual_monthly_cents": {
+            "type": "integer",
+            "format": "int32"
           },
           "price_monthly_cents": {
             "type": "integer",
@@ -13225,6 +15661,76 @@
           "owner"
         ]
       },
+      "ProjectRow": {
+        "type": "object",
+        "description": "A project in the console's lists.",
+        "required": [
+          "id",
+          "name",
+          "owner_id",
+          "owner_email",
+          "workspace_id",
+          "workspace_name",
+          "workspace_kind",
+          "members",
+          "size_bytes",
+          "state",
+          "open",
+          "last_activity_at",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "members": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Someone has the project open now."
+          },
+          "owner_email": {
+            "type": "string"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string",
+            "description": "`active`, `archived` or `trashed`, as the owner filed it."
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_kind": {
+            "type": "string",
+            "description": "`personal` or `team`."
+          },
+          "workspace_name": {
+            "type": "string"
+          }
+        }
+      },
       "ProjectTeam": {
         "type": "object",
         "required": [
@@ -13461,6 +15967,52 @@
               "type": "string"
             },
             "description": "Files too large for GitHub, left out of the commit."
+          }
+        }
+      },
+      "QueueState": {
+        "type": "object",
+        "description": "The compile queue now.",
+        "required": [
+          "queued",
+          "running",
+          "started_1h"
+        ],
+        "properties": {
+          "oldest_wait_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long the oldest queued compile has waited."
+          },
+          "queued": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "running": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "started_1h": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Compiles started in the last hour."
+          },
+          "wait_p50_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "wait_p95_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           }
         }
       },
@@ -14208,6 +16760,52 @@
           }
         }
       },
+      "SubscriptionRow": {
+        "type": "object",
+        "description": "A subscription as the console shows it.",
+        "required": [
+          "id",
+          "plan",
+          "status",
+          "period",
+          "seats",
+          "cancel_at_period_end",
+          "current_period_end"
+        ],
+        "properties": {
+          "cancel_at_period_end": {
+            "type": "boolean"
+          },
+          "current_period_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grace_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "SubscriptionView": {
         "type": "object",
         "required": [
@@ -14629,6 +17227,27 @@
           }
         }
       },
+      "TeamRef": {
+        "type": "object",
+        "description": "A team the user belongs to.",
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
       "TeamRoleBody": {
         "type": "object",
         "required": [
@@ -14647,6 +17266,70 @@
           "admin",
           "member"
         ]
+      },
+      "TeamRow": {
+        "type": "object",
+        "description": "A team in the console's list.",
+        "required": [
+          "id",
+          "name",
+          "members",
+          "projects",
+          "domains",
+          "sso",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Verified email domains."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "members": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "seats": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "sso": {
+            "type": "boolean"
+          },
+          "subscription_plan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The newest subscription's plan and status, if any."
+          },
+          "subscription_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "TeamSuggestion": {
         "type": "object",
@@ -15187,6 +17870,58 @@
           }
         }
       },
+      "UserRow": {
+        "type": "object",
+        "description": "A user in the console's list.",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "created_at",
+          "projects"
+        ],
+        "properties": {
+          "ban_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "banned_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Projects the user owns."
+          }
+        }
+      },
       "VersionChanges": {
         "type": "object",
         "required": [
@@ -15307,6 +18042,74 @@
           "trash"
         ]
       },
+      "WorkerRow": {
+        "type": "object",
+        "description": "A connected compile worker.",
+        "required": [
+          "id",
+          "name",
+          "server_origin",
+          "tier",
+          "slots",
+          "running",
+          "draining",
+          "connected_at",
+          "last_seen_at"
+        ],
+        "properties": {
+          "connected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draining": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "running": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "server_origin": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tier": {
+            "type": "string",
+            "description": "`gvisor`, `namespaces` or `plain`."
+          }
+        }
+      },
+      "WorkersReport": {
+        "type": "object",
+        "required": [
+          "workers",
+          "queue"
+        ],
+        "properties": {
+          "queue": {
+            "$ref": "#/components/schemas/QueueState"
+          },
+          "workers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkerRow"
+            }
+          }
+        }
+      },
       "Workspace": {
         "type": "object",
         "required": [
@@ -15329,6 +18132,40 @@
           },
           "personal": {
             "type": "boolean"
+          }
+        }
+      },
+      "WorkspaceUsage": {
+        "type": "object",
+        "description": "What a workspace uses, against its limits.",
+        "required": [
+          "projects",
+          "storage_bytes",
+          "personal_access_tokens",
+          "ai_calls_month",
+          "ai_cost_month_micro_usd"
+        ],
+        "properties": {
+          "ai_calls_month": {
+            "type": "integer",
+            "format": "int64",
+            "description": "AI calls and their provider cost this month."
+          },
+          "ai_cost_month_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "personal_access_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

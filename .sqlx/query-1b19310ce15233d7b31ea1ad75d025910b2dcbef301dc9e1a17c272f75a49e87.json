@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH d AS (\n                 SELECT generate_series((now() AT TIME ZONE 'UTC')::date - ($1::int - 1),\n                                        (now() AT TIME ZONE 'UTC')::date, interval '1 day')::date AS day\n               )\n               SELECT to_char(d.day, 'YYYY-MM-DD') AS \"key!\", to_char(d.day, 'YYYY-MM-DD') AS \"label!\",\n                      count(a.id) AS \"calls!\",\n                      COALESCE(sum(a.prompt_tokens), 0)::bigint AS \"prompt_tokens!\",\n                      COALESCE(sum(a.completion_tokens), 0)::bigint AS \"completion_tokens!\",\n                      COALESCE(sum(a.cost_micro_usd), 0)::bigint AS \"cost_micro_usd!\"\n               FROM d LEFT JOIN ai_usage a\n                 ON a.created_at >= d.day::timestamp AT TIME ZONE 'UTC'\n                AND a.created_at < (d.day + 1)::timestamp AT TIME ZONE 'UTC'\n               GROUP BY d.day ORDER BY d.day",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "label!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "calls!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "prompt_tokens!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "completion_tokens!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "cost_micro_usd!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "1b19310ce15233d7b31ea1ad75d025910b2dcbef301dc9e1a17c272f75a49e87"
+}

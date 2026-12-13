@@ -42,6 +42,13 @@ const PRINT_QUIET_SECS: i64 = 1800;
 pub const SEATS_KIND: &str = "billing.seats";
 const SEATS_INTERVAL: Duration = Duration::from_secs(900);
 
+/// Job kind of the daily platform snapshot for the admin statistics.
+pub const STATS_KIND: &str = "admin.snapshot";
+const STATS_INTERVAL: Duration = Duration::from_secs(3600);
+/// Job kind that tells open sessions when a scheduled banner starts or ends.
+pub const BANNERS_KIND: &str = "banners.watch";
+const BANNERS_INTERVAL: Duration = Duration::from_secs(30);
+
 /// Starts the background job runner with every job this server handles.
 pub fn spawn(state: AppState) {
     let runner_state = state.clone();
@@ -158,9 +165,63 @@ pub fn spawn(state: AppState) {
         serde_json::json!({}),
         SEATS_INTERVAL,
     )
+    .handle(STATS_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                state
+                    .db()
+                    .admin()
+                    .snapshot()
+                    .await
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        STATS_KIND,
+        STATS_KIND,
+        serde_json::json!({}),
+        STATS_INTERVAL,
+    )
+    .handle(BANNERS_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move { watch_banners(&state).await }
+        }
+    })
+    .every(
+        BANNERS_KIND,
+        BANNERS_KIND,
+        serde_json::json!({}),
+        BANNERS_INTERVAL,
+    )
     .build();
     let shutdown = state.shutdown_token();
     state.spawn(runner.run(shutdown));
+}
+
+/// Announces a banner change when a scheduled banner started or one ended
+/// since the last run, so every open session refreshes its banners.
+async fn watch_banners(state: &AppState) -> Result<(), texink_jobs::JobError> {
+    let window = BANNERS_INTERVAL.as_secs_f64() + 5.0;
+    let changed = state
+        .db()
+        .admin()
+        .banners_changed(window)
+        .await
+        .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))?;
+    if changed {
+        state
+            .db()
+            .notifications()
+            .announce(None, &serde_json::json!({ "type": "banner" }))
+            .await
+            .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))?;
+    }
+    Ok(())
 }
 
 /// One maintenance pass. Returns (expired uploads, deleted blobs).

@@ -1,0 +1,11 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"skipLibCheck": true,
+		"types": ["$app/types", "vitest/globals"]
+	},
+	"include": ["src", "*"],
+	"exclude": ["src/service-worker"]
+}

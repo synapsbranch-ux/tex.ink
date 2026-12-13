@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO platform_snapshots (day, users, projects, storage_bytes)\n             SELECT (now() AT TIME ZONE 'UTC')::date,\n                    (SELECT count(*) FROM users WHERE deleted_at IS NULL),\n                    (SELECT count(*) FROM projects),\n                    (SELECT COALESCE(sum(size), 0)::bigint FROM project_entries)\n             ON CONFLICT (day) DO UPDATE\n               SET users = EXCLUDED.users, projects = EXCLUDED.projects,\n                   storage_bytes = EXCLUDED.storage_bytes, taken_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2cdd167efae7f832875da685fa587cee321ffd2f956ff9c4c393eaaee05c6ca9"
+}

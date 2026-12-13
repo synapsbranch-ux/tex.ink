@@ -1,0 +1,149 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                 (SELECT count(*) FROM users WHERE deleted_at IS NULL) AS \"users!\",\n                 (SELECT count(*) FROM users WHERE created_at > now() - interval '7 days') AS \"signups_7d!\",\n                 (SELECT count(*) FROM users WHERE created_at > now() - interval '30 days') AS \"signups_30d!\",\n                 (SELECT count(*) FROM user_activity_days WHERE day = (now() AT TIME ZONE 'UTC')::date) AS \"active_today!\",\n                 (SELECT count(DISTINCT user_id) FROM user_activity_days\n                   WHERE day > (now() AT TIME ZONE 'UTC')::date - 30) AS \"active_30d!\",\n                 (SELECT count(*) FROM users WHERE banned_at IS NOT NULL) AS \"banned!\",\n                 (SELECT count(*) FROM projects) AS \"projects!\",\n                 (SELECT count(*) FROM collab_leases WHERE expires_at > now()) AS \"open_projects!\",\n                 (SELECT count(*) FROM compiles WHERE queued_at > now() - interval '24 hours') AS \"compiles_24h!\",\n                 (SELECT count(*) FROM compiles WHERE queued_at > now() - interval '24 hours'\n                    AND state IN ('failed', 'timed_out', 'errored')) AS \"failures_24h!\",\n                 (SELECT count(*) FROM compiles WHERE state = 'queued') AS \"queued!\",\n                 (SELECT count(*) FROM compiles WHERE state = 'running') AS \"running!\",\n                 (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM started_at - queued_at) * 1000)\n                    FROM compiles WHERE started_at > now() - interval '1 hour') AS \"wait_p50\",\n                 (SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY extract(epoch FROM started_at - queued_at) * 1000)\n                    FROM compiles WHERE started_at > now() - interval '1 hour') AS \"wait_p95\",\n                 (SELECT COALESCE(sum(size), 0)::bigint FROM project_entries) AS \"storage!\",\n                 (SELECT COALESCE(sum(cost_micro_usd), 0)::bigint FROM ai_usage\n                   WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS \"ai_cost!\",\n                 (SELECT count(*) FROM ai_usage\n                   WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS \"ai_calls!\",\n                 (SELECT count(*) FROM compile_workers\n                   WHERE last_seen_at > now() - make_interval(secs => $1)) AS \"workers!\",\n                 (SELECT COALESCE(sum(slots), 0)::bigint FROM compile_workers\n                   WHERE last_seen_at > now() - make_interval(secs => $1)) AS \"slots!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "signups_7d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "signups_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "active_today!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "active_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "banned!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "projects!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "open_projects!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "compiles_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "failures_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "queued!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "running!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "wait_p50",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "wait_p95",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "storage!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "ai_cost!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "ai_calls!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "workers!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "slots!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "d4bfacb60420c62dc120180814d0346cb76556f2df949b51d2e590ccfce72087"
+}

@@ -61,6 +61,15 @@ async fn upgrade(
         .on_upgrade(move |socket| serve(scheduler, socket))
 }
 
+fn tier_name(tier: texink_contracts::worker::SandboxTier) -> &'static str {
+    use texink_contracts::worker::SandboxTier;
+    match tier {
+        SandboxTier::Gvisor => "gvisor",
+        SandboxTier::Namespaces => "namespaces",
+        SandboxTier::Plain => "plain",
+    }
+}
+
 async fn close(mut socket: WebSocket, code: u16, reason: &str) {
     let _ = socket
         .send(Message::Close(Some(CloseFrame {
@@ -93,7 +102,12 @@ async fn serve(scheduler: Scheduler, mut socket: WebSocket) {
         return close(socket, 4400, "invalid hello").await;
     }
 
-    let (worker_id, mut outbox) = scheduler.connect(name.clone(), slots, cached_projects);
+    let (worker_id, mut outbox) = scheduler.connect(
+        name.clone(),
+        tier_name(tier).to_owned(),
+        slots,
+        cached_projects,
+    );
     tracing::info!(%worker_id, %name, slots, ?tier, "compile worker connected");
     let (mut sink, mut stream) = socket.split();
     let welcome = serde_json::to_string(&ServerMessage::Welcome { worker_id }).unwrap_or_default();

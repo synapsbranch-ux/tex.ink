@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE plan_grants SET revoked_at = now()\n             WHERE id = $1 AND workspace_id = $2 AND revoked_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a90bb9e78b84f079a32dd845552439cc8c6d7740c7bd89df0dcfd1b55e5c745f"
+}

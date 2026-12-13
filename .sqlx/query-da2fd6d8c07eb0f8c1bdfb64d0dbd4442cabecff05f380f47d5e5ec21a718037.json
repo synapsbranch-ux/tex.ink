@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(a.user_id::text, '') AS \"key!\",\n                      COALESCE(u.email, 'deleted account') AS \"label!\", count(*) AS \"calls!\",\n                      COALESCE(sum(a.prompt_tokens), 0)::bigint AS \"prompt_tokens!\",\n                      COALESCE(sum(a.completion_tokens), 0)::bigint AS \"completion_tokens!\",\n                      COALESCE(sum(a.cost_micro_usd), 0)::bigint AS \"cost_micro_usd!\"\n               FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id\n               WHERE a.created_at >= $1\n               GROUP BY a.user_id, u.email ORDER BY 6 DESC LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "label!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "calls!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "prompt_tokens!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "completion_tokens!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "cost_micro_usd!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "da2fd6d8c07eb0f8c1bdfb64d0dbd4442cabecff05f380f47d5e5ec21a718037"
+}

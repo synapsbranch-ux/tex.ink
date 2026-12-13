@@ -65,6 +65,9 @@ struct Inner {
     shutdown: CancellationToken,
 }
 
+/// How often worker rows are refreshed for the admin console.
+const HEARTBEAT: Duration = Duration::from_secs(20);
+
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
@@ -97,8 +100,18 @@ impl Scheduler {
     /// Runs the dispatcher, the notification listener and the reaper until
     /// [`Scheduler::shutdown`].
     pub async fn run(self) {
+        if let Err(error) = self
+            .inner
+            .db
+            .admin()
+            .workers_reset(&self.inner.options.origin)
+            .await
+        {
+            tracing::warn!(%error, "could not clear this server's worker rows");
+        }
         let listener = tokio::spawn(self.clone().listen());
         let reaper = tokio::spawn(self.clone().reap());
+        let heartbeat = tokio::spawn(self.clone().heartbeat());
         let shutdown = self.inner.shutdown.clone();
         loop {
             self.dispatch().await;
@@ -110,6 +123,36 @@ impl Scheduler {
         }
         listener.abort();
         reaper.abort();
+        heartbeat.abort();
+    }
+
+    /// Keeps this server's rows in `compile_workers` current, so the admin
+    /// console of any replica sees every connected worker and its load.
+    async fn heartbeat(self) {
+        let mut interval = tokio::time::interval(HEARTBEAT);
+        loop {
+            interval.tick().await;
+            self.report_workers().await;
+        }
+    }
+
+    async fn report_workers(&self) {
+        let workers = lock(&self.inner.registry).presence();
+        let admin = self.inner.db.admin();
+        for (id, name, tier, slots, running, draining) in workers {
+            let presence = texink_db::admin::WorkerPresence {
+                id,
+                name: &name,
+                server_origin: &self.inner.options.origin,
+                tier: &tier,
+                slots: i32::try_from(slots).unwrap_or(i32::MAX),
+                running: i32::try_from(running).unwrap_or(i32::MAX),
+                draining,
+            };
+            if let Err(error) = admin.worker_seen(&presence).await {
+                tracing::debug!(%error, "could not record a worker");
+            }
+        }
     }
 
     /// Stops scheduling, stops this server's jobs and puts them back in
@@ -126,6 +169,15 @@ impl Scheduler {
         };
         for job in jobs {
             self.requeue(job).await;
+        }
+        if let Err(error) = self
+            .inner
+            .db
+            .admin()
+            .workers_reset(&self.inner.options.origin)
+            .await
+        {
+            tracing::debug!(%error, "could not clear this server's worker rows");
         }
     }
 
@@ -305,6 +357,7 @@ impl Scheduler {
     pub(crate) fn connect(
         &self,
         name: String,
+        tier: String,
         slots: u32,
         cached: Vec<Uuid>,
     ) -> (Uuid, mpsc::UnboundedReceiver<ServerMessage>) {
@@ -314,6 +367,7 @@ impl Scheduler {
             id,
             Connected {
                 name,
+                tier,
                 slots,
                 running: Default::default(),
                 cached: cached.into_iter().collect(),
@@ -322,11 +376,16 @@ impl Scheduler {
             },
         );
         self.wake();
+        let this = self.clone();
+        tokio::spawn(async move { this.report_workers().await });
         (id, rx)
     }
 
     pub(crate) async fn disconnect(&self, worker: Uuid) {
         let jobs = lock(&self.inner.registry).remove(worker);
+        if let Err(error) = self.inner.db.admin().worker_gone(worker).await {
+            tracing::debug!(%error, "could not forget a worker");
+        }
         for job in jobs {
             tracing::warn!(compile = %job, "worker left during a compile; requeueing");
             self.requeue(job).await;

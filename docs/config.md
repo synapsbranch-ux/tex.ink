@@ -9,6 +9,7 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `server.public_url` | `http://localhost:8080` | | Public origin of the installation |
 | `server.internal_url` | `http://<bind>` | | URL other servers use to reach this one; collaboration sockets are relayed to the server that owns a live document |
 | `server.web_dir` | none | | Directory of the built web app served at `/` |
+| `server.admin_dir` | none | | Directory of the built admin console served at `/admin`. Admins need the `admin` role in Zitadel and must sign in with a second factor; register `<public_url>/admin/auth/callback` as a redirect URI on the web client |
 | `server.request_timeout_secs` | `30` | | Request timeout |
 | `server.shutdown_grace_secs` | `20` | | Time allowed to drain on shutdown |
 | `database.url` | local `texink` database | yes | PostgreSQL connection URL |

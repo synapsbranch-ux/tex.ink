@@ -1,0 +1,159 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.name, p.owner_id, o.email AS owner_email, p.workspace_id,\n                      w.name AS workspace_name, w.kind::text AS \"workspace_kind!\",\n                      (SELECT count(*) FROM project_members m WHERE m.project_id = p.id) AS \"members!\",\n                      (SELECT COALESCE(sum(e.size), 0)::bigint FROM project_entries e\n                        WHERE e.project_id = p.id) AS \"size!\",\n                      CASE WHEN om.trashed_at IS NOT NULL THEN 'trashed'\n                           WHEN om.archived_at IS NOT NULL THEN 'archived'\n                           ELSE 'active' END AS \"state!\",\n                      EXISTS (SELECT 1 FROM collab_leases l\n                               WHERE l.project_id = p.id AND l.expires_at > now()) AS \"open!\",\n                      p.last_activity_at, p.created_at,\n                      count(*) OVER () AS \"total!\"\n               FROM projects p\n               JOIN users o ON o.id = p.owner_id\n               JOIN workspaces w ON w.id = p.workspace_id\n               LEFT JOIN project_members om ON om.project_id = p.id AND om.user_id = p.owner_id\n               WHERE ($1::text IS NULL OR p.name ILIKE $1 OR o.email ILIKE $1 OR p.id::text = $2)\n                 AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM project_members m\n                                                   WHERE m.project_id = p.id AND m.user_id = $3))\n                 AND ($4::uuid IS NULL OR p.workspace_id = $4)\n               ORDER BY p.last_activity_at DESC\n               LIMIT $5 OFFSET $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "projects",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "projects",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "owner_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "projects",
+            "name": "owner_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "owner_email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "workspace_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "projects",
+            "name": "workspace_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "workspace_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "workspace_kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "members!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "size!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "open!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "last_activity_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "projects",
+            "name": "last_activity_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "projects",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "cf067b72cb27a5a9e75327b08fcb7afc769a3d0e4c9d9b684fa691c23274083d"
+}

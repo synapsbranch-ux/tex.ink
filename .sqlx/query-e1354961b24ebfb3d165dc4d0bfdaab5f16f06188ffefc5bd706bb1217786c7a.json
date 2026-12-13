@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM system_banners\n                WHERE (starts_at > now() - make_interval(secs => $1) AND starts_at <= now()\n                       AND starts_at > created_at + interval '5 seconds')\n                   OR (ends_at > now() - make_interval(secs => $1) AND ends_at <= now()))\n               AS \"changed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "changed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e1354961b24ebfb3d165dc4d0bfdaab5f16f06188ffefc5bd706bb1217786c7a"
+}

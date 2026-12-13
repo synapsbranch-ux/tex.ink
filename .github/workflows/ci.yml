@@ -100,6 +100,7 @@ jobs:
         run: |
           cargo build --quiet --locked -p texink-server -p texink-compiler -p texink-cli
           pnpm --filter @texink/web build
+          pnpm --filter @texink/admin build
           pnpm --filter @texink/e2e exec playwright install --with-deps chromium
           E2E_SERVER_BIN="$GITHUB_WORKSPACE/target/debug/texink-server" \
           E2E_COMPILER_BIN="$GITHUB_WORKSPACE/target/debug/texink-compiler" \

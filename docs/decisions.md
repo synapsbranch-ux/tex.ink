@@ -292,3 +292,11 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - "Sign in with your company" asks `/sso/discover?email=` for the team's org and starts the normal sign-in with the scope `urn:zitadel:iam:org:id:<org>`, so Zitadel shows that organization's login.
 - The Zitadel management field names were taken from the documented v1/v2 API and are tested against a fake. They need one check on a real Zitadel before launch.
 - Custom contract plans for institutions are set from the admin console (D1) rather than a separate flow.
+
+## Admin console (D1)
+
+- The admin console is its own SvelteKit app (`apps/admin`), served by texink-server at `/admin` from `server.admin_dir`. It shares the web client's Zitadel client and stores its session under a separate `admin:` sessionStorage prefix, so an admin tab never mixes with the product tab.
+- Admin access is the Zitadel project role `admin` plus a multi-factor `amr` claim on the current token. Personal access tokens can never reach admin routes. The console asks for a fresh sign-in when the second factor is missing.
+- Every admin change (ban, credits, plan grants and revocations, plan edits, banners) writes one `admin_audit` row with actor, target and details; the log exports to CSV with spreadsheet formulas defused.
+- Statistics come from Postgres only: `user_activity_days` (one row per user per active day, written at sign-in) and `platform_snapshots` (hourly job `admin.snapshot`). Storage counts the size of project files and documents.
+- Compile workers report presence every 20 s to `compile_workers`; a worker silent for 90 s shows as offline.

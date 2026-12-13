@@ -1,0 +1,121 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.id, w.name, w.created_at,\n                      (SELECT count(*) FROM workspace_members m WHERE m.workspace_id = w.id) AS \"members!\",\n                      (SELECT count(*) FROM projects p WHERE p.workspace_id = w.id) AS \"projects!\",\n                      s.plan AS \"plan?\", s.status::text AS \"status?\", s.seats AS \"seats?\",\n                      ARRAY(SELECT d.domain FROM team_domains d\n                             WHERE d.workspace_id = w.id AND d.verified_at IS NOT NULL\n                             ORDER BY d.domain) AS \"domains!\",\n                      EXISTS (SELECT 1 FROM team_identity_providers i\n                               WHERE i.workspace_id = w.id) AS \"sso!\",\n                      count(*) OVER () AS \"total!\"\n               FROM workspaces w\n               LEFT JOIN LATERAL (SELECT plan, status, seats FROM subscriptions\n                                   WHERE workspace_id = w.id ORDER BY created_at DESC LIMIT 1) s ON true\n               WHERE w.kind = 'team'\n                 AND ($1::text IS NULL OR w.name ILIKE $1 OR w.id::text = $2\n                      OR EXISTS (SELECT 1 FROM team_domains d\n                                  WHERE d.workspace_id = w.id AND d.domain ILIKE $1))\n               ORDER BY w.created_at DESC\n               LIMIT $3 OFFSET $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "members!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "projects!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "status?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "seats?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "seats"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "domains!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "sso!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      null,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "388613b367d58d493439331b78e519c9b491513fed3c359d9bac2f56a1d4bbc1"
+}

@@ -4,6 +4,375 @@
  */
 
 export interface paths {
+    "/api/v1/admin/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI usage and provider cost by day, model, operation and user. */
+        get: operations["ai_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin actions, newest first, with actor, target and time. */
+        get: operations["audit_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The audit log as CSV, with the same filters as the list. */
+        get: operations["audit_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_banners"];
+        put?: never;
+        /**
+         * Publishes a system banner. One that starts now appears at once in every
+         *     open session; a scheduled one appears when it starts.
+         */
+        post: operations["publish_banner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Ends a live banner, or cancels a scheduled one. */
+        delete: operations["end_banner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The platform right now: sign-ups, active users, open projects, compiles
+         *     and queue wait, storage and AI spend.
+         */
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every plan, custom contract plans included, with how many workspaces use it. */
+        get: operations["list_plans"];
+        put?: never;
+        /**
+         * Adds a custom contract plan, for an institution with its own limits.
+         *     Assign it with a plan grant.
+         */
+        post: operations["create_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{plan}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changes a plan's limits. Every workspace on the plan gets the new limits
+         *     on its next request.
+         */
+        put: operations["update_plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_projects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A project with its owner, members, size, compile history and state. */
+        get: operations["get_project"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The overview figures per day, for the statistics charts. */
+        get: operations["stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_teams"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/teams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A team or institution with members, seats, subscription, usage and its
+         *     effective (possibly custom) limits.
+         */
+        get: operations["get_team"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A user with their plan and how it was resolved, usage against limits,
+         *     projects, AI usage, grants and the admin actions taken on the account.
+         */
+        get: operations["get_user"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bans an account: every request is refused and open editing sessions
+         *     close at once.
+         */
+        post: operations["ban_user"];
+        /** Lifts a ban. */
+        delete: operations["unban_user"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Connected compile workers with their sandbox tier, slots and load, and
+         *     the queue.
+         */
+        get: operations["workers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces/{id}/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grants bonus AI credits to a workspace (a user's personal workspace or a
+         *     team). Bonus credits carry over between months.
+         */
+        post: operations["grant_credits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces/{id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grants a plan by hand to a workspace. The best active plan applies, so a
+         *     grant above the paid plan takes effect at once.
+         */
+        post: operations["grant_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces/{id}/grants/{grant}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Ends a manual plan grant now. */
+        delete: operations["revoke_plan_grant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/banners": {
         parameters: {
             query?: never;
@@ -2765,6 +3134,58 @@ export interface components {
         AddDomain: {
             domain: string;
         };
+        AdminProjectDetail: {
+            /** @description The latest compiles, newest first. */
+            compiles: components["schemas"]["CompileRow"][];
+            /**
+             * Format: int64
+             * @description Text documents and other files.
+             */
+            docs: number;
+            /** Format: int64 */
+            files: number;
+            members: components["schemas"]["MemberRow"][];
+            project: components["schemas"]["ProjectRow"];
+        };
+        AdminTeamDetail: {
+            audit: components["schemas"]["AuditEntry"][];
+            credit_grants: components["schemas"]["CreditGrantRow"][];
+            credits: components["schemas"]["CreditBalance"];
+            entitlements: components["schemas"]["Entitlements"];
+            grants: components["schemas"]["GrantRow"][];
+            members: components["schemas"]["MemberRow"][];
+            projects: components["schemas"]["ProjectRow"][];
+            subscriptions: components["schemas"]["SubscriptionRow"][];
+            team: components["schemas"]["TeamRow"];
+            usage: components["schemas"]["WorkspaceUsage"];
+        };
+        AdminUserDetail: {
+            /**
+             * Format: int64
+             * @description Days active in the last 30.
+             */
+            active_days_30: number;
+            /** @description AI usage by operation this month. */
+            ai_month: components["schemas"]["AiUsageRow"][];
+            /** @description Admin actions on this account and its personal workspace. */
+            audit: components["schemas"]["AuditEntry"][];
+            credit_grants: components["schemas"]["CreditGrantRow"][];
+            credits: components["schemas"]["CreditBalance"];
+            /** @description The effective plan and how it was resolved. */
+            entitlements: components["schemas"]["Entitlements"];
+            grants: components["schemas"]["GrantRow"][];
+            /** @description Projects the user is a member of, most recent first. */
+            projects: components["schemas"]["ProjectRow"][];
+            subscriptions: components["schemas"]["SubscriptionRow"][];
+            teams: components["schemas"]["TeamRef"][];
+            usage: components["schemas"]["WorkspaceUsage"];
+            user: components["schemas"]["UserRow"];
+            /**
+             * Format: uuid
+             * @description The personal workspace, target of plan and credit grants.
+             */
+            workspace_id: string;
+        };
         /** @description What happened during a run, as streamed to the browser. */
         AgentEvent: {
             /** Format: uuid */
@@ -2847,6 +3268,15 @@ export interface components {
             /** @description Text selected in the editor. */
             selection?: string | null;
         };
+        AiReport: {
+            by_day: components["schemas"]["AiUsageRow"][];
+            by_model: components["schemas"]["AiUsageRow"][];
+            by_operation: components["schemas"]["AiUsageRow"][];
+            /** @description The 50 heaviest users. */
+            by_user: components["schemas"]["AiUsageRow"][];
+            /** Format: int32 */
+            days: number;
+        };
         /** @description What the editor needs to show the AI controls. */
         AiStatus: {
             /** @description AI can be used now. */
@@ -2857,6 +3287,47 @@ export interface components {
             reason?: components["schemas"]["Unavailable"] | null;
             /** @description The credits are a team's shared pool. */
             team_pool: boolean;
+        };
+        /** @description AI usage summed over a group (a user, a model, a day, an operation). */
+        AiUsageRow: {
+            /** Format: int64 */
+            calls: number;
+            /** Format: int64 */
+            completion_tokens: number;
+            /** Format: int64 */
+            cost_micro_usd: number;
+            /** @description The user id, model id, `YYYY-MM-DD` day or operation. */
+            key: string;
+            /** @description A readable name: the user's email for users, else the key. */
+            label: string;
+            /** Format: int64 */
+            prompt_tokens: number;
+        };
+        /** @description One admin action. */
+        AuditEntry: {
+            action: string;
+            actor_email: string;
+            /** Format: uuid */
+            actor_id?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            detail: Record<string, never>;
+            /** Format: uuid */
+            id: string;
+            target_id: string;
+            target_kind: string;
+            target_label: string;
+        };
+        AuditPage: {
+            /** @description Every action in the log, for the filter menu. */
+            actions: string[];
+            items: components["schemas"]["AuditEntry"][];
+            /** Format: int64 */
+            total: number;
+        };
+        BanBody: {
+            /** @description Shown to the user when they try to sign in. */
+            reason: string;
         };
         Banner: {
             /** Format: date-time */
@@ -2869,6 +3340,40 @@ export interface components {
             message: string;
             /** Format: date-time */
             starts_at: string;
+        };
+        BannerBody: {
+            /**
+             * Format: date-time
+             * @description When it stops showing; it stays until ended when absent.
+             */
+            ends_at?: string | null;
+            /** @description `info`, `warning` or `critical`. */
+            level: string;
+            /** @description An `https://` address or a path in the app. */
+            link_url?: string | null;
+            message: string;
+            /**
+             * Format: date-time
+             * @description When it starts showing; now when absent.
+             */
+            starts_at?: string | null;
+        };
+        /** @description A system banner, past, live or scheduled. */
+        BannerRow: {
+            /** Format: date-time */
+            created_at: string;
+            created_by: string;
+            /** Format: date-time */
+            ends_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            level: string;
+            link_url?: string | null;
+            message: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** @description `scheduled`, `live` or `ended`. */
+            status: string;
         };
         BillingInfo: {
             /** @description Paid plans can be bought on this installation. */
@@ -3079,6 +3584,25 @@ export interface components {
             pdf?: string | null;
             synctex?: string | null;
         };
+        /** @description A compile in a project's history. */
+        CompileRow: {
+            auto: boolean;
+            detail?: string | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            engine: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            pages?: number | null;
+            /** Format: date-time */
+            queued_at: string;
+            requested_by_email?: string | null;
+            state: string;
+            /** Format: int64 */
+            wait_ms?: number | null;
+            worker_name?: string | null;
+        };
         /** @enum {string} */
         CompileStatus: "queued" | "running" | "succeeded" | "failed" | "timed_out" | "stopped" | "errored" | "replaced";
         /** @enum {string} */
@@ -3238,6 +3762,54 @@ export interface components {
              * @description Spent from the allowance this month.
              */
             used_millicredits: number;
+        };
+        /** @description Bonus credits given by an admin. */
+        CreditGrantRow: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: double */
+            credits: number;
+            granted_by_email?: string | null;
+            /** Format: uuid */
+            id: string;
+            reason: string;
+        };
+        CreditsBody: {
+            /**
+             * Format: double
+             * @description Bonus credits to add; negative takes credits back. One credit is
+             *     0.01 USD of provider cost.
+             */
+            credits: number;
+            reason: string;
+        };
+        /** @description One day of the statistics charts. */
+        DayStat: {
+            /** Format: int64 */
+            active_users: number;
+            /** Format: int64 */
+            ai_calls: number;
+            /** Format: int64 */
+            ai_cost_micro_usd: number;
+            /** Format: int64 */
+            compile_failures: number;
+            /** Format: int64 */
+            compiles: number;
+            /** @description `YYYY-MM-DD`, UTC. */
+            day: string;
+            /** Format: int64 */
+            projects_created: number;
+            /** Format: double */
+            queue_wait_avg_ms?: number | null;
+            /** Format: int64 */
+            signups: number;
+            /**
+             * Format: int64
+             * @description From the daily snapshot; absent for days before snapshots began.
+             */
+            storage_bytes?: number | null;
+            /** Format: int64 */
+            total_users?: number | null;
         };
         DeleteAccount: {
             /** @description The account's email address, typed again to confirm. */
@@ -3447,6 +4019,37 @@ export interface components {
             login?: string | null;
             name?: string | null;
         };
+        GrantBody: {
+            /**
+             * Format: date-time
+             * @description When the grant ends; open-ended when absent.
+             */
+            ends_at?: string | null;
+            /** @description A plan id from `plan_limits`, custom contract plans included. */
+            plan: string;
+            reason: string;
+            /**
+             * Format: int32
+             * @description Seats, for per-seat plans. Default 1.
+             */
+            seats?: number | null;
+        };
+        /** @description A manual plan grant, revoked ones included. */
+        GrantRow: {
+            /** Format: date-time */
+            ends_at?: string | null;
+            granted_by_email?: string | null;
+            /** Format: uuid */
+            id: string;
+            plan: string;
+            reason: string;
+            /** Format: date-time */
+            revoked_at?: string | null;
+            /** Format: int32 */
+            seats: number;
+            /** Format: date-time */
+            starts_at: string;
+        };
         HealthStatus: {
             status: string;
             version: string;
@@ -3587,6 +4190,20 @@ export interface components {
             /** @description This member is the caller. */
             you: boolean;
         };
+        /** @description A member of a project or a team, as the console shows them. */
+        MemberRow: {
+            display_name: string;
+            email: string;
+            /** Format: date-time */
+            joined_at: string;
+            /** Format: date-time */
+            last_seen_at?: string | null;
+            role: string;
+            /** Format: uuid */
+            user_id: string;
+            /** @description Project members only: the access comes from the team setting. */
+            via_team: boolean;
+        };
         MemberUsageView: {
             /**
              * Format: double
@@ -3715,6 +4332,65 @@ export interface components {
         Order: "asc" | "desc";
         /** @enum {string} */
         OrderStatus: "pending_payment" | "paid" | "submitted" | "in_production" | "shipped" | "canceled" | "refunded" | "failed";
+        /** @description The platform right now. */
+        Overview: {
+            /**
+             * Format: int64
+             * @description Users who used the app in the last 30 days.
+             */
+            active_30d: number;
+            /**
+             * Format: int64
+             * @description Users who used the app today (UTC).
+             */
+            active_today: number;
+            /** Format: int64 */
+            ai_calls_month: number;
+            /**
+             * Format: int64
+             * @description Provider cost of AI calls this month, in millionths of a dollar.
+             */
+            ai_cost_month_micro_usd: number;
+            /** Format: int64 */
+            banned: number;
+            /** Format: int64 */
+            compile_failures_24h: number;
+            /** Format: int64 */
+            compiles_24h: number;
+            /** Format: int64 */
+            compiles_queued: number;
+            /** Format: int64 */
+            compiles_running: number;
+            /**
+             * Format: int64
+             * @description Projects with a live editing session now.
+             */
+            open_projects: number;
+            /** Format: int64 */
+            projects: number;
+            /**
+             * Format: double
+             * @description Median wait between queueing and start over the last hour.
+             */
+            queue_wait_p50_ms?: number | null;
+            /** Format: double */
+            queue_wait_p95_ms?: number | null;
+            /** Format: int64 */
+            signups_30d: number;
+            /** Format: int64 */
+            signups_7d: number;
+            /**
+             * Format: int64
+             * @description Bytes of stored files (each distinct file counted once).
+             */
+            storage_bytes: number;
+            /** Format: int64 */
+            users: number;
+            /** Format: int64 */
+            worker_slots: number;
+            /** Format: int64 */
+            workers: number;
+        };
         /** @description A member's own key, as their account page shows it (never the key itself). */
         OwnKey: {
             /** Format: date-time */
@@ -3746,6 +4422,83 @@ export interface components {
             server_ai: boolean;
             /** @description Saving a key is possible on this server. */
             supported: boolean;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_ProjectRow: {
+            items: {
+                /** Format: date-time */
+                created_at: string;
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                last_activity_at: string;
+                /** Format: int64 */
+                members: number;
+                name: string;
+                /** @description Someone has the project open now. */
+                open: boolean;
+                owner_email: string;
+                /** Format: uuid */
+                owner_id: string;
+                /** Format: int64 */
+                size_bytes: number;
+                /** @description `active`, `archived` or `trashed`, as the owner filed it. */
+                state: string;
+                /** Format: uuid */
+                workspace_id: string;
+                /** @description `personal` or `team`. */
+                workspace_kind: string;
+                workspace_name: string;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_TeamRow: {
+            items: {
+                /** Format: date-time */
+                created_at: string;
+                /** @description Verified email domains. */
+                domains: string[];
+                /** Format: uuid */
+                id: string;
+                /** Format: int64 */
+                members: number;
+                name: string;
+                /** Format: int64 */
+                projects: number;
+                /** Format: int32 */
+                seats?: number | null;
+                sso: boolean;
+                /** @description The newest subscription's plan and status, if any. */
+                subscription_plan?: string | null;
+                subscription_status?: string | null;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_UserRow: {
+            items: {
+                ban_reason?: string | null;
+                /** Format: date-time */
+                banned_at?: string | null;
+                /** Format: date-time */
+                created_at: string;
+                display_name: string;
+                email: string;
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                last_seen_at?: string | null;
+                /**
+                 * Format: int64
+                 * @description Projects the user owns.
+                 */
+                projects: number;
+            }[];
+            /** Format: int64 */
+            total: number;
         };
         PendingInvitation: {
             email: string;
@@ -3793,6 +4546,53 @@ export interface components {
              * Format: int32
              * @description Monthly price when billed annually.
              */
+            price_annual_monthly_cents: number;
+            /** Format: int32 */
+            price_monthly_cents: number;
+            /** Format: int64 */
+            storage_bytes: number;
+            /** Format: int64 */
+            storage_bytes_per_seat: number;
+            team_features: boolean;
+            zotero: boolean;
+        };
+        /**
+         * @description A row of `plan_limits`. `null` limits are unlimited; per-seat plans
+         *     multiply credits, images and per-seat storage by seats.
+         */
+        PlanRow: {
+            /** Format: int32 */
+            ai_credits_monthly: number;
+            /** Format: int32 */
+            collaborators_per_project?: number | null;
+            /** Format: int32 */
+            compile_timeout_secs: number;
+            /** Format: int32 */
+            compile_weight: number;
+            /** Format: int32 */
+            concurrent_compiles: number;
+            /** @description A contract plan, not on the pricing page. */
+            custom?: boolean;
+            display_name: string;
+            github_sync: boolean;
+            /** Format: int32 */
+            history_days?: number | null;
+            /** Format: int32 */
+            images_monthly: number;
+            /**
+             * Format: int64
+             * @description Workspaces on this plan now (subscriptions and grants). Ignored on
+             *     writes.
+             */
+            in_use?: number;
+            /** Format: int32 */
+            max_projects?: number | null;
+            mcp_write: boolean;
+            per_seat: boolean;
+            /** Format: int32 */
+            personal_access_tokens: number;
+            plan: string;
+            /** Format: int32 */
             price_annual_monthly_cents: number;
             /** Format: int32 */
             price_monthly_cents: number;
@@ -4050,6 +4850,32 @@ export interface components {
          * @enum {string}
          */
         ProjectRole: "viewer" | "reviewer" | "editor" | "owner";
+        /** @description A project in the console's lists. */
+        ProjectRow: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_activity_at: string;
+            /** Format: int64 */
+            members: number;
+            name: string;
+            /** @description Someone has the project open now. */
+            open: boolean;
+            owner_email: string;
+            /** Format: uuid */
+            owner_id: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description `active`, `archived` or `trashed`, as the owner filed it. */
+            state: string;
+            /** Format: uuid */
+            workspace_id: string;
+            /** @description `personal` or `team`. */
+            workspace_kind: string;
+            workspace_name: string;
+        };
         ProjectTeam: {
             access?: components["schemas"]["ProjectRole"] | null;
             /** @description The caller may change these settings (project owner or team admin). */
@@ -4115,6 +4941,27 @@ export interface components {
             files: string[];
             /** @description Files too large for GitHub, left out of the commit. */
             skipped: string[];
+        };
+        /** @description The compile queue now. */
+        QueueState: {
+            /**
+             * Format: int64
+             * @description How long the oldest queued compile has waited.
+             */
+            oldest_wait_ms?: number | null;
+            /** Format: int64 */
+            queued: number;
+            /** Format: int64 */
+            running: number;
+            /**
+             * Format: int64
+             * @description Compiles started in the last hour.
+             */
+            started_1h: number;
+            /** Format: double */
+            wait_p50_ms?: number | null;
+            /** Format: double */
+            wait_p95_ms?: number | null;
         };
         /** @enum {string} */
         QuickAction: "ask" | "rephrase" | "shorten" | "translate" | "complete" | "table" | "explain_error" | "fix_error";
@@ -4362,6 +5209,21 @@ export interface components {
              */
             used_bytes: number;
         };
+        /** @description A subscription as the console shows it. */
+        SubscriptionRow: {
+            cancel_at_period_end: boolean;
+            /** Format: date-time */
+            current_period_end: string;
+            /** Format: date-time */
+            grace_until?: string | null;
+            /** Format: uuid */
+            id: string;
+            period: string;
+            plan: string;
+            /** Format: int32 */
+            seats: number;
+            status: string;
+        };
         SubscriptionView: {
             cancel_at_period_end: boolean;
             /** Format: date-time */
@@ -4499,11 +5361,38 @@ export interface components {
             /** Format: int64 */
             trashed: number;
         };
+        /** @description A team the user belongs to. */
+        TeamRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: string;
+        };
         TeamRoleBody: {
             role: components["schemas"]["TeamRoleName"];
         };
         /** @enum {string} */
         TeamRoleName: "admin" | "member";
+        /** @description A team in the console's list. */
+        TeamRow: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description Verified email domains. */
+            domains: string[];
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            members: number;
+            name: string;
+            /** Format: int64 */
+            projects: number;
+            /** Format: int32 */
+            seats?: number | null;
+            sso: boolean;
+            /** @description The newest subscription's plan and status, if any. */
+            subscription_plan?: string | null;
+            subscription_status?: string | null;
+        };
         TeamSuggestion: {
             /** @description `invite`: join at once; `request`: ask an admin. */
             policy: components["schemas"]["JoinPolicy"];
@@ -4690,6 +5579,25 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /** @description A user in the console's list. */
+        UserRow: {
+            ban_reason?: string | null;
+            /** Format: date-time */
+            banned_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            email: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_seen_at?: string | null;
+            /**
+             * Format: int64
+             * @description Projects the user owns.
+             */
+            projects: number;
+        };
         VersionChanges: {
             /**
              * @description What the changes are measured against: `previous` (the version
@@ -4730,6 +5638,28 @@ export interface components {
         };
         /** @enum {string} */
         View: "all" | "owned" | "shared" | "archived" | "trash";
+        /** @description A connected compile worker. */
+        WorkerRow: {
+            /** Format: date-time */
+            connected_at: string;
+            draining: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            name: string;
+            /** Format: int32 */
+            running: number;
+            server_origin: string;
+            /** Format: int32 */
+            slots: number;
+            /** @description `gvisor`, `namespaces` or `plain`. */
+            tier: string;
+        };
+        WorkersReport: {
+            queue: components["schemas"]["QueueState"];
+            workers: components["schemas"]["WorkerRow"][];
+        };
         Workspace: {
             /** @description The caller administers this workspace. */
             admin: boolean;
@@ -4737,6 +5667,22 @@ export interface components {
             id: string;
             name: string;
             personal: boolean;
+        };
+        /** @description What a workspace uses, against its limits. */
+        WorkspaceUsage: {
+            /**
+             * Format: int64
+             * @description AI calls and their provider cost this month.
+             */
+            ai_calls_month: number;
+            /** Format: int64 */
+            ai_cost_month_micro_usd: number;
+            /** Format: int64 */
+            personal_access_tokens: number;
+            /** Format: int64 */
+            projects: number;
+            /** Format: int64 */
+            storage_bytes: number;
         };
         ZoteroAccount: {
             /** @description Zotero is set up on this installation. */
@@ -4832,6 +5778,721 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ai_usage: {
+        parameters: {
+            query?: {
+                /** @description Days back from today, 1 to 366. Default 30. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiReport"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    audit_log: {
+        parameters: {
+            query?: {
+                /** @description Matches the actor, the target's name or the action, or a target id. */
+                q?: string;
+                action?: string;
+                /** @description `user`, `workspace`, `plan` or `banner`. */
+                target_kind?: string;
+                target_id?: string;
+                /** @description From this moment (RFC 3339). */
+                since?: string;
+                /** @description Before this moment (RFC 3339). */
+                until?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    audit_csv: {
+        parameters: {
+            query?: {
+                /** @description Matches the actor, the target's name or the action, or a target id. */
+                q?: string;
+                action?: string;
+                /** @description `user`, `workspace`, `plan` or `banner`. */
+                target_kind?: string;
+                target_id?: string;
+                /** @description From this moment (RFC 3339). */
+                since?: string;
+                /** @description Before this moment (RFC 3339). */
+                until?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_banners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BannerRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    publish_banner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BannerBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BannerRow"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    end_banner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BannerRow"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRow"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRow"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRow"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRow"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRow"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_projects: {
+        parameters: {
+            query?: {
+                /** @description Matches the project name or the owner's email, or a project id. */
+                q?: string;
+                /** @description Only projects this user is a member of. */
+                user?: string;
+                /** @description Only projects of this workspace. */
+                workspace?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProjectRow"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProjectDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats: {
+        parameters: {
+            query?: {
+                /** @description Days back from today, 1 to 366. Default 30. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayStat"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_teams: {
+        parameters: {
+            query?: {
+                /** @description Search text. */
+                q?: string;
+                /** @description Page number, from 1. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TeamRow"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTeamDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_users: {
+        parameters: {
+            query?: {
+                /** @description Matches the email or the name, or a user id exactly. */
+                q?: string;
+                /** @description Only banned accounts. */
+                banned?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UserRow"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ban_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BanBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRow"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    unban_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRow"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    workers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkersReport"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    grant_credits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditBalance"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    grant_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entitlements"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    revoke_plan_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                grant: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entitlements"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_banners: {
         parameters: {
             query?: never;

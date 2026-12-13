@@ -18,6 +18,7 @@ pub struct ApiDoc;
 pub fn document() -> utoipa::openapi::OpenApi {
     let mut doc = ApiDoc::openapi();
     doc.merge(texink_api::ApiDoc::openapi());
+    doc.merge(texink_admin::ApiDoc::openapi());
     doc
 }
 

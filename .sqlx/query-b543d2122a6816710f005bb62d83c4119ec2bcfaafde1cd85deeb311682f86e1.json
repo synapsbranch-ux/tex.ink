@@ -1,0 +1,103 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH d AS (\n                 SELECT generate_series((now() AT TIME ZONE 'UTC')::date - ($1::int - 1),\n                                        (now() AT TIME ZONE 'UTC')::date, interval '1 day')::date AS day\n               )\n               SELECT to_char(d.day, 'YYYY-MM-DD') AS \"day!\",\n                 (SELECT count(*) FROM users u\n                   WHERE (u.created_at AT TIME ZONE 'UTC')::date = d.day) AS \"signups!\",\n                 (SELECT count(*) FROM user_activity_days a WHERE a.day = d.day) AS \"active!\",\n                 (SELECT count(*) FROM projects p\n                   WHERE (p.created_at AT TIME ZONE 'UTC')::date = d.day) AS \"projects!\",\n                 (SELECT count(*) FROM compiles c\n                   WHERE c.queued_at >= d.day::timestamp AT TIME ZONE 'UTC'\n                     AND c.queued_at < (d.day + 1)::timestamp AT TIME ZONE 'UTC') AS \"compiles!\",\n                 (SELECT count(*) FROM compiles c\n                   WHERE c.queued_at >= d.day::timestamp AT TIME ZONE 'UTC'\n                     AND c.queued_at < (d.day + 1)::timestamp AT TIME ZONE 'UTC'\n                     AND c.state IN ('failed', 'timed_out', 'errored')) AS \"failures!\",\n                 (SELECT avg(extract(epoch FROM c.started_at - c.queued_at) * 1000)::float8 FROM compiles c\n                   WHERE c.started_at IS NOT NULL\n                     AND c.queued_at >= d.day::timestamp AT TIME ZONE 'UTC'\n                     AND c.queued_at < (d.day + 1)::timestamp AT TIME ZONE 'UTC') AS \"wait\",\n                 (SELECT count(*) FROM ai_usage x\n                   WHERE x.created_at >= d.day::timestamp AT TIME ZONE 'UTC'\n                     AND x.created_at < (d.day + 1)::timestamp AT TIME ZONE 'UTC') AS \"ai_calls!\",\n                 (SELECT COALESCE(sum(x.cost_micro_usd), 0)::bigint FROM ai_usage x\n                   WHERE x.created_at >= d.day::timestamp AT TIME ZONE 'UTC'\n                     AND x.created_at < (d.day + 1)::timestamp AT TIME ZONE 'UTC') AS \"ai_cost!\",\n                 s.storage_bytes AS \"storage?\",\n                 s.users AS \"total_users?\"\n               FROM d LEFT JOIN platform_snapshots s ON s.day = d.day\n               ORDER BY d.day",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "day!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "signups!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "active!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "projects!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "compiles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "failures!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "wait",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "ai_calls!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "ai_cost!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "storage?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "platform_snapshots",
+            "name": "storage_bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "total_users?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "platform_snapshots",
+            "name": "users"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      true,
+      true
+    ]
+  },
+  "hash": "b543d2122a6816710f005bb62d83c4119ec2bcfaafde1cd85deeb311682f86e1"
+}

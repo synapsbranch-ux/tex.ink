@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT m.id, m.seq, m.author_id, u.display_name AS \"author_name?\",\n                      m.body, m.mentions, m.created_at, m.edited_at\n               FROM chat_messages m LEFT JOIN users u ON u.id = m.author_id\n               WHERE m.project_id = $1 AND m.id = $2",
+  "query": "SELECT m.id AS \"id!\", m.seq AS \"seq!\", m.author_id,\n                      u.display_name AS \"author_name?\", m.body AS \"body!\",\n                      m.mentions AS \"mentions!\", m.created_at AS \"created_at!\", m.edited_at\n               FROM chat_messages m LEFT JOIN users u ON u.id = m.author_id\n               WHERE m.project_id = $1 AND m.id = $2",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "id!",
         "type_info": "Uuid",
         "origin": {
           "Table": {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "seq",
+        "name": "seq!",
         "type_info": "Int8",
         "origin": {
           "Table": {
@@ -49,7 +49,7 @@
       },
       {
         "ordinal": 4,
-        "name": "body",
+        "name": "body!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -60,7 +60,7 @@
       },
       {
         "ordinal": 5,
-        "name": "mentions",
+        "name": "mentions!",
         "type_info": "UuidArray",
         "origin": {
           "Table": {
@@ -71,7 +71,7 @@
       },
       {
         "ordinal": 6,
-        "name": "created_at",
+        "name": "created_at!",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -99,15 +99,15 @@
       ]
     },
     "nullable": [
-      false,
+      true,
+      true,
+      true,
       false,
       true,
       true,
-      false,
-      false,
-      false,
+      true,
       true
     ]
   },
-  "hash": "7c3388c7fbb23c9c70b49549110542215efced01fcd7c3bd8c4ca4b40059e137"
+  "hash": "03369ed46a1b6645cd5e92fa48328df20171ff6ceb5177fd39a1af5c3b041b02"
 }

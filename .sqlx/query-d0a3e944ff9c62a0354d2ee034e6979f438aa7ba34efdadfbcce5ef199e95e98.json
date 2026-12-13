@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_activity_days (user_id, day) VALUES ($1, (now() AT TIME ZONE 'UTC')::date)\n             ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d0a3e944ff9c62a0354d2ee034e6979f438aa7ba34efdadfbcce5ef199e95e98"
+}

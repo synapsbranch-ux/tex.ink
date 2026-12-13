@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO system_banners (id, message, level, link_url, starts_at, ends_at, created_by)\n             VALUES ($1, $2, $3, $4, COALESCE($5, now()), $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b1cfc8ac785efeedf2d230186f045d91b91c899caf0b5a03b3b1209ceeb96666"
+}

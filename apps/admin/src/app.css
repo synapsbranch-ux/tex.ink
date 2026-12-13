@@ -1,0 +1,10 @@
+@import '@texink/ui/theme.css';
+
+/* Chart colours: one series hue per mode, checked for contrast on the card
+   surface (dataviz reference palette, slot 1). */
+:root {
+	--chart-1: #257de0;
+}
+.dark {
+	--chart-1: #338ced;
+}

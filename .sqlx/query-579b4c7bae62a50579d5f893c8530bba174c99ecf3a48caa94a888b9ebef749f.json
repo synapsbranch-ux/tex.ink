@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                 (SELECT count(*) FROM compiles WHERE state = 'queued') AS \"queued!\",\n                 (SELECT count(*) FROM compiles WHERE state = 'running') AS \"running!\",\n                 (SELECT (extract(epoch FROM now() - min(queued_at)) * 1000)::bigint\n                    FROM compiles WHERE state = 'queued') AS \"oldest\",\n                 (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM started_at - queued_at) * 1000)\n                    FROM compiles WHERE started_at > now() - interval '1 hour') AS \"p50\",\n                 (SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY extract(epoch FROM started_at - queued_at) * 1000)\n                    FROM compiles WHERE started_at > now() - interval '1 hour') AS \"p95\",\n                 (SELECT count(*) FROM compiles WHERE started_at > now() - interval '1 hour') AS \"started!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "queued!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "running!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "oldest",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "p50",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "p95",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "started!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "579b4c7bae62a50579d5f893c8530bba174c99ecf3a48caa94a888b9ebef749f"
+}

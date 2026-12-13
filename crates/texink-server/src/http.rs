@@ -68,6 +68,7 @@ fn zitadel(auth: &texink_config::AuthConfig) -> Option<texink_integrations::zita
 pub fn build_router(state: AppState) -> Router {
     let api_context = api_context(&state);
     let api = texink_api::router(api_context.clone())
+        .merge(texink_admin::router().with_state(api_context.clone()))
         .route(
             "/openapi.json",
             get(|| async { Json(crate::openapi::document()) }),
@@ -98,6 +99,24 @@ pub fn build_router(state: AppState) -> Router {
 
     if state.runs(crate::Role::Compile) {
         router = router.merge(texink_compile::router(state.scheduler().clone()));
+    }
+
+    // The admin console is its own single-page app, under /admin.
+    if let Some(dir) = state.config().server.admin_dir.clone() {
+        let index = dir.join("index.html");
+        let html = std::fs::read_to_string(&index).unwrap_or_else(|error| {
+            tracing::error!(path = %index.display(), %error, "admin_dir has no readable index.html");
+            String::new()
+        });
+        let policy = crate::csp::web_policy(state.config(), &html);
+        let admin = ServiceBuilder::new()
+            .layer(SetResponseHeaderLayer::overriding(
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_str(&policy)
+                    .unwrap_or_else(|_| HeaderValue::from_static("default-src 'self'")),
+            ))
+            .service(ServeDir::new(dir).fallback(ServeFile::new(index)));
+        router = router.nest_service("/admin", admin);
     }
 
     if let Some(dir) = state.config().server.web_dir.clone() {

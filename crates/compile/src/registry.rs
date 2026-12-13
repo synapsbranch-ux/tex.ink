@@ -10,6 +10,8 @@ use crate::fair::WorkerView;
 
 pub(crate) struct Connected {
     pub name: String,
+    /// Sandbox tier the worker reported, for the admin console.
+    pub tier: String,
     pub slots: u32,
     pub running: HashSet<Uuid>,
     /// Projects the worker had cached when it connected or built since.
@@ -39,6 +41,24 @@ impl Registry {
             self.jobs.remove(job);
         }
         worker.running.into_iter().collect()
+    }
+
+    /// Every worker as the admin console shows it: (id, name, tier, slots,
+    /// running, draining).
+    pub fn presence(&self) -> Vec<(Uuid, String, String, u32, u32, bool)> {
+        self.workers
+            .iter()
+            .map(|(id, w)| {
+                (
+                    *id,
+                    w.name.clone(),
+                    w.tier.clone(),
+                    w.slots,
+                    w.running.len() as u32,
+                    w.draining,
+                )
+            })
+            .collect()
     }
 
     pub fn has_free_slot(&self) -> bool {

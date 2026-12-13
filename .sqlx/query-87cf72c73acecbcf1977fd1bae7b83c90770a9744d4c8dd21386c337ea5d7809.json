@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO plan_limits (plan, display_name, custom, per_seat, price_monthly_cents,\n                    price_annual_monthly_cents, max_projects, compile_timeout_secs,\n                    concurrent_compiles, compile_weight, collaborators_per_project, history_days,\n                    storage_bytes, storage_bytes_per_seat, ai_credits_monthly, images_monthly,\n                    personal_access_tokens, mcp_write, github_sync, zotero, team_features)\n             VALUES ($1, $2, true, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,\n                     $17, $18, $19, $20)\n             ON CONFLICT (plan) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Bool",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "87cf72c73acecbcf1977fd1bae7b83c90770a9744d4c8dd21386c337ea5d7809"
+}

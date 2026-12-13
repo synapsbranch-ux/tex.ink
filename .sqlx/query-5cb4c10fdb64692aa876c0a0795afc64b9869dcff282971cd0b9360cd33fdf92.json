@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ((SELECT count(*) FROM subscriptions\n                         WHERE plan = $1 AND status IN ('active', 'trialing', 'past_due'))\n                     + (SELECT count(*) FROM plan_grants\n                         WHERE plan = $1 AND revoked_at IS NULL\n                           AND (ends_at IS NULL OR ends_at > now())))::bigint AS \"n!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5cb4c10fdb64692aa876c0a0795afc64b9869dcff282971cd0b9360cd33fdf92"
+}

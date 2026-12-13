@@ -33,6 +33,58 @@ importers:
         specifier: 8.75.0
         version: 8.75.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
 
+  apps/admin:
+    dependencies:
+      '@lucide/svelte':
+        specifier: 1.91.0
+        version: 1.91.0(svelte@5.60.2(@typescript-eslint/types@8.75.0))
+      '@texink/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
+      '@texink/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      mode-watcher:
+        specifier: 1.1.0
+        version: 1.1.0(svelte@5.60.2(@typescript-eslint/types@8.75.0))
+    devDependencies:
+      '@sveltejs/adapter-static':
+        specifier: 4.0.1
+        version: 4.0.1(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0)))(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0)))
+      '@sveltejs/kit':
+        specifier: 3.5.2
+        version: 3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0)))(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: 7.3.3
+        version: 7.3.3(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0))
+      '@tailwindcss/vite':
+        specifier: 4.3.5
+        version: 4.3.5(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0))
+      jsdom:
+        specifier: 31.2.0
+        version: 31.2.0(@napi-rs/canvas@1.2.1)
+      svelte:
+        specifier: 5.60.2
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
+      svelte-check:
+        specifier: 4.8.0
+        version: 4.8.0(picomatch@4.0.7)(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)
+      tailwindcss:
+        specifier: 4.3.5
+        version: 4.3.5
+      tw-animate-css:
+        specifier: 1.4.0
+        version: 1.4.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@22.20.8)(jiti@2.7.0)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.8)(jsdom@31.2.0(@napi-rs/canvas@1.2.1))(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0))
+
   apps/landing:
     dependencies:
       '@lucide/svelte':

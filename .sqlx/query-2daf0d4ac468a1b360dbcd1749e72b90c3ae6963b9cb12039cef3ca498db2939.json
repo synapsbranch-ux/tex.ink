@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM user_activity_days\n               WHERE user_id = $1 AND day > (now() AT TIME ZONE 'UTC')::date - 30",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2daf0d4ac468a1b360dbcd1749e72b90c3ae6963b9cb12039cef3ca498db2939"
+}

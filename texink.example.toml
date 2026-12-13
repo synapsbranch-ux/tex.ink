@@ -10,6 +10,7 @@ public_url = "http://localhost:8080"
 # URL other servers use to reach this one (multi-server setups).
 # internal_url = "http://10.0.0.5:8080"
 # web_dir = "apps/web/build"    # serve the built web app at /
+# admin_dir = "apps/admin/build" # serve the admin console at /admin
 request_timeout_secs = 30
 shutdown_grace_secs = 20
 

@@ -117,6 +117,14 @@ impl Users<'_> {
         )
         .execute(&mut *tx)
         .await?;
+        // Counts the user as active today (admin statistics).
+        sqlx::query!(
+            "INSERT INTO user_activity_days (user_id, day) VALUES ($1, (now() AT TIME ZONE 'UTC')::date)
+             ON CONFLICT DO NOTHING",
+            user.id,
+        )
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         Ok(user)
     }

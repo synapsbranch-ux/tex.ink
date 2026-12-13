@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO compile_workers (id, name, server_origin, tier, slots, running, draining)\n             VALUES ($1, $2, $3, $4, $5, $6, $7)\n             ON CONFLICT (id) DO UPDATE\n               SET running = EXCLUDED.running, draining = EXCLUDED.draining,\n                   slots = EXCLUDED.slots, last_seen_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "32807bca018a738db917bab7337ae7a1962cb098128e4e7483b9cae79203f74b"
+}

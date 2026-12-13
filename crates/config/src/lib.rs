@@ -51,6 +51,9 @@ pub struct ServerConfig {
     pub internal_url: Option<String>,
     /// Directory holding the built web app, served at `/`. Empty disables it.
     pub web_dir: Option<PathBuf>,
+    /// Directory holding the built admin console, served at `/admin`.
+    /// Empty disables it.
+    pub admin_dir: Option<PathBuf>,
     /// Seconds a request may take before it is cancelled.
     pub request_timeout_secs: u64,
     /// Seconds to wait for open work to finish on shutdown.
@@ -539,6 +542,7 @@ impl Default for ServerConfig {
             public_url: "http://localhost:8080".into(),
             internal_url: None,
             web_dir: None,
+            admin_dir: None,
             request_timeout_secs: 30,
             shutdown_grace_secs: 20,
         }

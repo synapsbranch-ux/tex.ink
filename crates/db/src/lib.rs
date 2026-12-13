@@ -1,6 +1,7 @@
 //! Database access. This is the only crate that holds SQL: every other
 //! module reaches PostgreSQL through the repositories here.
 
+pub mod admin;
 pub mod ai;
 pub mod billing;
 pub mod chat;
@@ -117,6 +118,10 @@ impl Db {
     pub async fn ping(&self) -> DbResult<()> {
         sqlx::query("SELECT 1").execute(&self.pool).await?;
         Ok(())
+    }
+
+    pub fn admin(&self) -> admin::Admin<'_> {
+        admin::Admin { pool: &self.pool }
     }
 
     pub fn chat(&self) -> chat::Chat<'_> {

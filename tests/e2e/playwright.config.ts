@@ -90,7 +90,8 @@ export default defineConfig({
 			reuseExistingServer: !process.env.CI
 		},
 		{
-			// The server serves the built web app (apps/web/build) and the API.
+			// The server serves the built web app (apps/web/build), the admin
+			// console (apps/admin/build, at /admin) and the API.
 			command: process.env.E2E_SERVER_BIN
 				? `${process.env.E2E_SERVER_BIN} --migrate`
 				: 'cargo run -q -p texink-server -- --migrate',
@@ -103,6 +104,7 @@ export default defineConfig({
 				TEXINK_SERVER__BIND: `127.0.0.1:${serverPort}`,
 				TEXINK_SERVER__PUBLIC_URL: `http://127.0.0.1:${serverPort}`,
 				TEXINK_SERVER__WEB_DIR: `${root}apps/web/build`,
+				TEXINK_SERVER__ADMIN_DIR: `${root}apps/admin/build`,
 				TEXINK_AUTH__ISSUER: `http://127.0.0.1:${oidcPort}`,
 				TEXINK_AUTH__AUDIENCES: '["texink-e2e"]',
 				TEXINK_AUTH__WEB_CLIENT_ID: 'texink-web',

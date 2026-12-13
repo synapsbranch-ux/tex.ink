@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE plan_limits SET display_name = $2, per_seat = $3, price_monthly_cents = $4,\n                    price_annual_monthly_cents = $5, max_projects = $6, compile_timeout_secs = $7,\n                    concurrent_compiles = $8, compile_weight = $9, collaborators_per_project = $10,\n                    history_days = $11, storage_bytes = $12, storage_bytes_per_seat = $13,\n                    ai_credits_monthly = $14, images_monthly = $15, personal_access_tokens = $16,\n                    mcp_write = $17, github_sync = $18, zotero = $19, team_features = $20,\n                    updated_at = now()\n             WHERE plan = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Bool",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "da50cd6db3f1220a2ffecff7f6aafb4a15dc1cc007a9be3e519404cfb2a7dca5"
+}
