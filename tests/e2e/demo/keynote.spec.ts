@@ -1,7 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-import { emailedLink, fakeGitHub, grantPlan, mcpTool, tool } from '../specs/helpers';
+import {
+	emailedLink,
+	fakeGitHub,
+	fakeLulu,
+	fakeStripe,
+	fakeZotero,
+	grantPlan,
+	mcpTool,
+	tool
+} from '../specs/helpers';
 
 // The keynote video's footage: one take through the whole product on the
 // real server and compiler, with a scripted model (fake-openrouter.mjs in
@@ -156,6 +165,9 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 		await scratch.close();
 	}
 	await fakeGitHub.reset();
+	await fakeZotero.reset();
+	await fetch(`${fakeStripe}/_test/reset`, { method: 'POST' });
+	await fetch(`${fakeLulu}/_test/reset`, { method: 'POST' });
 	await context.addInitScript(POINTER);
 	t0 = Date.now();
 	const user = `sami${Date.now().toString(36)}`;
@@ -175,6 +187,20 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 		await page.getByRole('dialog').getByLabel('Name').fill(name);
 		await page.getByRole('button', { name: 'Create' }).click();
 		await expect(editor(page)).toContainText('\\documentclass');
+		if (name.startsWith('Lab report')) {
+			// A report long enough to bind as a book (printed later).
+			await expect(editor(page)).toHaveAttribute('aria-readonly', 'false');
+			await line(page, '\\begin{document}').click();
+			await page.keyboard.press('Home');
+			await page.keyboard.insertText('\\usepackage{lipsum}\n');
+			await line(page, '\\end{document}').click();
+			await page.keyboard.press('Home');
+			await page.keyboard.insertText('\\lipsum[1-150]\n');
+			await page.getByRole('button', { name: 'Compile', exact: true }).click();
+			await expect(page.getByTestId('compile-status')).toHaveText('Compiled', {
+				timeout: 90_000
+			});
+		}
 	}
 	await page.goto('/projects');
 	await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
@@ -515,6 +541,160 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 	const suggestion = page.getByTestId('review-panel').getByTestId('suggestion').first();
 	await click(page, suggestion.getByRole('button', { name: 'Accept' }));
 	await pause(1800);
+
+	// ---------------------------------------------------------------- zotero
+	scene('Cite from Zotero', 'Your library stays in sync as a .bib file. Search it and cite.');
+	await click(page, line(page, 'hour by hour'));
+	await page.keyboard.press('End');
+	await tool(page, 'Citation');
+	const cite = page.getByTestId('cite-dialog');
+	await pause(900);
+	await click(page, cite.getByRole('button', { name: 'Connect Zotero' }));
+	const linkForm = page.getByTestId('zotero-link-form');
+	await expect(linkForm.getByLabel('Collection').locator('option')).toHaveCount(3, {
+		timeout: 30_000
+	});
+	await pause(900);
+	await linkForm.getByLabel('Collection').selectOption({ label: 'Thesis' });
+	await pause(700);
+	await click(page, linkForm.getByRole('button', { name: 'Link and sync' }));
+	await expect(cite.getByTestId('zotero-status')).toContainText('in zotero.bib');
+	caption('Keys never change, even when you rename an item in Zotero.');
+	await pause(1200);
+	await click(page, cite.getByLabel('Search references'));
+	await type(page, 'literate', 70);
+	const found = cite.getByTestId('cite-zotero-results');
+	await expect(found).toContainText('Literate Programming');
+	await pause(900);
+	await click(page, found.getByRole('button', { name: /Literate Programming/ }));
+	await pause(700);
+	const bibHint = cite.getByTestId('cite-bib-hint');
+	if (await bibHint.isVisible()) await click(page, bibHint.getByRole('button'));
+	await pause(600);
+	await click(page, cite.getByTestId('cite-insert'));
+	await expect(editor(page)).toContainText('\\cite{knuth1984}');
+	await zoom(line(page, '\\cite{knuth1984}'));
+	await pause(2400);
+	unzoom();
+	await pause(700);
+
+	// ---------------------------------------------------------------- models
+	scene('Your models, your key', 'Pick the model for each job, or bring your own OpenRouter key.');
+	await page.goto('/account/ai');
+	await expect(page.getByTestId('ai-models')).toBeVisible();
+	await pause(1000);
+	await click(page, page.getByTestId('model-picker-agent'));
+	await pause(1600);
+	const opus = page.getByTestId('model-option').filter({ hasText: 'Claude Opus' }).first();
+	await hover(page, opus);
+	await pause(600);
+	await click(page, opus);
+	await pause(800);
+	await click(page, page.getByTestId('model-picker-image'));
+	await pause(1400);
+	await click(page, page.getByTestId('model-option').filter({ hasText: 'Nano Banana Pro' }));
+	await pause(900);
+	const keyCard = page.getByTestId('ai-key');
+	await keyCard.scrollIntoViewIfNeeded();
+	await click(page, keyCard.getByLabel('OpenRouter key'));
+	await type(page, 'sk-or-v1-3f9a0c2b7e1d4a8f9b6c5d2e1f0a7c1d', 18);
+	await click(page, keyCard.getByRole('button', { name: 'Check and save' }));
+	await expect(page.getByRole('status')).toContainText('OpenRouter accepted the key');
+	caption('With your own key, AI is paid by you, and any model is one click away.');
+	await zoom(keyCard);
+	await pause(2600);
+	unzoom();
+	await pause(600);
+
+	// ----------------------------------------------------------------- print
+	scene('Print it. As a real book.', 'Hardcover or paperback, your cover, delivered to your door.');
+	await page.goto('/projects');
+	await click(page, page.getByText('Lab report: turbine blade loads').first());
+	await expect(page.getByTestId('pdf-viewer').locator('canvas').first()).toBeVisible({
+		timeout: 30_000
+	});
+	await pause(1000);
+	await click(page, page.getByRole('button', { name: 'Print', exact: true }));
+	const print = page.getByTestId('print-dialog');
+	await pause(1200);
+	await click(page, print.getByRole('radio', { name: /Hardcover book/ }));
+	await pause(500);
+	await click(page, print.getByRole('button', { name: 'One copy more' }));
+	await pause(400);
+	await click(page, print.getByRole('radio', { name: /Standard colour/ }));
+	await pause(700);
+	await click(page, print.getByRole('button', { name: 'Continue to cover' }));
+	await expect(print.getByTestId('figure-preview')).toBeVisible({ timeout: 60_000 });
+	await pause(900);
+	await click(page, print.getByRole('radio', { name: 'Crimson' }));
+	await click(page, print.getByLabel('Subtitle'));
+	await type(page, 'Field measurements, 2026', 45);
+	await click(page, print.getByRole('button', { name: 'Update preview' }));
+	await expect(print.getByRole('button', { name: 'Redraw' })).toBeEnabled({ timeout: 60_000 });
+	caption('The cover is typeset for your exact page count: back, spine and front.');
+	await pause(600);
+	await zoom(print.getByTestId('figure-preview'));
+	await pause(2800);
+	unzoom();
+	await pause(500);
+	await click(page, print.getByRole('button', { name: 'Continue to delivery' }));
+	await pause(500);
+	await click(page, print.getByLabel('Address', { exact: true }));
+	await type(page, '8 rue des Lilas', 30);
+	await click(page, print.getByLabel('City'));
+	await type(page, 'Lyon', 40);
+	await click(page, print.getByLabel('Postcode'));
+	await type(page, '69003', 40);
+	await click(page, print.getByLabel('Country code'));
+	await type(page, 'FR', 60);
+	await click(page, print.getByLabel('Phone'));
+	await type(page, '+33 4 72 00 00 00', 25);
+	await print.getByLabel('Phone').blur();
+	await click(page, print.getByRole('radio', { name: /Ground/ }));
+	await expect(print.getByTestId('print-total')).toBeVisible();
+	caption('The full price, shipping included, before you pay.');
+	await zoom(page.getByRole('complementary', { name: 'Order summary' }));
+	await pause(2400);
+	unzoom();
+	await click(page, print.getByRole('button', { name: /^Pay \$/ }));
+	await expect(page).toHaveURL(/4499\/pay\//);
+	caption('Payment by Stripe.');
+	await pause(1500);
+	await click(page, page.getByRole('button', { name: 'Pay' }));
+	const ordered = page.getByTestId('print-order').first();
+	await expect(ordered.getByTestId('order-status')).toHaveText('With the printer', {
+		timeout: 30_000
+	});
+	caption('Follow it from the printer to your door.');
+	await pause(2200);
+	const orderId = new URL(page.url()).searchParams.get('order');
+	const printJobs = (await (await fetch(`${fakeLulu}/_test/jobs`)).json()) as {
+		id: number;
+		external_id: string;
+	}[];
+	const printJob = printJobs.find((j) => j.external_id === orderId);
+	for (const status of ['IN_PRODUCTION', 'SHIPPED']) {
+		await fetch(`${fakeLulu}/_test/advance`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ id: printJob?.id, status })
+		});
+		await expect(ordered.getByTestId('order-status')).toHaveText(
+			status === 'SHIPPED' ? 'Shipped' : 'Printing',
+			{ timeout: 30_000 }
+		);
+		await pause(1400);
+	}
+	await zoom(ordered);
+	await pause(2200);
+	unzoom();
+	await click(page, page.getByRole('button', { name: /^Notifications/ }).first());
+	caption('And a notification when it ships.');
+	await pause(2600);
+	await page.keyboard.press('Escape');
+	await page.goto(projectUrl);
+	await expect(editor(page)).toHaveAttribute('aria-readonly', 'false', { timeout: 30_000 });
+	await pause(500);
 
 	// ---------------------------------------------------------------- public
 	scene('Publish a read-only page', 'Anyone with the link can read the source and the PDF.');

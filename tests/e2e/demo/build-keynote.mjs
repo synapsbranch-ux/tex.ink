@@ -311,7 +311,13 @@ if (mobile && mobileMarks?.length === 2) {
 }
 
 segments.push(
-	await card('close', 'TexInk', 'Write. Compile. Share. With an agent at your side.', 168, 5)
+	await card(
+		'close',
+		'TexInk',
+		'Write. Compile. Share. Print. With an agent at your side.',
+		168,
+		5
+	)
 );
 await browser.close();
 
