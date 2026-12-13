@@ -27,6 +27,8 @@ export interface SpellChecker {
 /** Above this size only the visible part of a document is checked. */
 const WHOLE_DOC_LIMIT = 400_000;
 const DELAY = 350;
+/** Wait before trying again after the checker failed. */
+const RETRY = 1000;
 
 interface Menu {
 	from: number;
@@ -186,13 +188,19 @@ export function spellcheck(checker: SpellChecker): Extension {
 					try {
 						bad = await checker.check(unknown);
 					} catch {
+						// The checker may still be starting (dictionary download): try again.
+						if (run === this.run) this.schedule(RETRY);
 						return;
 					}
 					const set = new Set(bad);
 					for (const w of unknown) known.set(w, !set.has(w) || ignored.has(w));
 				}
 				// The text changed while the checker worked: a newer run follows.
-				if (run !== this.run || this.view.state.doc !== doc) return;
+				if (run !== this.run) return;
+				if (this.view.state.doc !== doc) {
+					if (!this.timer) this.schedule(DELAY);
+					return;
+				}
 				const ranges = words
 					.filter((w) => known.get(w.text) === false)
 					.map((w) => mark.range(w.from, w.to));
