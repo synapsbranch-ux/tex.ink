@@ -45,7 +45,7 @@ const LINE_CHART = `\\usepackage{pgfplots}
 
 /** A figure answer: a bar chart, teal once a change is asked for. */
 function figure(prompt) {
-	if (prompt.includes('wind power')) {
+	if (prompt.includes('wind power') || prompt.includes('Hour of the day')) {
 		return LINE_CHART.replace(
 			'COLOR',
 			prompt.includes('requested-change') ? 'teal!70!black' : 'blue!70!black'

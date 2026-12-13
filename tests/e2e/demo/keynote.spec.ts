@@ -346,9 +346,8 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 	await click(page, figure.getByLabel('What should change?'));
 	await type(page, 'Make the measured line teal', 40);
 	await click(page, figure.getByRole('button', { name: 'Change it' }));
-	await expect(figure.getByTestId('figure-code'))
-		.toContainText('teal', { timeout: 120_000 })
-		.catch(() => {});
+	await expect(figure.getByTestId('figure-code')).toContainText('teal', { timeout: 120_000 });
+	await expect(figure.getByTestId('figure-code')).toContainText('Hour of the day');
 	await expect(figure.getByTestId('figure-preview')).toBeVisible({ timeout: 120_000 });
 	await pause(2400);
 	await click(page, figure.getByRole('button', { name: 'Insert' }));
