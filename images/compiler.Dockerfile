@@ -7,7 +7,7 @@
 # tiers need (see docs/deploy.md): gVisor's runsc, or user namespaces for
 # bubblewrap. It runs as an unprivileged user.
 
-ARG TEXLIVE_IMAGE=ghcr.io/synapsbranch-ux/texink-texlive:2026
+ARG TEXLIVE_IMAGE=ghcr.io/synapsbranch-ux/tex.ink/texlive:2026
 
 FROM rust:1.97-slim-trixie AS build
 # aws-lc (rustls) builds C code.

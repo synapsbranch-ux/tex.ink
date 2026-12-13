@@ -186,3 +186,7 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Live role changes reuse the existing `project_members` trigger: open sockets get a `role` event (the editor reloads the project and its menus follow) or close with 4403 on removal.
 - Every sharing action writes a `sharing_events` row (actor, action, subject person or address, role, detail); the owner reads it in the dialog's Activity tab. Team CSV export comes with S2.
 - Email goes through `lettre`: SMTP in production, `.eml` files in development and tests. Sending is synchronous with a timeout, so no token sits in a queue; a failure keeps the invitation and asks for Resend. Bodies are never logged. N1 adds batched notification emails on top.
+
+## Image names
+
+- The images live under the repository's own namespace, `ghcr.io/<owner>/tex.ink/texlive:2026` and `ghcr.io/<owner>/tex.ink/compiler`, so the workflow's token owns them and they never collide with packages from v1 (pushing to `texink-texlive` was refused with `write_package`).

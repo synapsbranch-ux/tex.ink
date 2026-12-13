@@ -38,8 +38,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TEXLIVE_IMAGE: ghcr.io/${{ github.repository_owner }}/texink-texlive:2026
-  COMPILER_IMAGE: ghcr.io/${{ github.repository_owner }}/texink-compiler
+  TEXLIVE_IMAGE: ghcr.io/${{ github.repository }}/texlive:2026
+  COMPILER_IMAGE: ghcr.io/${{ github.repository }}/compiler
 
 jobs:
   images:
