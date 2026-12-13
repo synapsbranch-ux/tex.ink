@@ -178,6 +178,9 @@ function agentStep(messages) {
 
 let calls = 0;
 
+/** The key of the last chat call, for tests that check whose key paid. */
+let lastKey = '';
+
 createServer((req, res) => {
 	if (req.method === 'POST' && req.url === '/api/v1/images') {
 		let body = '';
@@ -201,11 +204,36 @@ createServer((req, res) => {
 		});
 		return;
 	}
+	// Members' own keys (bring your own key): any `sk-or-v1-…` key works
+	// unless it says it is revoked.
+	const ownKey = (auth) =>
+		/^Bearer sk-or-v1-[\w-]{16,}$/.test(auth ?? '') && !auth.includes('revoked');
+	if (req.method === 'GET' && req.url === '/api/v1/key') {
+		const ok = ownKey(req.headers.authorization);
+		res.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' });
+		res.end(
+			JSON.stringify(
+				ok
+					? { data: { label: 'test key', limit: 10, usage: 0.42 } }
+					: { error: { message: 'No auth credentials found' } }
+			)
+		);
+		return;
+	}
+	if (req.method === 'GET' && req.url === '/_test/last-key') {
+		res.writeHead(200, { 'content-type': 'application/json' });
+		res.end(JSON.stringify({ key: lastKey }));
+		return;
+	}
 	if (req.method !== 'POST' || req.url !== '/api/v1/chat/completions') {
 		res.writeHead(404).end();
 		return;
 	}
-	if (req.headers.authorization !== 'Bearer e2e-openrouter-key') {
+	lastKey = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+	if (
+		req.headers.authorization !== 'Bearer e2e-openrouter-key' &&
+		!ownKey(req.headers.authorization)
+	) {
 		res.writeHead(401, { 'content-type': 'application/json' });
 		res.end(JSON.stringify({ error: { message: 'bad key' } }));
 		return;

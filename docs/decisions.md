@@ -195,3 +195,11 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 
 - `tests/e2e/demo/keynote.spec.ts` records one take through the product on the real server, compiler and sandbox, with the fake model in demo mode (`FAKE_OPENROUTER_DEMO=1`: word-by-word streaming, a pause before each agent step, scripted answers for the wind-power thesis and a pre-drawn picture). The AI answers in the video are therefore scripted; everything else is the real app. Signing in and seeding happen before the first mark and are cut.
 - `tests/e2e/demo/build-keynote.mjs` edits it with ffmpeg: Inter Display title cards drawn with Chromium, the app in a rounded window on a dark stage, captions, eased close-ups (zoompan on a doubled frame) from `zoom()` marks, a phone shot, and cross-fades. No music, so no licensed audio. Run: `pnpm exec playwright test -c demo.config.ts demo/keynote.spec.ts`, then `node demo/build-keynote.mjs`.
+
+## Bring your own AI key
+
+- A member can save their own OpenRouter key (Account, AI). OpenRouter only for now: every AI path already speaks its API, and OpenRouter itself can route to a member's Anthropic or OpenAI account.
+- The key is checked with OpenRouter's `GET /key` before it is saved, then stored encrypted (AES-256-GCM, a key derived from the server secret for this purpose alone, bound to `ai-key:openrouter:<user id>`). Only its last four characters are ever shown again. Browser sessions only: personal access tokens (and so MCP clients) can neither read nor replace it.
+- While it is on, all of that member's AI calls (assistant, quick actions, figures, images) use it in every project, including team projects: no credits are debited and the monthly image quota does not apply. The calls are still recorded in `ai_usage` with `own_key = true` and zero credits, for the member's history. It is never used for anyone else. A team's AI switch still applies.
+- A server without its own OpenRouter key offers AI only to members with a key.
+- A refusal (401, 402, 403) during a call is reported as the member's key being refused (`own_key_refused`), and the reason shows on the account page until a test passes.

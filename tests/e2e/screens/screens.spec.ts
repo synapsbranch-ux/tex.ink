@@ -376,3 +376,21 @@ test('sharing screenshots', async ({ page, browser }) => {
 	await omarPage.screenshot({ path: `${dir}/29-dashboard-invitation.png` });
 	await Promise.all([guest.close(), anonymous.close(), omarContext.close()]);
 });
+
+test('own AI key screenshots', async ({ page }) => {
+	await signIn(page, someone('kai'));
+	await page.goto('/account/ai');
+	const card = page.getByTestId('ai-key');
+	await expect(card.getByLabel('OpenRouter key')).toBeVisible();
+	await shot(page, '30-ai-key-empty');
+	await card.getByLabel('OpenRouter key').fill('sk-or-v1-e2e0123456789abcdef0123456789ab7c1d');
+	await card.getByRole('button', { name: 'Check and save' }).click();
+	await expect(card.getByTestId('ai-key-hint')).toHaveText('…7c1d');
+	await shot(page, '31-ai-key-saved');
+	await page.goto('/projects');
+	await newProject(page, 'Own key paper');
+	await page.getByRole('button', { name: 'AI', exact: true }).click();
+	await expect(page.getByRole('menu')).toContainText('Paid with your OpenRouter key');
+	await page.waitForTimeout(400);
+	await shot(page, '32-ai-menu-own-key');
+});

@@ -340,6 +340,7 @@ async fn images_are_stored_billed_and_limited(pool: PgPool) {
                     prompt_tokens: 0,
                     completion_tokens: 0,
                     cost_micro_usd: 0,
+                    own_key: false,
                 },
                 100_000,
             )

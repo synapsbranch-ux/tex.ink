@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_ai_keys\n             SET last_error = $2,\n                 verified_at = CASE WHEN $2::text IS NULL THEN now() ELSE verified_at END\n             WHERE user_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "41ad80ba013611dd33f52af9fa60de15b1092da99428023b9be84b03a606434c"
+}

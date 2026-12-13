@@ -162,12 +162,34 @@ pub enum OpenRouterError {
     Timeout,
 }
 
+/// What OpenRouter says about a key (`GET /key`).
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize)]
+pub struct KeyInfo {
+    #[serde(default)]
+    pub label: Option<String>,
+    /// Spending limit in USD, if the key has one.
+    #[serde(default)]
+    pub limit: Option<f64>,
+    /// USD spent with the key so far.
+    #[serde(default)]
+    pub usage: Option<f64>,
+}
+
 #[derive(Clone)]
 pub struct OpenRouter {
     http: reqwest::Client,
     base_url: String,
     api_key: String,
     referer: String,
+}
+
+impl std::fmt::Debug for OpenRouter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OpenRouter")
+            .field("base_url", &self.base_url)
+            .field("configured", &self.configured())
+            .finish_non_exhaustive()
+    }
 }
 
 impl OpenRouter {
@@ -186,6 +208,52 @@ impl OpenRouter {
 
     pub fn configured(&self) -> bool {
         !self.api_key.is_empty()
+    }
+
+    /// The same client, paying with another key (a member's own).
+    pub fn with_key(&self, api_key: &str) -> Self {
+        Self {
+            api_key: api_key.to_owned(),
+            ..self.clone()
+        }
+    }
+
+    /// Asks OpenRouter whether the key works, without spending anything.
+    pub async fn check_key(&self) -> Result<KeyInfo, OpenRouterError> {
+        if !self.configured() {
+            return Err(OpenRouterError::NotConfigured);
+        }
+        let response = self
+            .http
+            .get(format!("{}/key", self.base_url))
+            .bearer_auth(&self.api_key)
+            .header("HTTP-Referer", &self.referer)
+            .header("X-Title", "TexInk")
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await
+            .map_err(|e| {
+                if e.is_timeout() {
+                    OpenRouterError::Timeout
+                } else {
+                    OpenRouterError::Transport(e.without_url().to_string())
+                }
+            })?;
+        let status = response.status();
+        let body = response.text().await.unwrap_or_default();
+        if !status.is_success() {
+            return Err(OpenRouterError::Status {
+                status: status.as_u16(),
+                message: error_message(&body).unwrap_or_else(|| status.to_string()),
+            });
+        }
+        #[derive(serde::Deserialize)]
+        struct Envelope {
+            data: KeyInfo,
+        }
+        serde_json::from_str::<Envelope>(&body)
+            .map(|e| e.data)
+            .map_err(|e| OpenRouterError::Stream(format!("unreadable key answer: {e}")))
     }
 
     /// Starts a streaming call. Events arrive on the returned channel; the

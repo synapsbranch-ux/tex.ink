@@ -467,6 +467,236 @@
         ]
       }
     },
+    "/api/v1/me/ai-key": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Your own AI key: whether one is saved, its last characters and state.",
+        "operationId": "own_key",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnKeyStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Saves your own OpenRouter key after OpenRouter accepts it. From then on\nyour AI calls use it and spend no credits.",
+        "operationId": "save_own_key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveOwnKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnKeyStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Deletes your saved key; your AI calls go back to credits.",
+        "operationId": "delete_own_key",
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Turns your saved key on or off.",
+        "operationId": "set_own_key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetOwnKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnKeyStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/ai-key/test": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Asks OpenRouter whether your saved key still works.",
+        "operationId": "test_own_key",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnKeyStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/dictionary": {
       "get": {
         "tags": [
@@ -5990,7 +6220,8 @@
         "required": [
           "available",
           "team_pool",
-          "credits"
+          "credits",
+          "own_key"
         ],
         "properties": {
           "available": {
@@ -5999,6 +6230,10 @@
           },
           "credits": {
             "$ref": "#/components/schemas/CreditBalance"
+          },
+          "own_key": {
+            "type": "boolean",
+            "description": "Calls are paid with the member's own OpenRouter key, not credits."
           },
           "reason": {
             "oneOf": [
@@ -7369,8 +7604,7 @@
           "path",
           "size",
           "millicredits",
-          "credits",
-          "images_left"
+          "credits"
         ],
         "properties": {
           "credits": {
@@ -7381,9 +7615,12 @@
             "format": "uuid"
           },
           "images_left": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
-            "description": "Images the paying workspace has left this month."
+            "description": "Images the paying workspace has left this month; absent when the\nmember's own key pays (no quota)."
           },
           "millicredits": {
             "type": "integer",
@@ -7779,6 +8016,98 @@
           "asc",
           "desc"
         ]
+      },
+      "OwnKey": {
+        "type": "object",
+        "description": "A member's own key, as their account page shows it (never the key itself).",
+        "required": [
+          "provider",
+          "hint",
+          "enabled",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Used for the member's AI calls; off falls back to credits."
+          },
+          "hint": {
+            "type": "string",
+            "description": "The key's last characters: `…3f9a`."
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why OpenRouter last refused it."
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "limit_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What OpenRouter reported at the last check, when asked."
+          },
+          "provider": {
+            "type": "string",
+            "description": "Only `openrouter` for now."
+          },
+          "usage_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "OwnKeyStatus": {
+        "type": "object",
+        "description": "The account page's AI key section.",
+        "required": [
+          "supported",
+          "server_ai"
+        ],
+        "properties": {
+          "key": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OwnKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "server_ai": {
+            "type": "boolean",
+            "description": "The server provides AI through credits as well."
+          },
+          "supported": {
+            "type": "boolean",
+            "description": "Saving a key is possible on this server."
+          }
+        }
       },
       "PendingInvitation": {
         "type": "object",
@@ -8617,12 +8946,36 @@
           }
         }
       },
+      "SaveOwnKey": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The OpenRouter key (`sk-or-…`). Checked with OpenRouter before it is\nsaved; it is stored encrypted and never shown again."
+          }
+        }
+      },
       "Scope": {
         "type": "string",
         "enum": [
           "read",
           "write"
         ]
+      },
+      "SetOwnKey": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Use the key for your AI calls (off: the workspace's credits pay)."
+          }
+        }
       },
       "ShareLink": {
         "type": "object",

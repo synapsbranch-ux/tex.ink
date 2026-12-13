@@ -73,6 +73,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **I2b. Agent panel like Claude in VS Code.** (sami, 2026-12-12) Chat built on an established Svelte AI library (AI SDK `@ai-sdk/svelte` Chat over the UI message stream protocol), prompt box with file and selection chips, @-mentions of files, mode picker (Ask, Agent live, Suggest), tool steps as compact rows with diffs, history list, stop and queue. Agent mode writes live into the document while the user watches, each turn undoable in one step (sami chose this over suggestions). Depends on: I2. Done, including @-mentions of files in the prompt (the files go with the message as tagged data).
 - [x] **I3. MCP.** Streamable HTTP MCP server with every tool and file resources, token scopes and per-token rate limits. Depends on: A1, R2, K3.
 - [x] **I4. GitHub.** GitHub App, link repo and branch, push, pull with version, changes view, file-by-file conflict resolution, webhook marking behind, encrypted tokens. Depends on: R4.
+- [x] **I6. Bring your own AI key.** (Added by sami.) A member's own OpenRouter key, checked and stored encrypted, pays for their AI calls instead of credits; account page to add, test, turn off and delete it. See decisions, "Bring your own AI key".
 - [ ] **I5. Zotero.** OAuth, library and collection pick, `.bib` sync with stable keys, scheduled refresh with backoff, citation search. Depends on: A4, W3.
 
 ## Phase 9. Admin and landing

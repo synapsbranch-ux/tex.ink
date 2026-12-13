@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"count!\" FROM ai_usage\n               WHERE workspace_id = $1 AND operation = $2 AND created_at >= $3",
+  "query": "SELECT count(*) AS \"count!\" FROM ai_usage\n               WHERE workspace_id = $1 AND operation = $2 AND created_at >= $3 AND NOT own_key",
   "describe": {
     "columns": [
       {
@@ -21,5 +21,5 @@
       null
     ]
   },
-  "hash": "7dc143db3e3cd37370e06dfc9090d5e1f229e952f7d3e31eabb664386ebca858"
+  "hash": "73235b329fa1a2ff8c2bbdd3454544505849a71361ab4d84e3f717af6a9d7ab0"
 }

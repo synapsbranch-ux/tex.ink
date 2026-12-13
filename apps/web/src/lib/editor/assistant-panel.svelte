@@ -631,6 +631,8 @@
 		<p class="text-muted-foreground mt-1 h-4 px-1 text-[11px]" data-testid="assistant-credits">
 			{#if workspace.ai.status && !workspace.ai.available}
 				AI is not available here.
+			{:else if workspace.ai.status?.own_key}
+				Paid with your OpenRouter key.
 			{:else if spent != null}
 				Used {credits(spent)} credits.
 			{/if}

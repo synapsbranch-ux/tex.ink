@@ -154,9 +154,10 @@
 				{/if}
 			</div>
 			<p class="text-muted-foreground text-xs">
-				Saved as <code>{f.image.path}</code>. {f.image.images_left} image{f.image.images_left === 1
-					? ''
-					: 's'} left this month.
+				Saved as <code>{f.image.path}</code>.
+				{#if f.image.images_left != null}
+					{f.image.images_left} image{f.image.images_left === 1 ? '' : 's'} left this month.
+				{/if}
 			</p>
 		{/if}
 
@@ -169,8 +170,11 @@
 
 		<DialogFooter class="items-center gap-2 sm:justify-between">
 			<span class="text-muted-foreground text-xs" data-testid="figure-credits">
-				{#if spent != null}Used {credits(spent)} credits.{/if}
-				{#if balance != null}{credits(Math.max(0, balance))} left this month.{/if}
+				{#if workspace.ai.status?.own_key}Paid with your OpenRouter key.
+				{:else}
+					{#if spent != null}Used {credits(spent)} credits.{/if}
+					{#if balance != null}{credits(Math.max(0, balance))} left this month.{/if}
+				{/if}
 			</span>
 			<div class="flex gap-2">
 				<Button variant="outline" onclick={() => f.close()}>Cancel</Button>

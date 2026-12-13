@@ -94,8 +94,9 @@
 
 		<DialogFooter class="items-center gap-2 sm:justify-between">
 			<span class="text-muted-foreground text-xs" data-testid="ai-credits">
-				{#if ai.spent != null}Used {credits(ai.spent)} credits.{/if}
-				{#if balance != null}
+				{#if ai.status?.own_key}Paid with your OpenRouter key.
+				{:else}{#if ai.spent != null}Used {credits(ai.spent)} credits.{/if}{/if}
+				{#if balance != null && !ai.status?.own_key}
 					{credits(Math.max(0, balance))} credits left this month{ai.status?.team_pool
 						? ' (team pool)'
 						: ''}.

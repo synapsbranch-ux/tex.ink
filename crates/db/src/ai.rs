@@ -51,6 +51,21 @@ pub struct NewUsage<'a> {
     pub prompt_tokens: i32,
     pub completion_tokens: i32,
     pub cost_micro_usd: i64,
+    /// Paid with the member's own key: recorded, never debited.
+    pub own_key: bool,
+}
+
+/// A member's own AI key, still encrypted.
+#[derive(Debug, Clone)]
+pub struct StoredKey {
+    pub provider: String,
+    pub ciphertext: Vec<u8>,
+    pub hint: String,
+    pub enabled: bool,
+    pub verified_at: Option<OffsetDateTime>,
+    pub last_error: Option<String>,
+    pub last_used_at: Option<OffsetDateTime>,
+    pub created_at: OffsetDateTime,
 }
 
 /// Millicredits for a provider cost, rounded up so no call is free.
@@ -149,7 +164,7 @@ impl Ai<'_> {
         let since = month_start(OffsetDateTime::now_utc());
         Ok(sqlx::query_scalar!(
             r#"SELECT count(*) AS "count!" FROM ai_usage
-               WHERE workspace_id = $1 AND operation = $2 AND created_at >= $3"#,
+               WHERE workspace_id = $1 AND operation = $2 AND created_at >= $3 AND NOT own_key"#,
             workspace_id,
             operation,
             since
@@ -187,6 +202,10 @@ impl Ai<'_> {
         usage: &NewUsage<'_>,
         monthly: i64,
     ) -> DbResult<CreditBalance> {
+        if usage.own_key {
+            self.insert_usage(self.pool, usage, 0).await?;
+            return self.balance(usage.workspace_id, monthly).await;
+        }
         let now = OffsetDateTime::now_utc();
         let period = month_start(now);
         let cost = millicredits_for(usage.cost_micro_usd);
@@ -227,10 +246,22 @@ impl Ai<'_> {
         )
         .execute(&mut *tx)
         .await?;
+        self.insert_usage(&mut *tx, usage, cost).await?;
+        tx.commit().await?;
+        Ok(balance_of(monthly, period, used, bonus, now))
+    }
+
+    async fn insert_usage<'e, E: sqlx::PgExecutor<'e>>(
+        &self,
+        executor: E,
+        usage: &NewUsage<'_>,
+        millicredits: i64,
+    ) -> DbResult<()> {
         sqlx::query!(
             "INSERT INTO ai_usage (id, workspace_id, user_id, project_id, operation, model,
-                                   prompt_tokens, completion_tokens, cost_micro_usd, millicredits)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+                                   prompt_tokens, completion_tokens, cost_micro_usd, millicredits,
+                                   own_key)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
             Uuid::now_v7(),
             usage.workspace_id,
             usage.user_id,
@@ -240,12 +271,95 @@ impl Ai<'_> {
             usage.prompt_tokens,
             usage.completion_tokens,
             usage.cost_micro_usd,
-            cost
+            millicredits,
+            usage.own_key
         )
-        .execute(&mut *tx)
+        .execute(executor)
         .await?;
-        tx.commit().await?;
-        Ok(balance_of(monthly, period, used, bonus, now))
+        Ok(())
+    }
+
+    /// The member's own AI key, if they saved one.
+    pub async fn own_key(&self, user_id: Uuid) -> DbResult<Option<StoredKey>> {
+        Ok(sqlx::query_as!(
+            StoredKey,
+            r#"SELECT provider, key_ciphertext AS ciphertext, key_hint AS hint, enabled,
+                      verified_at, last_error, last_used_at, created_at
+               FROM user_ai_keys WHERE user_id = $1"#,
+            user_id
+        )
+        .fetch_optional(self.pool)
+        .await?)
+    }
+
+    /// Saves (or replaces) a key the provider just accepted; it starts on.
+    pub async fn save_own_key(
+        &self,
+        user_id: Uuid,
+        provider: &str,
+        ciphertext: &[u8],
+        hint: &str,
+    ) -> DbResult<()> {
+        sqlx::query!(
+            "INSERT INTO user_ai_keys (user_id, provider, key_ciphertext, key_hint, verified_at)
+             VALUES ($1, $2, $3, $4, now())
+             ON CONFLICT (user_id) DO UPDATE
+               SET provider = EXCLUDED.provider, key_ciphertext = EXCLUDED.key_ciphertext,
+                   key_hint = EXCLUDED.key_hint, enabled = true, verified_at = now(),
+                   last_error = NULL, updated_at = now()",
+            user_id,
+            provider,
+            ciphertext,
+            hint
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Turns the saved key on or off. False when there is none.
+    pub async fn set_own_key_enabled(&self, user_id: Uuid, enabled: bool) -> DbResult<bool> {
+        let done = sqlx::query!(
+            "UPDATE user_ai_keys SET enabled = $2, updated_at = now() WHERE user_id = $1",
+            user_id,
+            enabled
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
+    /// Records the outcome of a check or a call: `None` means it worked.
+    pub async fn own_key_checked(&self, user_id: Uuid, error: Option<&str>) -> DbResult<()> {
+        sqlx::query!(
+            "UPDATE user_ai_keys
+             SET last_error = $2,
+                 verified_at = CASE WHEN $2::text IS NULL THEN now() ELSE verified_at END
+             WHERE user_id = $1",
+            user_id,
+            error
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Notes that the key paid for a call.
+    pub async fn own_key_used(&self, user_id: Uuid) -> DbResult<()> {
+        sqlx::query!(
+            "UPDATE user_ai_keys SET last_used_at = now() WHERE user_id = $1",
+            user_id
+        )
+        .execute(self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn delete_own_key(&self, user_id: Uuid) -> DbResult<bool> {
+        let done = sqlx::query!("DELETE FROM user_ai_keys WHERE user_id = $1", user_id)
+            .execute(self.pool)
+            .await?;
+        Ok(done.rows_affected() > 0)
     }
 
     /// Adds bonus credits (negative to take them back) and records the grant.

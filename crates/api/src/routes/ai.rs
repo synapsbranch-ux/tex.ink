@@ -5,13 +5,16 @@ use std::convert::Infallible;
 use std::time::Duration;
 
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use serde::Deserialize;
 use texink_ai::quick::QuickRequest;
-use texink_ai::{AiStatus, QuickEvent};
+use texink_ai::{AiStatus, OwnKeyStatus, QuickEvent};
 use texink_contracts::{ApiError, ErrorCode, ProjectRole};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::ratelimit::Bucket;
@@ -22,6 +25,112 @@ pub fn router() -> Router<ApiContext> {
     Router::new()
         .route("/projects/{id}/ai", get(ai_status))
         .route("/projects/{id}/ai/quick", post(quick_action))
+        .route(
+            "/me/ai-key",
+            get(own_key)
+                .put(save_own_key)
+                .patch(set_own_key)
+                .delete(delete_own_key),
+        )
+        .route("/me/ai-key/test", post(test_own_key))
+}
+
+/// Keys are managed from a browser session only: a personal access token
+/// (and so an MCP client) can neither read nor replace one.
+fn require_session(principal: &texink_auth::Principal) -> Result<(), ApiError> {
+    if matches!(principal.via, texink_auth::AuthMethod::Token { .. }) {
+        return Err(ApiError::new(
+            ErrorCode::Forbidden,
+            "AI keys are managed from the account page",
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct SaveOwnKey {
+    /// The OpenRouter key (`sk-or-…`). Checked with OpenRouter before it is
+    /// saved; it is stored encrypted and never shown again.
+    pub key: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct SetOwnKey {
+    /// Use the key for your AI calls (off: the workspace's credits pay).
+    pub enabled: bool,
+}
+
+/// Your own AI key: whether one is saved, its last characters and state.
+#[utoipa::path(get, path = "/api/v1/me/ai-key", tag = "ai", security(("bearer" = [])),
+    responses((status = 200, body = OwnKeyStatus), (status = 403, body = texink_contracts::ErrorBody)))]
+pub async fn own_key(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+) -> Result<Json<OwnKeyStatus>, ApiError> {
+    require_session(&principal)?;
+    Ok(Json(ctx.ai.own_key_status(principal.user_id()).await?))
+}
+
+/// Saves your own OpenRouter key after OpenRouter accepts it. From then on
+/// your AI calls use it and spend no credits.
+#[utoipa::path(put, path = "/api/v1/me/ai-key", tag = "ai", security(("bearer" = [])),
+    request_body = SaveOwnKey,
+    responses((status = 200, body = OwnKeyStatus), (status = 400, body = texink_contracts::ErrorBody),
+        (status = 403, body = texink_contracts::ErrorBody), (status = 429, body = texink_contracts::ErrorBody),
+        (status = 503, body = texink_contracts::ErrorBody)))]
+pub async fn save_own_key(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+    Json(body): Json<SaveOwnKey>,
+) -> Result<Json<OwnKeyStatus>, ApiError> {
+    require_session(&principal)?;
+    let user = principal.user_id();
+    ctx.limits.check(Bucket::TokenAdmin, &user.to_string())?;
+    Ok(Json(ctx.ai.save_own_key(user, &body.key).await?))
+}
+
+/// Turns your saved key on or off.
+#[utoipa::path(patch, path = "/api/v1/me/ai-key", tag = "ai", security(("bearer" = [])),
+    request_body = SetOwnKey,
+    responses((status = 200, body = OwnKeyStatus), (status = 403, body = texink_contracts::ErrorBody),
+        (status = 404, body = texink_contracts::ErrorBody)))]
+pub async fn set_own_key(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+    Json(body): Json<SetOwnKey>,
+) -> Result<Json<OwnKeyStatus>, ApiError> {
+    require_session(&principal)?;
+    Ok(Json(
+        ctx.ai
+            .set_own_key_enabled(principal.user_id(), body.enabled)
+            .await?,
+    ))
+}
+
+/// Asks OpenRouter whether your saved key still works.
+#[utoipa::path(post, path = "/api/v1/me/ai-key/test", tag = "ai", security(("bearer" = [])),
+    responses((status = 200, body = OwnKeyStatus), (status = 403, body = texink_contracts::ErrorBody),
+        (status = 404, body = texink_contracts::ErrorBody), (status = 429, body = texink_contracts::ErrorBody)))]
+pub async fn test_own_key(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+) -> Result<Json<OwnKeyStatus>, ApiError> {
+    require_session(&principal)?;
+    let user = principal.user_id();
+    ctx.limits.check(Bucket::TokenAdmin, &user.to_string())?;
+    Ok(Json(ctx.ai.test_own_key(user).await?))
+}
+
+/// Deletes your saved key; your AI calls go back to credits.
+#[utoipa::path(delete, path = "/api/v1/me/ai-key", tag = "ai", security(("bearer" = [])),
+    responses((status = 204), (status = 403, body = texink_contracts::ErrorBody)))]
+pub async fn delete_own_key(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+) -> Result<StatusCode, ApiError> {
+    require_session(&principal)?;
+    ctx.ai.delete_own_key(principal.user_id()).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Whether AI can be used in this project now, and the credits that pay

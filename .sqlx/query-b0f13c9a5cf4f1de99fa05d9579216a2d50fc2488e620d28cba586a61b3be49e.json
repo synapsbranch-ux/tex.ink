@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_ai_keys (user_id, provider, key_ciphertext, key_hint, verified_at)\n             VALUES ($1, $2, $3, $4, now())\n             ON CONFLICT (user_id) DO UPDATE\n               SET provider = EXCLUDED.provider, key_ciphertext = EXCLUDED.key_ciphertext,\n                   key_hint = EXCLUDED.key_hint, enabled = true, verified_at = now(),\n                   last_error = NULL, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bytea",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b0f13c9a5cf4f1de99fa05d9579216a2d50fc2488e620d28cba586a61b3be49e"
+}

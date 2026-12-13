@@ -18,7 +18,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::openrouter::{ChatRequest, Message, Role, StreamEvent, Tool};
-use crate::{Access, AiService, provider_error};
+use crate::{Access, AiService};
 
 /// Model calls in one run; each tool round is one call.
 pub const MAX_STEPS: usize = 24;
@@ -349,7 +349,7 @@ impl AiService {
 
         for step in 0..MAX_STEPS {
             let _ = events.send(AgentEvent::StepStart).await;
-            if step > 0 {
+            if step > 0 && access.own.is_none() {
                 match self.remaining(&access).await {
                     Ok(left) if left <= 0 => {
                         outcome.error = Some((
@@ -374,10 +374,10 @@ impl AiService {
                 temperature: Some(0.2),
                 stream: true,
             };
-            let mut upstream = match self.client.stream(chat, STEP_TIMEOUT).await {
+            let mut upstream = match self.client_for(&access).stream(chat, STEP_TIMEOUT).await {
                 Ok(rx) => rx,
                 Err(error) => {
-                    let message = match provider_error(error) {
+                    let message = match self.call_failed(&access, error) {
                         ApiError::Client { message, .. } => message,
                         ApiError::Internal(_) => "the AI provider is not answering".to_owned(),
                     };

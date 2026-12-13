@@ -194,6 +194,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/ai-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your own AI key: whether one is saved, its last characters and state. */
+        get: operations["own_key"];
+        /**
+         * Saves your own OpenRouter key after OpenRouter accepts it. From then on
+         *     your AI calls use it and spend no credits.
+         */
+        put: operations["save_own_key"];
+        post?: never;
+        /** Deletes your saved key; your AI calls go back to credits. */
+        delete: operations["delete_own_key"];
+        options?: never;
+        head?: never;
+        /** Turns your saved key on or off. */
+        patch: operations["set_own_key"];
+        trace?: never;
+    };
+    "/api/v1/me/ai-key/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks OpenRouter whether your saved key still works. */
+        post: operations["test_own_key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/dictionary": {
         parameters: {
             query?: never;
@@ -1680,6 +1720,8 @@ export interface components {
             /** @description AI can be used now. */
             available: boolean;
             credits: components["schemas"]["CreditBalance"];
+            /** @description Calls are paid with the member's own OpenRouter key, not credits. */
+            own_key: boolean;
             reason?: components["schemas"]["Unavailable"] | null;
             /** @description The credits are a team's shared pool. */
             team_pool: boolean;
@@ -2146,9 +2188,10 @@ export interface components {
             file_id: string;
             /**
              * Format: int64
-             * @description Images the paying workspace has left this month.
+             * @description Images the paying workspace has left this month; absent when the
+             *     member's own key pays (no quota).
              */
-            images_left: number;
+            images_left?: number | null;
             /** Format: int64 */
             millicredits: number;
             /** @description Path from the project root, for `\includegraphics`. */
@@ -2276,6 +2319,38 @@ export interface components {
         NewKind: "folder" | "doc";
         /** @enum {string} */
         Order: "asc" | "desc";
+        /** @description A member's own key, as their account page shows it (never the key itself). */
+        OwnKey: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description Used for the member's AI calls; off falls back to credits. */
+            enabled: boolean;
+            /** @description The key's last characters: `…3f9a`. */
+            hint: string;
+            /** @description Why OpenRouter last refused it. */
+            last_error?: string | null;
+            /** Format: date-time */
+            last_used_at?: string | null;
+            /**
+             * Format: double
+             * @description What OpenRouter reported at the last check, when asked.
+             */
+            limit_usd?: number | null;
+            /** @description Only `openrouter` for now. */
+            provider: string;
+            /** Format: double */
+            usage_usd?: number | null;
+            /** Format: date-time */
+            verified_at?: string | null;
+        };
+        /** @description The account page's AI key section. */
+        OwnKeyStatus: {
+            key?: components["schemas"]["OwnKey"] | null;
+            /** @description The server provides AI through credits as well. */
+            server_ai: boolean;
+            /** @description Saving a key is possible on this server. */
+            supported: boolean;
+        };
         PendingInvitation: {
             email: string;
             /** Format: date-time */
@@ -2562,8 +2637,19 @@ export interface components {
             /** @description viewer, reviewer or editor. Ownership moves only by transfer. */
             role: components["schemas"]["ProjectRole"];
         };
+        SaveOwnKey: {
+            /**
+             * @description The OpenRouter key (`sk-or-…`). Checked with OpenRouter before it is
+             *     saved; it is stored encrypted and never shown again.
+             */
+            key: string;
+        };
         /** @enum {string} */
         Scope: "read" | "write";
+        SetOwnKey: {
+            /** @description Use the key for your AI calls (off: the workspace's credits pay). */
+            enabled: boolean;
+        };
         ShareLink: {
             kind: components["schemas"]["LinkKind"];
             url: string;
@@ -3176,6 +3262,195 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    own_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnKeyStatus"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    save_own_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOwnKey"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnKeyStatus"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_own_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_own_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetOwnKey"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnKeyStatus"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_own_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnKeyStatus"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

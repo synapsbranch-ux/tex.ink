@@ -80,7 +80,13 @@ impl AppState {
                 config.compile.worker_key.clone(),
             ),
         );
-        let ai = texink_ai::AiService::new(db.clone(), &config.ai, &config.server.public_url);
+        // Members' own AI keys are encrypted with a key of their own purpose.
+        let ai_keys =
+            texink_integrations::crypto::TokenCipher::derived(secret, "texink ai keys v1")
+                .inspect_err(|error| tracing::error!(%error, "own AI keys are off: no key"))
+                .ok();
+        let ai =
+            texink_ai::AiService::new(db.clone(), &config.ai, &config.server.public_url, ai_keys);
         let github = github_service(&config, secret);
         let mailer = texink_api::mail::Mailer::new(&config.mail);
         Self {

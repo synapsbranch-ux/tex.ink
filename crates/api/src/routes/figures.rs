@@ -91,8 +91,10 @@ pub struct ImageResult {
     pub size: i64,
     pub millicredits: i64,
     pub credits: CreditBalance,
-    /// Images the paying workspace has left this month.
-    pub images_left: i64,
+    /// Images the paying workspace has left this month; absent when the
+    /// member's own key pays (no quota).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub images_left: Option<i64>,
 }
 
 fn sse(rx: mpsc::Receiver<(&'static str, Value)>) -> Response {
@@ -342,7 +344,7 @@ pub async fn generate_image(
         ));
     }
     let access = ctx.ai.authorize(user, project.workspace_id).await?;
-    if ctx.ai.images_left(&access).await? == 0 {
+    if ctx.ai.images_left(&access).await? == Some(0) {
         return Err(ApiError::limit(
             ErrorCode::LimitReached,
             "images_monthly",

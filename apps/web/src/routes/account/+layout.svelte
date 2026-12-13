@@ -9,6 +9,7 @@
 		{ href: '/account/security', label: 'Security' },
 		{ href: '/account/preferences', label: 'Preferences' },
 		{ href: '/account/plan', label: 'Plan and usage' },
+		{ href: '/account/ai', label: 'AI' },
 		{ href: '/account/tokens', label: 'Access tokens' },
 		{ href: '/account/integrations', label: 'Integrations' },
 		{ href: '/account/delete', label: 'Delete account' }

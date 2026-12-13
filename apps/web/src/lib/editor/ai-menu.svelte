@@ -23,7 +23,7 @@
 	});
 
 	const REASONS: Record<string, string> = {
-		not_configured: 'AI is not set up on this server.',
+		not_configured: 'AI is not set up on this server. Add your own key under Account, AI.',
 		disabled_by_user: 'AI is turned off in your preferences.',
 		disabled_by_team: 'AI is turned off for this team.',
 		no_credits: 'No AI credits left this month.'
@@ -114,8 +114,11 @@
 			{:else if !ai.available}
 				{REASONS[ai.status.reason ?? ''] ?? 'AI is not available.'}
 				{#if ai.status.reason === 'no_credits'}
-					<a class="underline" href="/account/plan">See plans</a>
+					<a class="underline" href="/account/plan">See plans</a> or
+					<a class="underline" href="/account/ai">use your own key</a>
 				{/if}
+			{:else if ai.status.own_key}
+				Paid with your OpenRouter key
 			{:else}
 				{credits(ai.status.credits.remaining_millicredits)} credits left{ai.status.team_pool
 					? ' (team)'
