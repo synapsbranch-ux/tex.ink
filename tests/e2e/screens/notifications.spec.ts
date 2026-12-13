@@ -70,7 +70,7 @@ test('notification screenshots', async ({ page, browser }) => {
 	});
 	const p = await phone.newPage();
 	await p.goto('/projects');
-	await p.getByRole('button', { name: 'Sign in' }).click();
+	await p.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await p.getByLabel('User').fill(zed);
 	await p.getByRole('button', { name: 'Continue' }).click();
 	await expect(p.getByRole('heading', { name: 'Projects' })).toBeVisible();

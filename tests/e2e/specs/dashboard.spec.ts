@@ -5,7 +5,7 @@ const someone = (prefix: string) => `${prefix}${Date.now().toString(36)}`;
 
 async function signIn(page: Page, user: string) {
 	await page.goto('/projects');
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.getByLabel('User').fill(user);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.zitadel_org_id AS \"org!\", w.name\n               FROM team_domains d\n               JOIN workspaces w ON w.id = d.workspace_id\n               JOIN team_identity_providers i ON i.workspace_id = d.workspace_id\n               WHERE d.domain = $1 AND d.verified_at IS NOT NULL\n                 AND w.zitadel_org_id IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "org!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "zitadel_org_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "5635d5b162ed2a4a97f4cff82479059788cd228262cef1fbc656531bd518ecfa"
+}

@@ -175,7 +175,7 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 
 	// Signing in happens before the first scene and is cut.
 	await page.goto('/projects');
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.getByLabel('User').fill(user);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
@@ -443,7 +443,7 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 	const other = await browser.newContext({ baseURL: page.url().split('/project/')[0] });
 	const lea = await other.newPage();
 	await lea.goto(emailedLink(`${coauthor}@example.com`, '/invite/'));
-	await lea.getByRole('button', { name: 'Sign in' }).click();
+	await lea.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await lea.getByLabel('User').fill(coauthor);
 	await lea.getByRole('button', { name: 'Continue' }).click();
 	await lea.getByTestId('join-card').getByTestId('join-button').click();
@@ -722,7 +722,7 @@ test('TexInk keynote footage', async ({ page, context, browser, request }) => {
 	const mobile = await phone.newPage();
 	const m0 = Date.now();
 	await mobile.goto('/projects');
-	await mobile.getByRole('button', { name: 'Sign in' }).click();
+	await mobile.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await mobile.getByLabel('User').fill(user);
 	await mobile.getByRole('button', { name: 'Continue' }).click();
 	await expect(mobile.getByRole('heading', { name: 'Projects' })).toBeVisible();

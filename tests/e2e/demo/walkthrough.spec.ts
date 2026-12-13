@@ -39,7 +39,7 @@ test('TexInk walkthrough', async ({ page, context }) => {
 	// --- Sign in and dashboard ---
 	await page.goto('/projects');
 	await caption(page, 'TexInk: write LaTeX together, compile in a safe sandbox');
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.getByLabel('User').fill(user);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
@@ -150,7 +150,7 @@ test('TexInk walkthrough', async ({ page, context }) => {
 	await caption(page, 'Live collaboration: a co-author types in another window…', 600);
 	const other = await context.newPage();
 	await other.goto('/projects');
-	await other.getByRole('button', { name: 'Sign in' }).click();
+	await other.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await other.getByLabel('User').fill(user);
 	await other.getByRole('button', { name: 'Continue' }).click();
 	await other.goto(page.url());

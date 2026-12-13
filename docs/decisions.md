@@ -283,3 +283,12 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - With `auth.management_token`, each new team gets a Zitadel organization with its creator as ORG_OWNER (needed for S3 company sign-in). If Zitadel refuses, the team is not created. Without the token, teams work without an organization.
 - Usage by member counts projects and storage they own in the team, AI credits drawn from the team pool and compiles they started, this calendar month. Member emails and last activity are shown to team admins only.
 - The audit CSV joins the sharing trail of every team project with team events (joins, roles, settings). Cells starting with `= + - @` are prefixed with `'` so spreadsheets do not run them.
+
+## Company sign-in (S3)
+
+- Domains are proven by a DNS TXT record `_texink-challenge.<domain>` = `texink-verify=<token>`, read over DNS-over-HTTPS (`auth.dns_resolver_url`, Cloudflare by default) so the server needs no resolver library and tests use a fake. A domain can be verified by one team only; public mail domains (gmail.com, outlook.com, example.com, ...) are refused.
+- Each verified domain has a policy: join at once, ask an admin (default), or do not suggest. Signed-in users whose verified email is on the domain see the team on their dashboard; joining, approving and adding domains need the Team plan.
+- The identity provider (OIDC or SAML) is created in the team's own Zitadel organization through the management API, with auto-linking by email and domain discovery on. TexInk stores only the provider's id, name and public settings, never the client secret.
+- "Sign in with your company" asks `/sso/discover?email=` for the team's org and starts the normal sign-in with the scope `urn:zitadel:iam:org:id:<org>`, so Zitadel shows that organization's login.
+- The Zitadel management field names were taken from the documented v1/v2 API and are tested against a fake. They need one check on a real Zitadel before launch.
+- Custom contract plans for institutions are set from the admin console (D1) rather than a separate flow.

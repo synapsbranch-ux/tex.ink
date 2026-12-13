@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE team_domains SET verified_at = now() WHERE id = $1 AND verified_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b3d1ec8f6bc5e95de7d39a43bfce5c0055a8e727f130dcec817533265788276b"
+}

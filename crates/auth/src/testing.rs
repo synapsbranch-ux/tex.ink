@@ -47,6 +47,7 @@ impl TestIssuer {
             jwks_cache_secs: 600,
             management_token: String::new(),
             management_url: String::new(),
+            dns_resolver_url: String::new(),
         }
     }
 

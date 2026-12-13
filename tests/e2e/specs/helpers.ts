@@ -8,7 +8,7 @@ export const someone = (prefix: string) => `${prefix}${Date.now().toString(36)}`
 
 export async function signIn(page: Page, user: string) {
 	await page.goto('/projects');
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.getByLabel('User').fill(user);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
@@ -206,6 +206,8 @@ export function emailedLink(to: string, path: string): string {
 }
 
 export const fakeStripe = 'http://127.0.0.1:4499';
+/** The fake sign-in service, which also stands in for Zitadel and DNS. */
+export const fakeOidc = 'http://127.0.0.1:4455';
 export const fakeLulu = 'http://127.0.0.1:4500';
 
 /** A US-letter document of a few dozen pages. */

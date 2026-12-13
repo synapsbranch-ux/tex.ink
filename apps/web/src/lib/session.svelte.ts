@@ -114,11 +114,17 @@ class AppSession {
 	/** Sends the browser to the identity provider. */
 	async signIn(
 		returnTo = window.location.pathname + window.location.search,
-		prompt?: 'create'
+		prompt?: 'create',
+		company?: { scopes: string[]; email: string }
 	): Promise<void> {
 		await this.start();
 		if (!this.oidc) return;
-		window.location.assign((await this.oidc.signInUrl(returnTo, { prompt })).toString());
+		const url = await this.oidc.signInUrl(returnTo, {
+			prompt,
+			scopes: company?.scopes,
+			loginHint: company?.email
+		});
+		window.location.assign(url.toString());
 	}
 
 	/** Finishes sign-in on the callback page; returns where to go next. */

@@ -10,7 +10,8 @@
 
 	let invitations = $state<Schema<'ReceivedInvitation'>[]>([]);
 	let teamInvitations = $state<Schema<'ReceivedTeamInvitation'>[]>([]);
-	const count = $derived(invitations.length + teamInvitations.length);
+	let suggestions = $state<Schema<'TeamSuggestion'>[]>([]);
+	const count = $derived(invitations.length + teamInvitations.length + suggestions.length);
 	let error = $state<string | null>(null);
 	let busy = $state<string | null>(null);
 
@@ -29,7 +30,45 @@
 			.GET('/api/v1/me/team-invitations')
 			.then(({ data }) => (teamInvitations = data ?? []))
 			.catch(() => (teamInvitations = []));
+		loadSuggestions();
 	});
+
+	function loadSuggestions() {
+		session.api
+			.GET('/api/v1/me/team-suggestions')
+			.then(({ data }) => (suggestions = data ?? []))
+			.catch(() => (suggestions = []));
+	}
+
+	async function joinSuggested(s: Schema<'TeamSuggestion'>) {
+		busy = s.team_id;
+		error = null;
+		try {
+			const { data } = await session.api.POST('/api/v1/me/team-suggestions/{team}/join', {
+				params: { path: { team: s.team_id } }
+			});
+			if (data?.joined) await goto(`/teams/${s.team_id}`);
+			else loadSuggestions();
+		} catch (e) {
+			error = message(e);
+		} finally {
+			busy = null;
+		}
+	}
+
+	async function dismiss(s: Schema<'TeamSuggestion'>) {
+		busy = s.team_id;
+		try {
+			await session.api.DELETE('/api/v1/me/team-suggestions/{team}', {
+				params: { path: { team: s.team_id } }
+			});
+			suggestions = suggestions.filter((x) => x.team_id !== s.team_id);
+		} catch (e) {
+			error = message(e);
+		} finally {
+			busy = null;
+		}
+	}
 
 	async function acceptTeam(invitation: Schema<'ReceivedTeamInvitation'>) {
 		busy = invitation.id;
@@ -104,6 +143,35 @@
 			</Alert>
 		{/if}
 		<ul class="divide-y">
+			{#each suggestions as s (s.team_id)}
+				<li class="flex flex-wrap items-center gap-3 px-4 py-3" data-testid="team-suggestion">
+					<p class="min-w-0 flex-1 text-sm">
+						<span class="font-medium">“{s.team_name}”</span> uses TexInk for your organization.
+						<span class="text-muted-foreground">
+							{s.requested
+								? 'Your request is waiting for an admin.'
+								: s.policy === 'invite'
+									? 'You can join right away.'
+									: 'Ask to join and an admin will approve.'}
+						</span>
+					</p>
+					<div class="flex gap-2">
+						{#if !s.requested}
+							<Button size="sm" disabled={busy === s.team_id} onclick={() => joinSuggested(s)}>
+								{s.policy === 'invite' ? 'Join' : 'Ask to join'}
+							</Button>
+						{/if}
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={busy === s.team_id}
+							onclick={() => dismiss(s)}
+						>
+							{s.requested ? 'Withdraw' : 'Not now'}
+						</Button>
+					</div>
+				</li>
+			{/each}
 			{#each teamInvitations as invitation (invitation.id)}
 				<li class="flex flex-wrap items-center gap-3 px-4 py-3" data-testid="team-invitation">
 					<p class="min-w-0 flex-1 text-sm">

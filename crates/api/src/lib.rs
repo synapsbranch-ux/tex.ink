@@ -43,6 +43,8 @@ pub struct ApiContext {
     /// Zitadel management, when a service token is set: one organization
     /// per team.
     pub zitadel: Option<texink_integrations::zitadel::Zitadel>,
+    /// DNS-over-HTTPS resolver for domain verification.
+    pub dns_resolver_url: String,
     pub mailer: mail::Mailer,
     /// Live events for members' open tabs (`/me/events`).
     pub user_events: notify::UserEvents,
@@ -102,6 +104,7 @@ where
         .merge(routes::print::router())
         .merge(routes::billing::router())
         .merge(routes::teams::router())
+        .merge(routes::institutions::router())
         .merge(routes::sharing::router())
         .with_state(ctx)
 }
@@ -246,6 +249,21 @@ where
         routes::billing::get_billing,
         routes::billing::start_checkout,
         routes::billing::open_portal,
+        routes::institutions::list_domains,
+        routes::institutions::add_domain,
+        routes::institutions::verify_domain,
+        routes::institutions::set_policy,
+        routes::institutions::remove_domain,
+        routes::institutions::list_requests,
+        routes::institutions::approve_request,
+        routes::institutions::deny_request,
+        routes::institutions::my_suggestions,
+        routes::institutions::join_suggestion,
+        routes::institutions::dismiss_suggestion,
+        routes::institutions::get_sso,
+        routes::institutions::set_sso,
+        routes::institutions::remove_sso,
+        routes::institutions::discover,
         routes::teams::list_teams,
         routes::teams::create_team,
         routes::teams::get_team,
@@ -435,6 +453,16 @@ where
         routes::billing::SubscriptionView,
         routes::billing::CheckoutRequest,
         routes::billing::RedirectUrl,
+        routes::institutions::JoinPolicy,
+        routes::institutions::DomainView,
+        routes::institutions::AddDomain,
+        routes::institutions::DomainPolicyBody,
+        routes::institutions::JoinRequestView,
+        routes::institutions::TeamSuggestion,
+        routes::institutions::SuggestionOutcome,
+        routes::institutions::SsoInfo,
+        routes::institutions::SsoBody,
+        routes::institutions::SsoDiscovery,
         routes::teams::TeamRoleName,
         routes::teams::TeamSummary,
         routes::teams::TeamMemberView,

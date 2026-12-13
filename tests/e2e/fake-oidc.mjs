@@ -26,12 +26,14 @@ function jwt(claims) {
 	return `${header}.${body}.${b64url(signature)}`;
 }
 
+// `name` signs in as name@example.com; a full address signs in with it.
 function profile(user) {
+	const [local, domain] = user.includes('@') ? user.split('@') : [user, 'example.com'];
 	return {
 		sub: `user-${user}`,
-		email: `${user}@example.com`,
+		email: `${local}@${domain}`,
 		email_verified: true,
-		name: user.charAt(0).toUpperCase() + user.slice(1)
+		name: local.charAt(0).toUpperCase() + local.slice(1)
 	};
 }
 
@@ -68,9 +70,60 @@ async function readForm(req) {
 	return new URLSearchParams(raw);
 }
 
+// Zitadel management stand-ins (organizations, identity providers, login
+// policy, domains) and a DNS-over-HTTPS resolver for domain checks.
+const txtRecords = new Map();
+const managementCalls = [];
+const runId = Date.now().toString(36);
+let nextId = 1;
+
+async function readJson(req) {
+	let raw = '';
+	for await (const chunk of req) raw += chunk;
+	try {
+		return raw ? JSON.parse(raw) : null;
+	} catch {
+		return null;
+	}
+}
+
+async function management(req, res, url) {
+	const body = await readJson(req);
+	managementCalls.push({
+		call: `${req.method} ${url.pathname}`,
+		org: req.headers['x-zitadel-orgid'] ?? '',
+		body
+	});
+	if (url.pathname === '/v2/organizations') {
+		return json(res, 200, { organizationId: `org-${runId}-${nextId++}` });
+	}
+	if (url.pathname.startsWith('/management/v1/idps/') && req.method === 'POST') {
+		return json(res, 200, { id: `idp-${runId}-${nextId++}` });
+	}
+	return json(res, 200, {});
+}
+
 createServer(async (req, res) => {
 	const url = new URL(req.url, issuer);
 	if (req.method === 'OPTIONS') return send(res, 204, '');
+
+	if (url.pathname === '/v2/organizations' || url.pathname.startsWith('/management/v1/')) {
+		return management(req, res, url);
+	}
+	if (url.pathname === '/dns-query') {
+		const name = url.searchParams.get('name') ?? '';
+		const value = txtRecords.get(name);
+		return json(res, 200, {
+			Status: 0,
+			Answer: value ? [{ name, type: 16, data: `"${value}"` }] : []
+		});
+	}
+	if (url.pathname === '/_test/txt' && req.method === 'POST') {
+		const { name, value } = await readJson(req);
+		txtRecords.set(name, value);
+		return json(res, 200, {});
+	}
+	if (url.pathname === '/_test/management') return json(res, 200, managementCalls);
 
 	if (url.pathname === '/.well-known/openid-configuration') {
 		return json(res, 200, {
@@ -98,7 +151,11 @@ createServer(async (req, res) => {
 		return send(
 			res,
 			200,
-			`<!doctype html><title>Fake sign-in</title><form method="post" action="/authorize">${hidden}
+			`<!doctype html><title>Fake sign-in</title>${
+				/urn:zitadel:iam:org:id:(\S+)/.exec(url.searchParams.get('scope') ?? '')
+					? `<p data-org="${/urn:zitadel:iam:org:id:(\S+)/.exec(url.searchParams.get('scope'))[1]}">Company login</p>`
+					: ''
+			}<form method="post" action="/authorize">${hidden}
 			<label>User <input name="user" autofocus></label><button>Continue</button></form>`,
 			{ 'content-type': 'text/html' }
 		);

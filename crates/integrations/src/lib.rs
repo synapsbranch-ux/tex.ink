@@ -2,6 +2,7 @@
 //! encrypted at rest.
 
 pub mod crypto;
+pub mod dns;
 pub mod github;
 pub mod lulu;
 pub mod zitadel;

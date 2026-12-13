@@ -110,6 +110,9 @@ pub struct AuthConfig {
     pub management_token: String,
     /// Zitadel API address for management calls; empty means `issuer`.
     pub management_url: String,
+    /// DNS-over-HTTPS resolver (JSON API) that checks the TXT records
+    /// teams add to verify their email domains.
+    pub dns_resolver_url: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -571,6 +574,7 @@ impl Default for AuthConfig {
             jwks_cache_secs: 600,
             management_token: String::new(),
             management_url: String::new(),
+            dns_resolver_url: "https://cloudflare-dns.com/dns-query".into(),
         }
     }
 }

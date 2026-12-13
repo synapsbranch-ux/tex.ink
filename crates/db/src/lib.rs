@@ -10,6 +10,7 @@ pub mod compiles;
 pub mod files;
 pub mod github;
 pub mod history;
+pub mod institutions;
 pub mod jobs;
 pub mod notifications;
 pub mod plans;
@@ -176,6 +177,10 @@ impl Db {
 
     pub fn projects(&self) -> projects::Projects<'_> {
         projects::Projects { pool: &self.pool }
+    }
+
+    pub fn institutions(&self) -> institutions::Institutions<'_> {
+        institutions::Institutions { pool: &self.pool }
     }
 
     pub fn teams(&self) -> teams::Teams<'_> {

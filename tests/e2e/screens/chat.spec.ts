@@ -25,7 +25,7 @@ test('project chat screenshots', async ({ page, browser }) => {
 	const zedContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 	const zedPage = await zedContext.newPage();
 	await zedPage.goto(emailedLink(`${zed}@example.com`, '/invite/'));
-	await zedPage.getByRole('button', { name: 'Sign in' }).click();
+	await zedPage.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await zedPage.getByLabel('User').fill(zed);
 	await zedPage.getByRole('button', { name: 'Continue' }).click();
 	await zedPage.getByTestId('join-button').click();
@@ -70,7 +70,7 @@ test('project chat screenshots', async ({ page, browser }) => {
 	});
 	const phonePage = await phone.newPage();
 	await phonePage.goto('/projects');
-	await phonePage.getByRole('button', { name: 'Sign in' }).click();
+	await phonePage.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await phonePage.getByLabel('User').fill(zed);
 	await phonePage.getByRole('button', { name: 'Continue' }).click();
 	await phonePage

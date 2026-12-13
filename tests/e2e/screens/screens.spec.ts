@@ -331,7 +331,7 @@ test('sharing screenshots', async ({ page, browser }) => {
 	await noraPage.goto(emailedLink(`${nora}@example.com`, '/invite/'));
 	await expect(noraPage.getByTestId('join-card').getByRole('heading')).toContainText('invited you');
 	await noraPage.screenshot({ path: `${dir}/25-invitation.png` });
-	await noraPage.getByRole('button', { name: 'Sign in' }).click();
+	await noraPage.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await noraPage.getByLabel('User').fill(nora);
 	await noraPage.getByRole('button', { name: 'Continue' }).click();
 	await noraPage.getByTestId('join-button').click();

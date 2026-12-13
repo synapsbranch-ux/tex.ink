@@ -46,9 +46,14 @@ impl TestApp {
         let management = (
             std::mem::take(&mut config.auth.management_token),
             std::mem::take(&mut config.auth.management_url),
+            std::mem::take(&mut config.auth.dns_resolver_url),
         );
         config.auth = TestIssuer::config();
-        (config.auth.management_token, config.auth.management_url) = management;
+        (
+            config.auth.management_token,
+            config.auth.management_url,
+            config.auth.dns_resolver_url,
+        ) = management;
         let issuer = TestIssuer::new("test-key");
         let db = Db::from_pool(pool);
         let auth = Authenticator::with_verifier(issuer.verifier(), db.clone());

@@ -35,6 +35,9 @@
 	} from '@texink/ui';
 
 	import { formatBytes, formatDate, formatRelative } from '#lib/format.ts';
+	import JoinRequests from '#lib/teams/join-requests.svelte';
+	import TeamDomains from '#lib/teams/team-domains.svelte';
+	import TeamSso from '#lib/teams/team-sso.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
 	import ConfirmDialog from '#lib/ui/confirm-dialog.svelte';
 	import Select from '#lib/ui/select.svelte';
@@ -496,6 +499,10 @@
 					{/each}
 				</ul>
 
+				{#if admin}
+					<JoinRequests teamId={id} onchange={() => load()} />
+				{/if}
+
 				{#if admin && team.invitations.length > 0}
 					<section class="grid gap-2" aria-label="Pending invitations">
 						<h2 class="text-muted-foreground text-xs font-medium tracking-wide uppercase">
@@ -690,6 +697,8 @@
 							</div>
 						</CardContent>
 					</Card>
+					<TeamDomains teamId={id} enabled={team.team_features} />
+					<TeamSso teamId={id} enabled={team.team_features} />
 					<Card>
 						<CardHeader>
 							<CardTitle>Audit trail</CardTitle>

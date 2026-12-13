@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO team_identity_providers\n               (workspace_id, kind, name, issuer, client_id, metadata_url, zitadel_idp_id,\n                created_by)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n             ON CONFLICT (workspace_id) DO UPDATE\n               SET kind = EXCLUDED.kind, name = EXCLUDED.name, issuer = EXCLUDED.issuer,\n                   client_id = EXCLUDED.client_id, metadata_url = EXCLUDED.metadata_url,\n                   zitadel_idp_id = EXCLUDED.zitadel_idp_id, created_by = EXCLUDED.created_by,\n                   created_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9366471b92cd76254fc308d8c33d7f67ecdeeaecef265749cdc0172fa43d40c0"
+}

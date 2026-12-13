@@ -58,7 +58,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 - [x] **S1. Sharing.** Email invitations, role links, public view link, leave, live role change, email privacy, collaborator limits, sharing audit trail. Depends on: A3, C2.
 - [x] **S2. Teams.** Zitadel organizations, team workspace, seats, team roles, team access setting, team templates, shared pools, usage by member, team admin console, CSV export. Depends on: S1, B1. Done: teams with admins and members, email invitations, team access per project (kept as `via_team` member rows), team templates, usage by member, console (projects by state, AI switch, audit CSV), per-seat Team plan through Stripe with seats synced, one Zitadel organization per team when `auth.management_token` is set.
-- [ ] **S3. Institutions.** SAML/OIDC IdP connection through Zitadel, domain verification, auto invitations and join requests, custom contract plans. Depends on: S2.
+- [x] **S3. Institutions.** SAML/OIDC IdP connection through Zitadel, domain verification, auto invitations and join requests, custom contract plans. Depends on: S2. Done: DNS TXT domain verification, join policies (join at once, ask an admin, off), join requests, team suggestions on the dashboard, one OIDC or SAML provider per team registered in the team's Zitadel organization, "Sign in with your company" via `/sso/discover`. Custom contract plans move to D1 (set from the admin console).
 - [x] **S4. Templates.** Template gallery data, thumbnails and PDF previews, create from template. Depends on: A5, K3.
 
 ## Phase 7. Billing and notifications

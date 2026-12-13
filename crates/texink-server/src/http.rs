@@ -35,6 +35,7 @@ pub fn api_context(state: &AppState) -> texink_api::ApiContext {
         print: state.print().cloned(),
         billing: state.billing().cloned(),
         zitadel: zitadel(&state.config().auth),
+        dns_resolver_url: state.config().auth.dns_resolver_url.clone(),
         mailer: state.mailer().clone(),
         user_events: state.user_events().clone(),
         public_url: state

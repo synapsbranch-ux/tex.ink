@@ -749,6 +749,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/team-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teams that verified the caller's email domain. */
+        get: operations["institutions_my_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/team-suggestions/{team}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["institutions_dismiss_suggestion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/team-suggestions/{team}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Joins (policy `invite`) or asks to join (policy `request`). */
+        post: operations["institutions_join_suggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/tokens": {
         parameters: {
             query?: never;
@@ -2167,6 +2217,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sso/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * For the sign-in page: whether an email's domain signs in through its
+         *     organization's own identity provider, and how to ask Zitadel for it.
+         */
+        get: operations["institutions_discover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/team-invitations/{token}": {
         parameters: {
             query?: never;
@@ -2296,6 +2366,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teams/{id}/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["institutions_list_domains"];
+        put?: never;
+        /** Adds a domain to verify with a DNS TXT record. Team plan, admins only. */
+        post: operations["institutions_add_domain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/domains/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["institutions_remove_domain"];
+        options?: never;
+        head?: never;
+        patch: operations["institutions_set_policy"];
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/domains/{domain}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Looks up the TXT record and marks the domain verified when it is there. */
+        post: operations["institutions_verify_domain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams/{id}/invitations": {
         parameters: {
             query?: never;
@@ -2327,6 +2447,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["teams_cancel_invitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["institutions_list_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/join-requests/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["institutions_approve_request"];
+        delete: operations["institutions_deny_request"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2366,6 +2518,26 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["institutions_get_sso"];
+        /**
+         * Connects (or replaces) the team's identity provider. Admins with the
+         *     Team plan. The client secret goes to Zitadel and is not kept here.
+         */
+        put: operations["institutions_set_sso"];
+        post?: never;
+        delete: operations["institutions_remove_sso"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2589,6 +2761,9 @@ export interface components {
             id: number;
             kind: string;
             user?: components["schemas"]["Person"] | null;
+        };
+        AddDomain: {
+            domain: string;
         };
         /** @description What happened during a run, as streamed to the browser. */
         AgentEvent: {
@@ -3090,6 +3265,21 @@ export interface components {
          * @enum {string}
          */
         Direction: "push" | "pull" | "conflict";
+        DomainPolicyBody: {
+            policy: components["schemas"]["JoinPolicy"];
+        };
+        DomainView: {
+            domain: string;
+            /** Format: uuid */
+            id: string;
+            policy: components["schemas"]["JoinPolicy"];
+            /** @description The TXT record to publish: its name and value. */
+            record_name: string;
+            record_value: string;
+            verified: boolean;
+            /** Format: date-time */
+            verified_at?: string | null;
+        };
         /**
          * @description Effective limits for a workspace, with per-seat values already
          *     multiplied out. `None` means unlimited.
@@ -3301,6 +3491,16 @@ export interface components {
             email: string;
             /** @description viewer, reviewer or editor. */
             role: components["schemas"]["ProjectRole"];
+        };
+        /** @enum {string} */
+        JoinPolicy: "invite" | "request" | "off";
+        JoinRequestView: {
+            /** Format: date-time */
+            created_at: string;
+            email: string;
+            name: string;
+            /** Format: uuid */
+            user_id: string;
         };
         Joined: {
             /** Format: uuid */
@@ -4074,6 +4274,40 @@ export interface components {
              */
             line: number;
         };
+        SsoBody: {
+            client_id?: string | null;
+            /** @description Sent to Zitadel only; TexInk never stores it. */
+            client_secret?: string | null;
+            issuer?: string | null;
+            /** @description `oidc` or `saml`. */
+            kind: string;
+            metadata_url?: string | null;
+            /** @description Shown on the sign-in button, such as "University of Lyon". */
+            name: string;
+        };
+        SsoDiscovery: {
+            /** @description The organization's name, for the button. */
+            name: string;
+            /**
+             * @description Scopes to add to the sign-in request so Zitadel opens the
+             *     organization's login with its identity provider.
+             */
+            scopes: string[];
+        };
+        SsoInfo: {
+            /** @description Company sign-in can be set up on this installation. */
+            available: boolean;
+            client_id?: string | null;
+            /** Format: date-time */
+            connected_at?: string | null;
+            issuer?: string | null;
+            /** @description `oidc` or `saml`, when connected. */
+            kind?: string | null;
+            metadata_url?: string | null;
+            name?: string | null;
+            /** @description Where to register TexInk in the company's identity provider. */
+            redirect_uri?: string | null;
+        };
         StartCompile: {
             /**
              * @description Started by the editor on its own (auto-compile) rather than by the
@@ -4151,6 +4385,10 @@ export interface components {
             accepted?: string[];
             /** @description The author of each rejected suggestion. */
             rejected?: string[];
+        };
+        SuggestionOutcome: {
+            /** @description The caller is now a member (else the request waits for an admin). */
+            joined: boolean;
         };
         SyncStatus: {
             /** @description Every path that differs, with the way it goes. */
@@ -4266,6 +4504,15 @@ export interface components {
         };
         /** @enum {string} */
         TeamRoleName: "admin" | "member";
+        TeamSuggestion: {
+            /** @description `invite`: join at once; `request`: ask an admin. */
+            policy: components["schemas"]["JoinPolicy"];
+            /** @description A request is waiting for an admin. */
+            requested: boolean;
+            /** Format: uuid */
+            team_id: string;
+            team_name: string;
+        };
         TeamSummary: {
             /** Format: uuid */
             id: string;
@@ -6014,6 +6261,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JoinedTeam"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_my_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamSuggestion"][];
+                };
+            };
+        };
+    };
+    institutions_dismiss_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_join_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOutcome"];
                 };
             };
             404: {
@@ -9581,6 +9903,35 @@ export interface operations {
             };
         };
     };
+    institutions_discover: {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SsoDiscovery"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     teams_preview_invitation: {
         parameters: {
             query?: never;
@@ -9856,6 +10207,168 @@ export interface operations {
             };
         };
     };
+    institutions_list_domains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_add_domain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDomain"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainView"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_remove_domain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_set_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainPolicyBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainView"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_verify_domain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainView"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     teams_invite: {
         parameters: {
             query?: never;
@@ -9904,6 +10417,91 @@ export interface operations {
             path: {
                 id: string;
                 invitation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_list_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinRequestView"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_approve_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_deny_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user: string;
             };
             cookie?: never;
         };
@@ -10003,6 +10601,103 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TeamProjects"];
                 };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_get_sso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SsoInfo"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_set_sso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SsoBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SsoInfo"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    institutions_remove_sso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             403: {
                 headers: {

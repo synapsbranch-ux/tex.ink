@@ -39,6 +39,8 @@ jwks_cache_secs = 600
 management_token = ""
 # Zitadel API address for those calls, when it differs from the issuer.
 management_url = ""
+# DNS-over-HTTPS resolver used to check team domain TXT records.
+dns_resolver_url = "https://cloudflare-dns.com/dns-query"
 
 [compile]
 worker_key = ""

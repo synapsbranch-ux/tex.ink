@@ -28,6 +28,7 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `auth.jwks_cache_secs` | `600` | | Signing key cache lifetime |
 | `auth.management_token` | empty | secret | Zitadel service user token (IAM_ORG_MANAGER); gives every team its own organization |
 | `auth.management_url` | `auth.issuer` | | Zitadel API address for management calls |
+| `auth.dns_resolver_url` | Cloudflare DoH | | DNS-over-HTTPS (JSON) resolver that checks team domain TXT records |
 | `compile.worker_key` | empty | yes, 32+ chars | Key compile workers present |
 | `ai.openrouter_api_key` | empty | yes | OpenRouter API key |
 | `ai.openrouter_base_url` | OpenRouter API | | OpenRouter base URL |

@@ -106,6 +106,8 @@ export default defineConfig({
 				TEXINK_AUTH__ISSUER: `http://127.0.0.1:${oidcPort}`,
 				TEXINK_AUTH__AUDIENCES: '["texink-e2e"]',
 				TEXINK_AUTH__WEB_CLIENT_ID: 'texink-web',
+				TEXINK_AUTH__MANAGEMENT_TOKEN: 'zitadel-e2e',
+				TEXINK_AUTH__DNS_RESOLVER_URL: `http://127.0.0.1:${oidcPort}/dns-query`,
 				TEXINK_DATABASE__URL:
 					process.env.E2E_DATABASE_URL ?? 'postgres://texink:texink@localhost:5432/texink',
 				TEXINK_STORAGE__BACKEND: 'local',

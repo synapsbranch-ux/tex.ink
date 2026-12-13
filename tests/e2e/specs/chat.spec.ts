@@ -34,7 +34,7 @@ test('project chat between two members', async ({ page, browser }) => {
 	const zedPage = await zedContext.newPage();
 	const zedProblems = watchConsole(zedPage);
 	await zedPage.goto(emailedLink(`${zed}@example.com`, '/invite/'));
-	await zedPage.getByRole('button', { name: 'Sign in' }).click();
+	await zedPage.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await zedPage.getByLabel('User').fill(zed);
 	await zedPage.getByRole('button', { name: 'Continue' }).click();
 	await zedPage.getByTestId('join-button').click();

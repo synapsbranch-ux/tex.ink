@@ -16,7 +16,7 @@ import {
 // account, and the sharing activity.
 
 async function signInHere(page: Page, user: string) {
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.getByLabel('User').fill(user);
 	await page.getByRole('button', { name: 'Continue' }).click();
 }
@@ -107,7 +107,7 @@ test('share by email, change roles live, links and the public page', async ({ pa
 	await expect(view.getByRole('heading', { name: 'Shared paper' })).toBeVisible();
 	await expect(view.getByTestId('public-source')).toContainText('\\documentclass');
 	await expect(view).not.toContainText('@example.com');
-	await expect(view.getByRole('button', { name: 'Sign in' })).toBeVisible();
+	await expect(view.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 
 	// Turning the page off ends it.
 	await publicLink.getByRole('switch').click();

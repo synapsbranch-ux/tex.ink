@@ -16,6 +16,8 @@ Required settings: `auth.issuer`, `auth.audiences`.
 
 Teams (optional but needed for company sign-in): create a service user, give it the instance role **IAM_ORG_MANAGER**, create a personal access token for it and set `auth.management_token`. Each new team then gets its own Zitadel organization with its creator as owner. Set `auth.management_url` only if TexInk reaches Zitadel's API at another address than the issuer.
 
+Company sign-in: turn off Zitadel's own organization domain validation (TexInk verifies domains itself by DNS). A team's IT admin registers the redirect address shown on the team's Settings page (`<issuer>/idps/callback`) with their identity provider. `auth.dns_resolver_url` must be reachable over HTTPS (default Cloudflare DNS-over-HTTPS); add it to the outbound allowlist.
+
 ## Compile workers and TeX Live
 
 Workers run the `texink-compiler` image (`images/compiler.Dockerfile`), built
