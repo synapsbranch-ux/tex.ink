@@ -52,7 +52,10 @@ test('print screenshots', async ({ page }) => {
 		await scratch.screenshot({ path: art, scale: 'device' });
 		await scratch.close();
 	}
-	await dialog.getByTestId('cover-picture').getByLabel('Picture file').setInputFiles(art);
+	await dialog
+		.getByTestId('cover-picture')
+		.getByLabel('Picture file', { exact: true })
+		.setInputFiles(art);
 	await expect(dialog.getByTestId('cover-picture-name')).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Redraw' })).toBeEnabled({ timeout: 60_000 });
 	await page.waitForTimeout(1200);
@@ -68,9 +71,17 @@ test('print screenshots', async ({ page }) => {
 	await dialog
 		.getByLabel('Describe the picture')
 		.fill('A misty alpine valley at dawn, soft watercolour');
+	await dialog.getByLabel('Reference picture file').setInputFiles(art);
+	await expect(dialog.getByTestId('cover-reference').locator('img')).toHaveJSProperty(
+		'complete',
+		true
+	);
 	await page.waitForTimeout(400);
 	await page.screenshot({ path: `${dir}/2c-cover-generate.png` });
-	await dialog.getByTestId('cover-picture').getByLabel('Picture file').setInputFiles(art);
+	await dialog
+		.getByTestId('cover-picture')
+		.getByLabel('Picture file', { exact: true })
+		.setInputFiles(art);
 	await expect(dialog.getByRole('button', { name: 'Redraw' })).toBeEnabled({ timeout: 60_000 });
 
 	await dialog.getByRole('button', { name: 'Continue to delivery' }).click();

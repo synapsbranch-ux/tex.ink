@@ -10,6 +10,8 @@ import {
 	watchConsole
 } from './helpers';
 
+const COVER_JPG = new URL('../fixtures/cover.jpg', import.meta.url).pathname;
+
 test('order printed copies, pay with Stripe and follow the delivery', async ({ page }) => {
 	test.setTimeout(180_000);
 	const problems = watchConsole(page);
@@ -44,10 +46,19 @@ test('order printed copies, pay with Stripe and follow the delivery', async ({ p
 	const picture = dialog.getByTestId('cover-picture');
 	await picture.getByRole('button', { name: 'Generate with AI' }).click();
 	await picture.getByLabel('Describe the picture').fill('A heron over a misty river');
+	// …following a reference picture, uploaded and shown as a thumbnail.
+	await picture.getByLabel('Reference picture file').setInputFiles(COVER_JPG);
+	const reference = picture.getByTestId('cover-reference');
+	await expect(reference).toHaveCount(1);
+	await expect(reference.locator('img')).toHaveJSProperty('complete', true);
 	await picture.getByRole('button', { name: 'Generate', exact: true }).click();
 	await expect(picture.getByTestId('cover-picture-name')).toContainText('.png', {
 		timeout: 30_000
 	});
+	const lastImage = await (await fetch('http://127.0.0.1:4466/_test/last-key')).json();
+	expect(lastImage.image_references).toBe(1);
+	// The chosen picture shows as a preview.
+	await expect(picture.locator('img').first()).toBeVisible();
 	await expect(picture.getByTestId('cover-picture-dpi')).toContainText('may look soft', {
 		timeout: 60_000
 	});
@@ -132,7 +143,7 @@ test('cancel an order before printing for a full refund', async ({ page }) => {
 	// Their own picture, uploaded from the computer.
 	const picture = dialog.getByTestId('cover-picture');
 	await picture
-		.getByLabel('Picture file')
+		.getByLabel('Picture file', { exact: true })
 		.setInputFiles(new URL('../fixtures/cover.jpg', import.meta.url).pathname);
 	await expect(picture.getByTestId('cover-picture-name')).toHaveText('cover.jpg');
 	await expect(dialog.getByRole('button', { name: 'Redraw' })).toBeEnabled({ timeout: 60_000 });

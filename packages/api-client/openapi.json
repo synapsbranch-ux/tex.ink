@@ -9584,6 +9584,13 @@
           "prompt": {
             "type": "string",
             "description": "What the image shows."
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Project pictures (paths, PNG, JPEG or WebP, up to 4 of 10 MB) the\nimage should follow: a style, a subject, a layout."
           }
         },
         "additionalProperties": false

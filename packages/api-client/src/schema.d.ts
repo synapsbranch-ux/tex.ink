@@ -2874,6 +2874,11 @@ export interface components {
             aspect_ratio?: string | null;
             /** @description What the image shows. */
             prompt: string;
+            /**
+             * @description Project pictures (paths, PNG, JPEG or WebP, up to 4 of 10 MB) the
+             *     image should follow: a style, a subject, a layout.
+             */
+            references?: string[];
         };
         /** @description The stored image (sent as the `done` event). */
         ImageResult: {

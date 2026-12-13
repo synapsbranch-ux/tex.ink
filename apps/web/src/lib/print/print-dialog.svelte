@@ -2,7 +2,6 @@
 	import BookIcon from '@lucide/svelte/icons/book';
 	import BookOpenIcon from '@lucide/svelte/icons/book-open';
 	import CheckIcon from '@lucide/svelte/icons/check';
-	import ImageIcon from '@lucide/svelte/icons/image';
 	import ImageUpIcon from '@lucide/svelte/icons/image-up';
 	import XIcon from '@lucide/svelte/icons/x';
 	import LockIcon from '@lucide/svelte/icons/lock';
@@ -34,7 +33,8 @@
 	import NibIcon from '#lib/icons/nib-icon.svelte';
 	import Select from '#lib/ui/select.svelte';
 
-	import { money, type PrintOrderDraft, type PrintStep } from './print.svelte.ts';
+	import PictureThumb from './picture-thumb.svelte';
+	import { MAX_REFERENCES, money, type PrintOrderDraft, type PrintStep } from './print.svelte.ts';
 
 	// Ordering printed copies: format, cover, delivery, then Stripe.
 
@@ -99,6 +99,7 @@
 		coverDirty = !!draft.cover;
 	}
 	let picker = $state<HTMLInputElement | null>(null);
+	let referencePicker = $state<HTMLInputElement | null>(null);
 	let generating = $state(false);
 	let picturePrompt = $state('');
 	const LAYOUTS = [
@@ -169,45 +170,47 @@
 			}}
 		/>
 		{#if o.cover.image}
-			<div class="flex flex-wrap items-center gap-2">
-				<span
-					class="bg-muted inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm"
-					data-testid="cover-picture-name"
-				>
-					<ImageIcon class="text-muted-foreground size-4 shrink-0" />
-					<span class="truncate">{pictureName}</span>
-					<button
-						type="button"
-						class="hover:text-foreground text-muted-foreground -mr-0.5 rounded p-0.5"
-						aria-label="Remove the picture"
-						onclick={() => draft.usePicture(null)}
+			<div class="flex items-start gap-3">
+				<PictureThumb {draft} path={o.cover.image} class="h-24 w-16 sm:h-28 sm:w-20" />
+				<div class="grid min-w-0 gap-2">
+					<span
+						class="inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm"
+						data-testid="cover-picture-name"
 					>
-						<XIcon class="size-3.5" />
-					</button>
-				</span>
-				<div
-					class="bg-muted inline-flex rounded-md p-0.5"
-					role="radiogroup"
-					aria-label="Picture layout"
-				>
-					{#each LAYOUTS as l (l.id)}
-						{@const on = (o.cover.layout ?? 'full') === l.id}
+						<span class="truncate font-medium">{pictureName}</span>
 						<button
 							type="button"
-							role="radio"
-							aria-checked={on}
-							class={cn(
-								'rounded px-2 py-1 text-xs font-medium',
-								on ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'
-							)}
-							onclick={() => {
-								draft.options.cover.layout = l.id;
-								void draft.drawCover();
-							}}
+							class="hover:text-foreground hover:bg-accent text-muted-foreground rounded p-0.5"
+							aria-label="Remove the picture"
+							onclick={() => draft.usePicture(null)}
 						>
-							{l.label}
+							<XIcon class="size-3.5" />
 						</button>
-					{/each}
+					</span>
+					<div
+						class="bg-muted inline-flex rounded-md p-0.5"
+						role="radiogroup"
+						aria-label="Picture layout"
+					>
+						{#each LAYOUTS as l (l.id)}
+							{@const on = (o.cover.layout ?? 'full') === l.id}
+							<button
+								type="button"
+								role="radio"
+								aria-checked={on}
+								class={cn(
+									'rounded px-2 py-1 text-xs font-medium',
+									on ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'
+								)}
+								onclick={() => {
+									draft.options.cover.layout = l.id;
+									void draft.drawCover();
+								}}
+							>
+								{l.label}
+							</button>
+						{/each}
+					</div>
 				</div>
 			</div>
 			{#if dpi != null && dpi < 150}
@@ -268,6 +271,79 @@
 						bind:value={picturePrompt}
 						placeholder="A misty alpine valley at dawn, soft watercolour"
 					/>
+					<div class="grid gap-1.5" data-testid="cover-references">
+						<span class="text-muted-foreground text-xs">
+							Reference pictures (optional): a style, a subject or a layout to follow.
+						</span>
+						<input
+							bind:this={referencePicker}
+							type="file"
+							accept="image/png,image/jpeg,image/webp"
+							class="hidden"
+							aria-label="Reference picture file"
+							onchange={(e) => {
+								const file = e.currentTarget.files?.[0];
+								if (file) void draft.uploadReference(file);
+								e.currentTarget.value = '';
+							}}
+						/>
+						<div class="flex flex-wrap items-center gap-2">
+							{#each draft.references as path (path)}
+								<span class="relative" data-testid="cover-reference">
+									<PictureThumb {draft} {path} class="size-14" />
+									<button
+										type="button"
+										class="bg-background hover:bg-accent absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full border shadow-sm"
+										aria-label="Remove the reference {path}"
+										onclick={() => draft.removeReference(path)}
+									>
+										<XIcon class="size-3" />
+									</button>
+								</span>
+							{/each}
+							{#if draft.picturing === 'reference'}
+								<span class="bg-muted grid size-14 place-items-center rounded-md border">
+									<Spinner class="size-4" />
+								</span>
+							{/if}
+							{#if draft.references.length < MAX_REFERENCES}
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={draft.picturing != null}
+									onclick={() => referencePicker?.click()}
+								>
+									<ImageUpIcon /> Add a reference
+								</Button>
+								{#if draft.referencePictures.length > 0}
+									<Select
+										size="sm"
+										aria-label="Add a reference from this project"
+										value=""
+										onchange={(e) => {
+											const v = e.currentTarget.value;
+											if (v) draft.addReference(v);
+											e.currentTarget.value = '';
+										}}
+									>
+										<option value="">From this project…</option>
+										{#each draft.referencePictures as path (path)}
+											<option value={path}>{path}</option>
+										{/each}
+									</Select>
+								{/if}
+							{/if}
+						</div>
+					</div>
+					{#if draft.picturing === 'generate'}
+						<div
+							class="bg-muted/60 flex h-28 items-center justify-center gap-2 rounded-md border border-dashed text-sm"
+							data-testid="cover-generating"
+						>
+							<Spinner class="size-4" /> Painting your picture…
+						</div>
+					{/if}
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-muted-foreground text-xs">
 							Saved in the project's images folder. Uses AI credits.

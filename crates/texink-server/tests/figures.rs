@@ -286,6 +286,7 @@ async fn images_are_stored_billed_and_limited(pool: PgPool) {
     assert_eq!(request["model"], "fake/image");
     assert_eq!(request["aspect_ratio"], "16:9");
     assert_eq!(request["response_format"], "b64_json");
+    assert!(request.get("input_references").is_none());
 
     // The file is in the project, with the image's bytes.
     let file_id = done["file_id"].as_str().unwrap();
@@ -310,14 +311,35 @@ async fn images_are_stored_billed_and_limited(pool: PgPool) {
         .await;
     assert_eq!(status, StatusCode::OK, "{content}");
 
-    // The same prompt again gets a new name.
+    // A reference picture must be a picture of the project.
+    for bad in ["nope.png", "main.tex"] {
+        let (status, body) = app
+            .post(
+                &url,
+                Some(&token),
+                json!({"prompt": "Like this", "references": [bad]}),
+            )
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    }
+
+    // The same prompt again, following the first picture, gets a new name.
     let (_, body) = app
         .post(
             &url,
             Some(&token),
-            json!({"prompt": "A red panda astronaut"}),
+            json!({"prompt": "A red panda astronaut", "references": ["images/a-red-panda-astronaut.png"]}),
         )
         .await;
+    let request = seen.lock().unwrap().last().unwrap().clone();
+    let reference = request["input_references"][0].clone();
+    assert_eq!(reference["type"], "image_url");
+    assert!(
+        reference["image_url"]["url"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/png;base64,")
+    );
     let events2 = self::events(&body);
     assert_eq!(
         events2.last().unwrap().1["path"],

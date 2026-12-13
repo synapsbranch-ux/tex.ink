@@ -181,12 +181,15 @@ let calls = 0;
 /** The key of the last chat call, for tests that check whose key paid. */
 let lastKey = '';
 let lastModel = '';
+/** How many reference pictures the last image call carried. */
+let lastImageReferences = 0;
 
 createServer((req, res) => {
 	if (req.method === 'POST' && req.url === '/api/v1/images') {
 		let body = '';
 		req.on('data', (chunk) => (body += chunk));
 		req.on('end', () => {
+			lastImageReferences = JSON.parse(body).input_references?.length ?? 0;
 			res.writeHead(200, { 'content-type': 'application/json' });
 			res.end(
 				JSON.stringify({
@@ -223,7 +226,7 @@ createServer((req, res) => {
 	}
 	if (req.method === 'GET' && req.url === '/_test/last-key') {
 		res.writeHead(200, { 'content-type': 'application/json' });
-		res.end(JSON.stringify({ key: lastKey, model: lastModel }));
+		res.end(JSON.stringify({ key: lastKey, model: lastModel, image_references: lastImageReferences }));
 		return;
 	}
 	if (req.method !== 'POST' || req.url !== '/api/v1/chat/completions') {

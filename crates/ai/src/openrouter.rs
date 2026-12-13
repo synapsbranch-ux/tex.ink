@@ -340,15 +340,32 @@ struct ImageUsage {
 
 impl OpenRouter {
     /// Generates one PNG image (`POST /images`, base64 answer).
+    /// `references` are images the result should follow (style, subject,
+    /// composition), as `data:` URLs; sent as `input_references`.
     pub async fn image(
         &self,
         model: &str,
         prompt: &str,
         aspect_ratio: &str,
+        references: &[String],
         timeout: Duration,
     ) -> Result<Image, OpenRouterError> {
         if !self.configured() {
             return Err(OpenRouterError::NotConfigured);
+        }
+        let mut body = serde_json::json!({
+            "model": model,
+            "prompt": prompt,
+            "n": 1,
+            "aspect_ratio": aspect_ratio,
+            "response_format": "b64_json",
+            "output_format": "png",
+        });
+        if !references.is_empty() {
+            body["input_references"] = references
+                .iter()
+                .map(|url| serde_json::json!({ "type": "image_url", "image_url": { "url": url } }))
+                .collect();
         }
         let response = self
             .http
@@ -356,14 +373,7 @@ impl OpenRouter {
             .bearer_auth(&self.api_key)
             .header("HTTP-Referer", &self.referer)
             .header("X-Title", "TexInk")
-            .json(&serde_json::json!({
-                "model": model,
-                "prompt": prompt,
-                "n": 1,
-                "aspect_ratio": aspect_ratio,
-                "response_format": "b64_json",
-                "output_format": "png",
-            }))
+            .json(&body)
             .timeout(timeout)
             .send()
             .await

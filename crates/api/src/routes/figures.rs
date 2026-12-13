@@ -43,6 +43,9 @@ use crate::{ApiContext, CurrentUser};
 
 const PREVIEW_FILE: &str = "texink-figure.tex";
 const MAX_PROMPT_CHARS: usize = 2_000;
+/// Reference pictures one image request may carry, and their size limit.
+const MAX_REFERENCES: usize = 4;
+const MAX_REFERENCE_BYTES: i64 = 10 * 1024 * 1024;
 const IMAGE_FOLDER: &str = "images";
 const ASPECT_RATIOS: [&str; 7] = ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16"];
 const MAX_ERRORS: usize = 8;
@@ -80,6 +83,10 @@ pub struct ImageRequest {
     /// One of 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16. Default 4:3.
     #[serde(default)]
     pub aspect_ratio: Option<String>,
+    /// Project pictures (paths, PNG, JPEG or WebP, up to 4 of 10 MB) the
+    /// image should follow: a style, a subject, a layout.
+    #[serde(default)]
+    pub references: Vec<String>,
 }
 
 /// The stored image (sent as the `done` event).
@@ -348,6 +355,7 @@ pub async fn generate_image(
             format!("aspect_ratio must be one of {}", ASPECT_RATIOS.join(", ")),
         ));
     }
+    let references = reference_pictures(&ctx, project.id, &request.references).await?;
     let access = ctx.ai.authorize(user, project.workspace_id).await?;
     if ctx.ai.images_left(&access).await? == Some(0) {
         return Err(ApiError::limit(
@@ -364,7 +372,7 @@ pub async fn generate_image(
     let (tx, rx) = mpsc::channel(8);
     tokio::spawn(async move {
         let _ = tx.send(("status", json!({ "stage": "generating" }))).await;
-        let result = make_image(&ctx, &project, user, &access, &prompt, &aspect).await;
+        let result = make_image(&ctx, &project, user, &access, &prompt, &aspect, &references).await;
         let _ = match result {
             Ok(done) => {
                 tx.send(("done", serde_json::to_value(done).unwrap_or(Value::Null)))
@@ -376,6 +384,58 @@ pub async fn generate_image(
     Ok(sse(rx))
 }
 
+/// Loads reference pictures from the project as `data:` URLs.
+async fn reference_pictures(
+    ctx: &ApiContext,
+    project: Uuid,
+    paths: &[String],
+) -> Result<Vec<String>, ApiError> {
+    use base64::Engine as _;
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    if paths.len() > MAX_REFERENCES {
+        return Err(ApiError::new(
+            ErrorCode::BadRequest,
+            format!("use at most {MAX_REFERENCES} reference pictures"),
+        ));
+    }
+    let entries = ctx.db.files().list(project).await?;
+    let by_path = crate::routes::compile::paths(&entries);
+    let mut urls = Vec::with_capacity(paths.len());
+    for path in paths {
+        let bad = |why: &str| ApiError::new(ErrorCode::BadRequest, format!("{path}: {why}"));
+        let entry = entries
+            .iter()
+            .find(|e| e.kind == EntryKind::File && by_path.get(&e.id) == Some(path))
+            .ok_or_else(|| bad("not a picture of this project"))?;
+        if entry.size > MAX_REFERENCE_BYTES {
+            return Err(bad("reference pictures must be 10 MB or less"));
+        }
+        let hash = entry
+            .blob_sha256
+            .as_deref()
+            .ok_or_else(|| bad("not a picture of this project"))?;
+        let data = ctx
+            .storage
+            .get(&texink_storage::BlobHash::parse(hash).map_err(ApiError::internal)?)
+            .await
+            .map_err(ApiError::internal)?;
+        let media_type = if data.starts_with(b"\x89PNG") {
+            "image/png"
+        } else if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+            "image/jpeg"
+        } else if data.len() > 12 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP" {
+            "image/webp"
+        } else {
+            return Err(bad("reference pictures must be PNG, JPEG or WebP"));
+        };
+        let encoded = base64::engine::general_purpose::STANDARD.encode(&data);
+        urls.push(format!("data:{media_type};base64,{encoded}"));
+    }
+    Ok(urls)
+}
+
 async fn make_image(
     ctx: &ApiContext,
     project: &MemberProject,
@@ -383,8 +443,12 @@ async fn make_image(
     access: &texink_ai::Access,
     prompt: &str,
     aspect: &str,
+    references: &[String],
 ) -> Result<ImageResult, ApiError> {
-    let (image, millicredits, credits) = ctx.ai.image(access, project.id, prompt, aspect).await?;
+    let (image, millicredits, credits) = ctx
+        .ai
+        .image(access, project.id, prompt, aspect, references)
+        .await?;
     let size = image.bytes.len() as i64;
     check_storage(ctx, project, size).await?;
     let extension = match image.media_type.as_str() {

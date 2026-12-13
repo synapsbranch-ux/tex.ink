@@ -634,6 +634,7 @@ impl AiService {
         project_id: Uuid,
         prompt: &str,
         aspect_ratio: &str,
+        references: &[String],
     ) -> Result<(openrouter::Image, i64, CreditBalance), ApiError> {
         if self.images_left(access).await? == Some(0) {
             return Err(ApiError::limit(
@@ -647,7 +648,13 @@ impl AiService {
         }
         let image = self
             .client_for(access)
-            .image(&access.models.image, prompt, aspect_ratio, IMAGE_TIMEOUT)
+            .image(
+                &access.models.image,
+                prompt,
+                aspect_ratio,
+                references,
+                IMAGE_TIMEOUT,
+            )
             .await
             .map_err(|e| self.call_failed(access, e))?;
         let (millicredits, credits) = self

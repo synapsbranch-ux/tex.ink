@@ -16,6 +16,10 @@ export type PrintStep = 'book' | 'cover' | 'delivery';
 /** Pictures a cover takes. */
 export const COVER_IMAGE = /\.(png|jpe?g)$/i;
 const MAX_COVER_BYTES = 50 * 1024 * 1024;
+/** Pictures "Generate with AI" can follow, as the server allows. */
+export const REFERENCE_IMAGE = /\.(png|jpe?g|webp)$/i;
+export const MAX_REFERENCES = 4;
+const MAX_REFERENCE_BYTES = 10 * 1024 * 1024;
 
 const ADDRESS_KEY = 'texink-print-address';
 
@@ -93,9 +97,14 @@ export class PrintOrderDraft {
 	drawing = $state(false);
 	ordering = $state(false);
 	/** A picture is being uploaded or generated for the cover. */
-	picturing = $state<null | 'upload' | 'generate'>(null);
+	picturing = $state<null | 'upload' | 'generate' | 'reference'>(null);
 	pictureError = $state<string | null>(null);
 	private pictureAbort: AbortController | null = null;
+	/** Project pictures the next generated picture should follow. */
+	references = $state<string[]>([]);
+	// A plain cache of URL lookups; nothing renders from it directly.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	private pictureUrls = new Map<string, Promise<string | null>>();
 	error = $state<string | null>(null);
 	private quoteSeq = 0;
 	private coverSeq = 0;
@@ -116,6 +125,72 @@ export class PrintOrderDraft {
 			.map((f) => ws.pathOf(f.id))
 			.filter((p): p is string => !!p)
 			.sort();
+	}
+
+	/** PNG, JPEG and WebP files of the project, usable as references. */
+	get referencePictures(): string[] {
+		const ws = this.workspace();
+		if (!ws) return [];
+		return ws.files
+			.filter((f) => f.kind === 'file' && REFERENCE_IMAGE.test(f.name))
+			.map((f) => ws.pathOf(f.id))
+			.filter((p): p is string => !!p && !this.references.includes(p))
+			.sort();
+	}
+
+	/** A short-lived URL to show a project picture, or null. */
+	pictureUrl(path: string): Promise<string | null> {
+		const ws = this.workspace();
+		const entry = ws?.files.find((f) => ws.pathOf(f.id) === path);
+		if (!entry) return Promise.resolve(null);
+		const key = `${entry.id}:${entry.size}`;
+		let url = this.pictureUrls.get(key);
+		if (!url) {
+			url = session.api
+				.GET('/api/v1/projects/{id}/files/{entry}/content', {
+					params: { path: { id: this.projectId, entry: entry.id } }
+				})
+				.then(({ data }) => (data && data.kind === 'file' ? data.url : null))
+				.catch(() => null);
+			this.pictureUrls.set(key, url);
+		}
+		return url;
+	}
+
+	addReference(path: string) {
+		if (!this.references.includes(path) && this.references.length < MAX_REFERENCES) {
+			this.references.push(path);
+		}
+	}
+
+	removeReference(path: string) {
+		this.references = this.references.filter((p) => p !== path);
+	}
+
+	/** Uploads a reference picture into the project, then adds it. */
+	async uploadReference(file: File) {
+		const ws = this.workspace();
+		if (!ws) return;
+		if (!REFERENCE_IMAGE.test(file.name)) {
+			this.pictureError = 'Choose a PNG, JPEG or WebP picture.';
+			return;
+		}
+		if (file.size > MAX_REFERENCE_BYTES) {
+			this.pictureError = 'A reference picture must be 10 MB or less.';
+			return;
+		}
+		this.picturing = 'reference';
+		this.pictureError = null;
+		try {
+			await ws.upload([file], null);
+			const entry = ws.files.find((f) => f.parent_id == null && f.name === file.name);
+			if (!entry) throw new Error('the picture did not arrive; try again');
+			this.addReference(ws.pathOf(entry.id) ?? file.name);
+		} catch (e) {
+			this.pictureError = message(e);
+		} finally {
+			this.picturing = null;
+		}
 	}
 
 	/** Puts a project picture on the cover (or none) and redraws it. */
@@ -166,7 +241,11 @@ export class PrintOrderDraft {
 		try {
 			await session.stream(
 				`/api/v1/projects/${this.projectId}/ai/image`,
-				{ prompt: prompt.trim(), aspect_ratio: ratio < 0.71 ? '2:3' : '3:4' },
+				{
+					prompt: prompt.trim(),
+					aspect_ratio: ratio < 0.71 ? '2:3' : '3:4',
+					references: $state.snapshot(this.references)
+				},
 				(event) => {
 					const data = JSON.parse(event.data) as { path?: string; message?: string };
 					if (event.event === 'done') path = data.path ?? null;

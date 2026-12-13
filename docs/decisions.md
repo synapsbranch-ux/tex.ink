@@ -249,6 +249,10 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Ordering needs a signed-in browser session with write access to the project; access tokens cannot order. Delivery addresses are kept on the order (and remembered in the browser for next time).
 
 
+## Reference pictures for generated images
+
+- `POST /ai/image` takes up to 4 project pictures (PNG, JPEG or WebP, 10 MB each) as `references`; the server reads them from storage and sends them to OpenRouter's `input_references` as data URLs. Paths are checked against the project's files, so a client cannot point the model at another project's blobs. The print dialog lets people upload a reference or pick one from the project, and shows previews of the chosen cover picture and the references.
+
 ## Starter templates (S4)
 
 - Templates are files in the repository (`templates/<slug>/template.toml` and `files/`), compiled into the server with `include_dir`, not rows in the database: they change with releases, need review like code, and the landing site reads the same folder at build time. Admin-managed templates can come later if needed.
