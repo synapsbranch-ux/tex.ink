@@ -44,7 +44,6 @@ pub fn router() -> Router<ApiContext> {
         .route("/me/print/orders", get(print_orders))
         .route("/me/print/orders/{order}", get(print_order_get))
         .route("/me/print/orders/{order}/cancel", post(print_cancel))
-        .route("/integrations/stripe/webhook", post(stripe_webhook))
         .route("/integrations/lulu/webhook", post(lulu_webhook))
 }
 
@@ -670,81 +669,41 @@ pub async fn print_cancel(
     Ok(Json(order_view(&ctx, order).await))
 }
 
-/// Stripe's webhook: payments of print orders (signed, processed once).
-#[utoipa::path(post, path = "/api/v1/integrations/stripe/webhook", tag = "print",
-    responses((status = 200), (status = 400)))]
-pub async fn stripe_webhook(
-    State(ctx): State<ApiContext>,
-    headers: HeaderMap,
-    body: Bytes,
-) -> StatusCode {
-    let Some(p) = ctx.print.as_ref() else {
-        return StatusCode::NOT_FOUND;
-    };
-    let signature = headers
-        .get("stripe-signature")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("");
-    let now = OffsetDateTime::now_utc().unix_timestamp();
-    let Some(event) = texink_billing::verify_webhook(&p.webhook_secret, &body, signature, now)
-    else {
-        return StatusCode::BAD_REQUEST;
-    };
-    match ctx.db.github().first_delivery("stripe", &event.id).await {
-        Ok(true) => {}
-        Ok(false) => return StatusCode::OK,
-        Err(error) => {
-            tracing::warn!(%error, "Stripe delivery not recorded");
-            return StatusCode::INTERNAL_SERVER_ERROR;
-        }
-    }
-    let object = &event.data.object;
-    if object["metadata"]["texink_kind"] != "print_order" {
-        return StatusCode::OK;
-    }
+/// Stripe events about print orders (from the shared Stripe webhook).
+pub(crate) async fn handle_stripe_event(
+    ctx: &ApiContext,
+    kind: &str,
+    object: &serde_json::Value,
+) -> Result<(), texink_db::DbError> {
     let session = object["id"].as_str().unwrap_or_default();
-    let outcome = match event.kind.as_str() {
+    match kind {
         "checkout.session.completed" | "checkout.session.async_payment_succeeded"
             if object["payment_status"] == "paid" =>
         {
             let intent = object["payment_intent"].as_str().unwrap_or_default();
-            match ctx.db.print_orders().mark_paid(session, intent).await {
-                Ok(Some(order)) => {
-                    // The printer may be down: the poll job retries.
-                    if let Err(error) = printing::submit(&ctx, &order).await {
-                        tracing::warn!(order = %order.id, ?error, "print order not sent yet");
-                    }
-                    Ok(())
+            if let Some(order) = ctx.db.print_orders().mark_paid(session, intent).await? {
+                // The printer may be down: the poll job retries.
+                if let Err(error) = printing::submit(ctx, &order).await {
+                    tracing::warn!(order = %order.id, ?error, "print order not sent yet");
                 }
-                Ok(None) => Ok(()),
-                Err(e) => Err(e),
             }
+            Ok(())
         }
-        "checkout.session.expired" => match ctx.db.print_orders().get_by_session(session).await {
-            Ok(Some(order)) => ctx
-                .db
-                .print_orders()
-                .transition(
-                    order.id,
-                    &[OrderStatus::PendingPayment],
-                    OrderStatus::Canceled,
-                    Some("Payment was not completed."),
-                )
-                .await
-                .map(|_| ()),
-            Ok(None) => Ok(()),
-            Err(e) => Err(e),
-        },
+        "checkout.session.expired" => {
+            if let Some(order) = ctx.db.print_orders().get_by_session(session).await? {
+                ctx.db
+                    .print_orders()
+                    .transition(
+                        order.id,
+                        &[OrderStatus::PendingPayment],
+                        OrderStatus::Canceled,
+                        Some("Payment was not completed."),
+                    )
+                    .await?;
+            }
+            Ok(())
+        }
         _ => Ok(()),
-    };
-    match outcome {
-        Ok(()) => StatusCode::OK,
-        Err(error) => {
-            tracing::warn!(%error, "Stripe webhook failed");
-            // Let Stripe retry.
-            let _ = ctx.db.github().forget_delivery("stripe", &event.id).await;
-            StatusCode::INTERNAL_SERVER_ERROR
-        }
     }
 }
 

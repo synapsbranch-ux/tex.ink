@@ -113,9 +113,27 @@ In Stripe set `billing.stripe_secret_key`, then add a webhook endpoint
 `<public_url>/api/v1/integrations/stripe/webhook` for
 `checkout.session.completed`, `checkout.session.async_payment_succeeded` and
 `checkout.session.expired`, and put its signing secret in
-`billing.stripe_webhook_secret`. Customers pay Lulu's price plus
+`billing.stripe_webhook_secret`. The same endpoint serves paid plans (see
+below). Customers pay Lulu's price plus
 `print.markup_percent` (20% by default). The print partner fetches the PDFs
 from signed storage URLs, so storage must be reachable from the internet.
+
+### Paid plans (Stripe subscriptions)
+
+Paid plans use the same Stripe account and webhook endpoint as printing. Add
+these events to the endpoint: `customer.subscription.created`,
+`customer.subscription.updated`, `customer.subscription.deleted`,
+`invoice.paid`, `invoice.payment_succeeded` and `invoice.payment_failed`.
+
+Turn on the Customer Portal (Settings, Billing, Customer portal): allow
+updating the payment method, viewing invoices and cancelling at the end of the
+period. To let people switch plans there, create a product with a monthly and a
+yearly price for each paid plan and list them in `billing.prices`, for example
+`"pro:monthly" = "price_..."`; without it, Checkout uses inline prices from the
+plans table and plan switches happen by cancelling and upgrading again.
+`billing.grace_days` (7 by default) is how long a plan stays after a failed
+payment. In Stripe's subscription settings, set failed payments to cancel the
+subscription once retries are exhausted.
 
 ## Landing site
 

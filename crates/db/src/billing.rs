@@ -154,4 +154,106 @@ impl Billing<'_> {
         .fetch_one(self.pool)
         .await?)
     }
+
+    /// The Stripe customer of a workspace's latest subscription.
+    pub async fn customer_for(&self, workspace_id: Uuid) -> DbResult<Option<String>> {
+        Ok(sqlx::query_scalar!(
+            "SELECT stripe_customer_id FROM subscriptions WHERE workspace_id = $1
+             ORDER BY created_at DESC LIMIT 1",
+            workspace_id
+        )
+        .fetch_optional(self.pool)
+        .await?)
+    }
+
+    /// The workspace a Stripe subscription belongs to.
+    pub async fn workspace_of(&self, stripe_subscription_id: &str) -> DbResult<Option<Uuid>> {
+        Ok(sqlx::query_scalar!(
+            "SELECT workspace_id FROM subscriptions WHERE stripe_subscription_id = $1",
+            stripe_subscription_id
+        )
+        .fetch_optional(self.pool)
+        .await?)
+    }
+
+    /// The grace period of a subscription, when it is in one.
+    pub async fn grace_of(&self, stripe_subscription_id: &str) -> DbResult<Option<OffsetDateTime>> {
+        Ok(sqlx::query_scalar!(
+            "SELECT grace_until FROM subscriptions WHERE stripe_subscription_id = $1",
+            stripe_subscription_id
+        )
+        .fetch_optional(self.pool)
+        .await?
+        .flatten())
+    }
+
+    /// A payment failed: past due, with rights until `grace_until` (kept
+    /// when a grace period already runs). Returns the workspace and the
+    /// grace end, or `None` for an unknown subscription.
+    pub async fn payment_failed(
+        &self,
+        stripe_subscription_id: &str,
+        grace_until: OffsetDateTime,
+    ) -> DbResult<Option<(Uuid, OffsetDateTime)>> {
+        let row = sqlx::query!(
+            r#"UPDATE subscriptions
+               SET status = 'past_due', grace_until = COALESCE(grace_until, $2), updated_at = now()
+               WHERE stripe_subscription_id = $1
+               RETURNING workspace_id, grace_until AS "grace_until!""#,
+            stripe_subscription_id,
+            grace_until
+        )
+        .fetch_optional(self.pool)
+        .await?;
+        Ok(row.map(|r| (r.workspace_id, r.grace_until)))
+    }
+
+    /// A payment went through: back to active, grace period over. Returns
+    /// whether the subscription was in trouble before.
+    pub async fn payment_succeeded(&self, stripe_subscription_id: &str) -> DbResult<bool> {
+        let row = sqlx::query_scalar!(
+            r#"UPDATE subscriptions
+               SET status = 'active', grace_until = NULL, updated_at = now()
+               WHERE stripe_subscription_id = $1 AND status IN ('past_due', 'unpaid')
+               RETURNING id"#,
+            stripe_subscription_id
+        )
+        .fetch_optional(self.pool)
+        .await?;
+        Ok(row.is_some())
+    }
+
+    /// Team subscriptions whose seat count differs from the team's members:
+    /// `(stripe subscription id, seats, members)`.
+    pub async fn seat_mismatches(&self) -> DbResult<Vec<(String, i32, i32)>> {
+        let rows = sqlx::query!(
+            r#"SELECT s.stripe_subscription_id, s.seats,
+                      (SELECT count(*) FROM workspace_members m
+                       WHERE m.workspace_id = s.workspace_id)::int AS "members!"
+               FROM subscriptions s
+               JOIN workspaces w ON w.id = s.workspace_id AND w.kind = 'team'
+               WHERE s.status IN ('active', 'trialing', 'past_due')"#
+        )
+        .fetch_all(self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .filter(|r| r.members.max(1) != r.seats)
+            .map(|r| (r.stripe_subscription_id, r.seats, r.members.max(1)))
+            .collect())
+    }
+
+    /// Who hears about a workspace's billing: the owner of a personal
+    /// workspace, the owners and admins of a team.
+    pub async fn billing_contacts(&self, workspace_id: Uuid) -> DbResult<Vec<Uuid>> {
+        Ok(sqlx::query_scalar!(
+            r#"SELECT owner_id AS "id!" FROM workspaces WHERE id = $1 AND owner_id IS NOT NULL
+               UNION
+               SELECT user_id FROM workspace_members
+               WHERE workspace_id = $1 AND role = 'admin'"#,
+            workspace_id
+        )
+        .fetch_all(self.pool)
+        .await?)
+    }
 }

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT owner_id AS \"id!\" FROM workspaces WHERE id = $1 AND owner_id IS NOT NULL\n               UNION\n               SELECT user_id FROM workspace_members\n               WHERE workspace_id = $1 AND role = 'admin'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "116d2b0acb994133138fe273560d3c1580b0f003ac10026953d34967b4830182"
+}

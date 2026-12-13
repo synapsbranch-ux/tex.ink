@@ -142,7 +142,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Stripe's webhook: payments of print orders (signed, processed once). */
+        /**
+         * Stripe's webhook: subscriptions, their invoices, and payments of print
+         *     orders. Signed and processed once.
+         */
         post: operations["stripe_webhook"];
         delete?: never;
         options?: never;
@@ -320,6 +323,60 @@ export interface paths {
          */
         put: operations["save_ai_models"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's subscription (personal workspace) and what they can do. */
+        get: operations["get_billing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Starts Stripe Checkout for a personal plan. A workspace with a live
+         *     subscription changes it in the Customer Portal instead.
+         */
+        post: operations["start_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Opens the Stripe Customer Portal: change plan, card, invoices, cancel. */
+        post: operations["open_portal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2327,6 +2384,16 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
         };
+        BillingInfo: {
+            /** @description Paid plans can be bought on this installation. */
+            available: boolean;
+            /**
+             * @description A Stripe customer exists, so the Customer Portal can open (invoices,
+             *     card, cancel).
+             */
+            can_manage: boolean;
+            subscription?: components["schemas"]["SubscriptionView"] | null;
+        };
         Binding: {
             id: string;
             label: string;
@@ -2395,6 +2462,11 @@ export interface components {
              * @description Messages from others after `last_read_seq`, at most 100.
              */
             unread: number;
+        };
+        CheckoutRequest: {
+            /** @description `monthly` or `annual`. */
+            period: string;
+            plan: string;
         };
         CheckoutStarted: {
             /** @description Stripe's payment page. */
@@ -3530,6 +3602,10 @@ export interface components {
             /** Format: double */
             y: number;
         };
+        RedirectUrl: {
+            /** @description Send the browser here (Stripe). */
+            url: string;
+        };
         RepositoryInfo: {
             /** @description The person can push to it. */
             can_push: boolean;
@@ -3684,6 +3760,24 @@ export interface components {
              * @description Bytes used by every project of the workspace.
              */
             used_bytes: number;
+        };
+        SubscriptionView: {
+            cancel_at_period_end: boolean;
+            /** Format: date-time */
+            current_period_end: string;
+            /**
+             * Format: date-time
+             * @description Set after a failed payment: the plan holds until then.
+             */
+            grace_until?: string | null;
+            /** @description `monthly` or `annual`. */
+            period: string;
+            plan: string;
+            plan_name: string;
+            /** Format: int32 */
+            seats: number;
+            /** @description `active`, `trialing`, `past_due`, `unpaid`, `incomplete` or `canceled`. */
+            status: string;
         };
         SuggestionDecisions: {
             /** @description The author of each accepted suggestion (once per suggestion). */
@@ -4667,6 +4761,107 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_billing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingInfo"];
+                };
+            };
+        };
+    };
+    start_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    open_portal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

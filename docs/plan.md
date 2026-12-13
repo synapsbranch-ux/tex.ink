@@ -63,7 +63,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 
 ## Phase 7. Billing and notifications
 
-- [ ] **B1. Billing.** `billing` crate: Checkout, Customer Portal, verified idempotent webhooks, subscriptions table, cancellation at period end, grace period, per-seat sync, manual grants. Stripe fake server for tests. Depends on: A2.
+- [x] **B1. Billing.** `billing` crate: Checkout, Customer Portal, verified idempotent webhooks, subscriptions table, cancellation at period end, grace period, per-seat sync, manual grants. Stripe fake server for tests. Depends on: A2.
 - [x] **P1. Printed copies.** (Added by sami.) Print button: binding (paperback, hardcover, spiral, booklet), size, ink, paper, finish, copies, cover drawn from a theme in the sandbox, delivery address and speed, live price; Stripe Checkout; printing and delivery by Lulu; orders page with progress, tracking, cancel with refund; status webhooks, poll job, automatic refund when the printer refuses. See decisions, "Printed copies".
 - [x] **N1. Notifications.** In-app center with real-time delivery, email via SMTP with mention digests, per-type preferences, live system banners. Depends on: C1, F7.
 

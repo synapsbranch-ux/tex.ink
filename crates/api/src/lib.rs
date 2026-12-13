@@ -1,6 +1,7 @@
 //! REST API at `/api/v1`: route handlers, the authenticated-user extractor
 //! and the OpenAPI description of every route.
 
+pub mod billing;
 mod extract;
 pub mod github;
 pub mod history;
@@ -37,6 +38,8 @@ pub struct ApiContext {
     pub zotero: Option<zotero::ZoteroService>,
     /// Printed copies, when Lulu and Stripe are set up.
     pub print: Option<print::PrintService>,
+    /// Paid plans, when Stripe is set up.
+    pub billing: Option<billing::BillingService>,
     pub mailer: mail::Mailer,
     /// Live events for members' open tabs (`/me/events`).
     pub user_events: notify::UserEvents,
@@ -94,6 +97,7 @@ where
         .merge(routes::github::router())
         .merge(routes::zotero::router())
         .merge(routes::print::router())
+        .merge(routes::billing::router())
         .merge(routes::sharing::router())
         .with_state(ctx)
 }
@@ -234,7 +238,10 @@ where
         routes::print::print_orders,
         routes::print::print_order_get,
         routes::print::print_cancel,
-        routes::print::stripe_webhook,
+        routes::billing::stripe_webhook,
+        routes::billing::get_billing,
+        routes::billing::start_checkout,
+        routes::billing::open_portal,
         routes::print::lulu_webhook,
         routes::sharing::get_sharing,
         routes::sharing::list_sharing_events,
@@ -399,6 +406,10 @@ where
         routes::zotero::ZoteroCiteBody,
         routes::zotero::ZoteroCited,
         zotero::SyncResult,
+        routes::billing::BillingInfo,
+        routes::billing::SubscriptionView,
+        routes::billing::CheckoutRequest,
+        routes::billing::RedirectUrl,
         print::PrintCatalog,
         print::PrintChoice,
         print::Binding,

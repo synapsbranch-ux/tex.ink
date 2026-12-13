@@ -241,9 +241,9 @@
     "/api/v1/integrations/stripe/webhook": {
       "post": {
         "tags": [
-          "print"
+          "billing"
         ],
-        "summary": "Stripe's webhook: payments of print orders (signed, processed once).",
+        "summary": "Stripe's webhook: subscriptions, their invoices, and payments of print\norders. Signed and processed once.",
         "operationId": "stripe_webhook",
         "responses": {
           "200": {},
@@ -850,6 +850,136 @@
             }
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/billing": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "The caller's subscription (personal workspace) and what they can do.",
+        "operationId": "get_billing",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingInfo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/billing/checkout": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Starts Stripe Checkout for a personal plan. A workspace with a live\nsubscription changes it in the Customer Portal instead.",
+        "operationId": "start_checkout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/billing/portal": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Opens the Stripe Customer Portal: change plan, card, invoices, cancel.",
+        "operationId": "open_portal",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -7992,6 +8122,34 @@
           }
         }
       },
+      "BillingInfo": {
+        "type": "object",
+        "required": [
+          "available",
+          "can_manage"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Paid plans can be bought on this installation."
+          },
+          "can_manage": {
+            "type": "boolean",
+            "description": "A Stripe customer exists, so the Customer Portal can open (invoices,\ncard, cancel)."
+          },
+          "subscription": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionView",
+                "description": "The personal workspace's current subscription, if any."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "Binding": {
         "type": "object",
         "required": [
@@ -8203,6 +8361,23 @@
             "description": "Messages from others after `last_read_seq`, at most 100."
           }
         }
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "required": [
+          "plan",
+          "period"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "`monthly` or `annual`."
+          },
+          "plan": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "CheckoutStarted": {
         "type": "object",
@@ -11555,6 +11730,18 @@
           }
         }
       },
+      "RedirectUrl": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Send the browser here (Stripe)."
+          }
+        }
+      },
       "RepositoryInfo": {
         "type": "object",
         "required": [
@@ -11983,6 +12170,53 @@
             "type": "integer",
             "format": "int64",
             "description": "Bytes used by every project of the workspace."
+          }
+        }
+      },
+      "SubscriptionView": {
+        "type": "object",
+        "required": [
+          "plan",
+          "plan_name",
+          "period",
+          "seats",
+          "status",
+          "current_period_end",
+          "cancel_at_period_end"
+        ],
+        "properties": {
+          "cancel_at_period_end": {
+            "type": "boolean"
+          },
+          "current_period_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grace_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Set after a failed payment: the plan holds until then."
+          },
+          "period": {
+            "type": "string",
+            "description": "`monthly` or `annual`."
+          },
+          "plan": {
+            "type": "string"
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string",
+            "description": "`active`, `trialing`, `past_due`, `unpaid`, `incomplete` or `canceled`."
           }
         }
       },

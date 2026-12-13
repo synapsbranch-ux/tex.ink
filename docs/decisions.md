@@ -265,3 +265,11 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - A separate static site (`apps/landing`, every page prerendered) so it can sit on any static host or CDN at the apex domain while the app lives on its own origin. Build-time settings: `TEXINK_APP_URL` (links into the app), `TEXINK_SITE_URL` (canonical links, sitemap), `TEXINK_API_URL` (plans for the pricing page; optional), `TEXINK_CONTACT_EMAIL`.
 - It reads the same `templates/` folder as the server, so the gallery and the app never disagree; "Use this template" links to `/projects?template=<slug>` in the app.
 - No testimonials, logos or usage numbers: nothing on the site that we cannot back up. The terms and privacy pages describe what the code does (processors: Stripe, Lulu, OpenRouter, GitHub, Zotero) and need a lawyer's review before launch.
+
+## Paid plans (B1)
+
+- Checkout prices come from `billing.prices` (Stripe price ids per `plan:period`) when set, else inline prices built from the plans table, so a fresh install sells plans without any Stripe dashboard setup. Switching plans inside the Customer Portal needs real price ids; the server maps a price back to its plan, falling back to the subscription metadata.
+- One live subscription per workspace: checkout returns 409 while one exists, and every later change (switch, card, cancel) goes through Stripe's Customer Portal rather than screens we would have to keep in sync.
+- A failed payment starts a grace period (`billing.grace_days`, default 7) that keeps the plan; the first deadline is kept even if more payments fail. A deleted subscription ends the plan right away; a cancellation keeps it until the period end.
+- Stripe has one webhook endpoint; events whose metadata names a print order go to printing, everything else to billing. Events are processed once (stored event ids).
+- Team checkout and per-seat prices come with S2; the `billing.seats` job already keeps a team subscription's quantity equal to its member count.

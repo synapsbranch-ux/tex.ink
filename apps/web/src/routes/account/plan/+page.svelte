@@ -3,7 +3,6 @@
 	import {
 		Alert,
 		AlertDescription,
-		Badge,
 		Card,
 		CardContent,
 		CardDescription,
@@ -12,7 +11,8 @@
 		Skeleton
 	} from '@texink/ui';
 
-	import { formatBytes, formatDate, formatLimit } from '#lib/format.ts';
+	import BillingPanel from '#lib/account/billing-panel.svelte';
+	import { formatBytes, formatLimit } from '#lib/format.ts';
 	import { message, session } from '#lib/session.svelte.ts';
 
 	let entitlements = $state<Schema<'Entitlements'> | null>(null);
@@ -33,15 +33,11 @@
 		return Math.min(100, Math.round((used / limit) * 100));
 	}
 
-	const source = $derived.by(() => {
-		const s = entitlements?.source;
-		if (!s || s.kind === 'default') return 'Free plan, no subscription.';
-		if (s.kind === 'subscription') {
-			const end = formatDate(s.current_period_end);
-			return s.cancel_at_period_end ? `Ends on ${end}.` : `Renews on ${end}.`;
-		}
-		return s.ends_at ? `Granted until ${formatDate(s.ends_at)}.` : 'Granted by TexInk.';
-	});
+	async function refresh() {
+		const { data } = await session.api.GET('/api/v1/me/entitlements');
+		if (data) entitlements = data;
+		return data ?? null;
+	}
 </script>
 
 <svelte:head><title>Plan and usage · TexInk</title></svelte:head>
@@ -52,15 +48,7 @@
 	<Skeleton class="h-80 w-full" />
 {:else}
 	<div class="grid gap-6">
-		<Card>
-			<CardHeader>
-				<CardTitle class="flex items-center gap-2">
-					{entitlements.plan_name}
-					<Badge variant="secondary">Current plan</Badge>
-				</CardTitle>
-				<CardDescription>{source}</CardDescription>
-			</CardHeader>
-		</Card>
+		<BillingPanel {entitlements} onchange={refresh} />
 		<Card>
 			<CardHeader>
 				<CardTitle>Usage</CardTitle>

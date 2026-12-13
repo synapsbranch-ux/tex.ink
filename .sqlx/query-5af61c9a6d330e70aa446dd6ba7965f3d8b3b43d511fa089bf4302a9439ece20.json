@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE subscriptions\n               SET status = 'active', grace_until = NULL, updated_at = now()\n               WHERE stripe_subscription_id = $1 AND status IN ('past_due', 'unpaid')\n               RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5af61c9a6d330e70aa446dd6ba7965f3d8b3b43d511fa089bf4302a9439ece20"
+}

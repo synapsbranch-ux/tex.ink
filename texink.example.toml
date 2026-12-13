@@ -77,6 +77,16 @@ refresh_secs = 3600
 stripe_secret_key = ""
 stripe_webhook_secret = ""
 # stripe_api_url = "https://api.stripe.com"
+# Days a plan holds after a failed payment, before it falls back to Free.
+# grace_days = 7
+# Currency of plan prices that have no Stripe price id below.
+# currency = "usd"
+
+# Stripe price ids, so customers can switch plans in the Customer Portal.
+# Without them, Checkout charges the plan table's prices inline.
+# [billing.prices]
+# pro_monthly = "price_..."
+# pro_annual = "price_..."
 
 [print]
 # Printing and delivery of printed copies through Lulu's Print API

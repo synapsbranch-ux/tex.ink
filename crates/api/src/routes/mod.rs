@@ -1,5 +1,6 @@
 pub mod agent;
 pub mod ai;
+pub mod billing;
 pub mod chat;
 pub mod client_config;
 pub mod collab;

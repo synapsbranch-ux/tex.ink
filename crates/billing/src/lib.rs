@@ -211,6 +211,210 @@ impl Stripe {
     }
 }
 
+/// What a subscription Checkout charges: a configured Stripe price, or an
+/// inline price built from the plan table.
+#[derive(Debug, Clone)]
+pub enum PlanPrice<'a> {
+    Id(&'a str),
+    Inline {
+        amount: i64,
+        currency: &'a str,
+        /// `month` or `year`.
+        interval: &'a str,
+        name: &'a str,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub struct SubscriptionCheckout<'a> {
+    pub price: PlanPrice<'a>,
+    pub quantity: i32,
+    /// Reuse the workspace's Stripe customer when it has one.
+    pub customer: Option<&'a str>,
+    pub customer_email: Option<&'a str>,
+    pub success_url: &'a str,
+    pub cancel_url: &'a str,
+    /// Idempotency reference (one per checkout attempt).
+    pub reference: &'a str,
+    /// Copied to the session and to the subscription it creates.
+    pub metadata: &'a [(&'a str, &'a str)],
+}
+
+impl Stripe {
+    /// Starts a Checkout session that creates a subscription.
+    pub async fn create_subscription_checkout(
+        &self,
+        c: &SubscriptionCheckout<'_>,
+    ) -> StripeResult<Session> {
+        let mut form: Vec<(String, String)> = vec![
+            ("mode".into(), "subscription".into()),
+            ("success_url".into(), c.success_url.into()),
+            ("cancel_url".into(), c.cancel_url.into()),
+            ("client_reference_id".into(), c.reference.into()),
+            ("line_items[0][quantity]".into(), c.quantity.to_string()),
+        ];
+        match &c.price {
+            PlanPrice::Id(id) => form.push(("line_items[0][price]".into(), (*id).into())),
+            PlanPrice::Inline {
+                amount,
+                currency,
+                interval,
+                name,
+            } => {
+                let p = "line_items[0][price_data]";
+                form.extend([
+                    (format!("{p}[currency]"), currency.to_ascii_lowercase()),
+                    (format!("{p}[unit_amount]"), amount.to_string()),
+                    (format!("{p}[recurring][interval]"), (*interval).into()),
+                    (format!("{p}[product_data][name]"), (*name).into()),
+                ]);
+            }
+        }
+        match (c.customer, c.customer_email) {
+            (Some(customer), _) => form.push(("customer".into(), customer.into())),
+            (None, Some(email)) => form.push(("customer_email".into(), email.into())),
+            (None, None) => {}
+        }
+        for (k, v) in c.metadata {
+            form.push((format!("metadata[{k}]"), (*v).into()));
+            form.push((format!("subscription_data[metadata][{k}]"), (*v).into()));
+        }
+        self.post(
+            "/v1/checkout/sessions",
+            &form,
+            Some(&format!("subscribe-{}", c.reference)),
+        )
+        .await
+    }
+
+    /// A Customer Portal session: change plan, update the card, see
+    /// invoices, cancel. Returns its URL.
+    pub async fn create_portal(&self, customer: &str, return_url: &str) -> StripeResult<String> {
+        #[derive(Deserialize)]
+        struct Portal {
+            url: String,
+        }
+        let portal: Portal = self
+            .post(
+                "/v1/billing_portal/sessions",
+                &[
+                    ("customer".into(), customer.into()),
+                    ("return_url".into(), return_url.into()),
+                ],
+                None,
+            )
+            .await?;
+        Ok(portal.url)
+    }
+
+    /// Sets the seat count of a subscription's only item, prorated.
+    pub async fn set_quantity(
+        &self,
+        subscription: &str,
+        item: &str,
+        quantity: i32,
+    ) -> StripeResult<serde_json::Value> {
+        self.post(
+            &format!("/v1/subscriptions/{subscription}"),
+            &[
+                ("items[0][id]".into(), item.into()),
+                ("items[0][quantity]".into(), quantity.to_string()),
+                ("proration_behavior".into(), "create_prorations".into()),
+            ],
+            Some(&format!("seats-{subscription}-{quantity}")),
+        )
+        .await
+    }
+
+    /// Reads a subscription.
+    pub async fn subscription(&self, id: &str) -> StripeResult<serde_json::Value> {
+        let response = self
+            .http
+            .get(format!("{}/v1/subscriptions/{id}", self.api_url))
+            .basic_auth(&self.secret_key, Some(""))
+            .send()
+            .await
+            .map_err(|e| StripeError::Network(e.to_string()))?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(StripeError::Status {
+                status: status.as_u16(),
+                message: String::new(),
+            });
+        }
+        response
+            .json()
+            .await
+            .map_err(|e| StripeError::Decode(e.to_string()))
+    }
+}
+
+/// The parts of a Stripe subscription object TexInk keeps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubscriptionState {
+    pub id: String,
+    pub customer: String,
+    /// Stripe's status (`active`, `past_due`, `canceled`, …).
+    pub status: String,
+    pub price_id: Option<String>,
+    /// `month` or `year`.
+    pub interval: String,
+    pub item_id: Option<String>,
+    pub quantity: i32,
+    /// Unix time.
+    pub current_period_end: i64,
+    pub cancel_at_period_end: bool,
+    pub metadata: std::collections::BTreeMap<String, String>,
+}
+
+impl SubscriptionState {
+    /// Reads a subscription object (from a webhook or the API). Handles
+    /// both the older layout (period end on the subscription) and the newer
+    /// one (on each item).
+    pub fn from_object(o: &serde_json::Value) -> Option<Self> {
+        let item = &o["items"]["data"][0];
+        let period_end = o["current_period_end"]
+            .as_i64()
+            .or_else(|| item["current_period_end"].as_i64())?;
+        Some(Self {
+            id: o["id"].as_str()?.to_owned(),
+            customer: match &o["customer"] {
+                serde_json::Value::String(s) => s.clone(),
+                other => other["id"].as_str()?.to_owned(),
+            },
+            status: o["status"].as_str()?.to_owned(),
+            price_id: item["price"]["id"].as_str().map(str::to_owned),
+            interval: item["price"]["recurring"]["interval"]
+                .as_str()
+                .unwrap_or("month")
+                .to_owned(),
+            item_id: item["id"].as_str().map(str::to_owned),
+            quantity: item["quantity"]
+                .as_i64()
+                .and_then(|q| i32::try_from(q).ok())
+                .unwrap_or(1)
+                .max(1),
+            current_period_end: period_end,
+            cancel_at_period_end: o["cancel_at_period_end"].as_bool().unwrap_or(false),
+            metadata: o["metadata"]
+                .as_object()
+                .map(|m| {
+                    m.iter()
+                        .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+                        .collect()
+                })
+                .unwrap_or_default(),
+        })
+    }
+}
+
+/// The subscription an invoice belongs to, in either API layout.
+pub fn invoice_subscription(invoice: &serde_json::Value) -> Option<&str> {
+    invoice["subscription"]
+        .as_str()
+        .or_else(|| invoice["parent"]["subscription_details"]["subscription"].as_str())
+}
+
 /// Checks a `Stripe-Signature` header (`t=…,v1=…`) over the raw body and
 /// returns the event. `now` is the current Unix time.
 pub fn verify_webhook(secret: &str, body: &[u8], header: &str, now: i64) -> Option<Event> {
@@ -252,6 +456,37 @@ pub fn sign(secret: &str, timestamp: i64, body: &[u8]) -> String {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
     use super::*;
+
+    #[test]
+    fn subscription_objects_in_both_layouts() {
+        let old = serde_json::json!({
+            "id": "sub_1", "customer": "cus_1", "status": "active",
+            "current_period_end": 1_800_000_000, "cancel_at_period_end": true,
+            "metadata": {"texink_plan": "pro"},
+            "items": {"data": [{"id": "si_1", "quantity": 3,
+                "price": {"id": "price_1", "recurring": {"interval": "year"}}}]}
+        });
+        let s = SubscriptionState::from_object(&old).unwrap();
+        assert_eq!(s.quantity, 3);
+        assert_eq!(s.interval, "year");
+        assert!(s.cancel_at_period_end);
+        assert_eq!(s.metadata["texink_plan"], "pro");
+        let new = serde_json::json!({
+            "id": "sub_2", "customer": {"id": "cus_2"}, "status": "past_due",
+            "items": {"data": [{"id": "si_2", "current_period_end": 1_900_000_000,
+                "price": {"id": "price_2", "recurring": {"interval": "month"}}}]}
+        });
+        let s = SubscriptionState::from_object(&new).unwrap();
+        assert_eq!(s.customer, "cus_2");
+        assert_eq!(s.current_period_end, 1_900_000_000);
+        assert_eq!(s.quantity, 1);
+        assert_eq!(
+            invoice_subscription(
+                &serde_json::json!({"parent": {"subscription_details": {"subscription": "sub_2"}}})
+            ),
+            Some("sub_2")
+        );
+    }
 
     #[test]
     fn webhook_signatures() {

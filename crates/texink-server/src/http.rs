@@ -33,6 +33,7 @@ pub fn api_context(state: &AppState) -> texink_api::ApiContext {
         github: state.github().cloned(),
         zotero: state.zotero().cloned(),
         print: state.print().cloned(),
+        billing: state.billing().cloned(),
         mailer: state.mailer().clone(),
         user_events: state.user_events().clone(),
         public_url: state

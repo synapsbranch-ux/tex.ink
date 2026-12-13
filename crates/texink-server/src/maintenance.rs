@@ -38,6 +38,10 @@ const PRINT_INTERVAL: Duration = Duration::from_secs(300);
 /// Ask the printer about orders with no news for this long.
 const PRINT_QUIET_SECS: i64 = 1800;
 
+/// Job kind that keeps team seat counts in step with Stripe.
+pub const SEATS_KIND: &str = "billing.seats";
+const SEATS_INTERVAL: Duration = Duration::from_secs(900);
+
 /// Starts the background job runner with every job this server handles.
 pub fn spawn(state: AppState) {
     let runner_state = state.clone();
@@ -134,6 +138,25 @@ pub fn spawn(state: AppState) {
         PRINT_KIND,
         serde_json::json!({}),
         PRINT_INTERVAL,
+    )
+    .handle(SEATS_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                texink_api::billing::sync_seats(&ctx)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        SEATS_KIND,
+        SEATS_KIND,
+        serde_json::json!({}),
+        SEATS_INTERVAL,
     )
     .build();
     let shutdown = state.shutdown_token();

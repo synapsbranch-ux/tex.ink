@@ -31,6 +31,7 @@ struct Inner {
     github: Option<texink_api::github::GitHubService>,
     zotero: Option<texink_api::zotero::ZoteroService>,
     print: Option<texink_api::print::PrintService>,
+    billing: Option<texink_api::billing::BillingService>,
     mailer: texink_api::mail::Mailer,
     user_events: texink_api::notify::UserEvents,
     roles: BTreeSet<Role>,
@@ -93,6 +94,7 @@ impl AppState {
         let github = github_service(&config, secret);
         let zotero = zotero_service(&config, secret);
         let print = print_service(&config);
+        let billing = billing_service(&config);
         let mailer = texink_api::mail::Mailer::new(&config.mail);
         Self {
             inner: Arc::new(Inner {
@@ -100,6 +102,7 @@ impl AppState {
                 github,
                 zotero,
                 print,
+                billing,
                 mailer,
                 user_events: texink_api::notify::UserEvents::new(),
                 config,
@@ -176,6 +179,10 @@ impl AppState {
 
     pub fn print(&self) -> Option<&texink_api::print::PrintService> {
         self.inner.print.as_ref()
+    }
+
+    pub fn billing(&self) -> Option<&texink_api::billing::BillingService> {
+        self.inner.billing.as_ref()
     }
 
     pub fn synctex(&self) -> &texink_api::routes::synctex::SynctexCache {
@@ -302,6 +309,24 @@ fn zotero_service(config: &Config, secret: &[u8]) -> Option<texink_api::zotero::
         callback_url: format!("{public_url}/api/v1/integrations/zotero/callback"),
         public_url,
         refresh_secs: z.refresh_secs.clamp(300, 7 * 86_400) as i64,
+    })
+}
+
+/// Paid plans when Stripe is set up.
+fn billing_service(config: &Config) -> Option<texink_api::billing::BillingService> {
+    let b = &config.billing;
+    if !b.enabled() {
+        return None;
+    }
+    let stripe = texink_billing::Stripe::new(&b.stripe_secret_key, &b.stripe_api_url)
+        .inspect_err(|error| tracing::error!(%error, "paid plans are off"))
+        .ok()?;
+    Some(texink_api::billing::BillingService {
+        stripe,
+        webhook_secret: b.stripe_webhook_secret.clone(),
+        prices: b.prices.clone(),
+        currency: b.currency.to_ascii_lowercase(),
+        grace_days: b.grace_days,
     })
 }
 

@@ -295,6 +295,14 @@ pub struct BillingConfig {
     pub stripe_webhook_secret: String,
     /// Stripe API base. Change only for tests.
     pub stripe_api_url: String,
+    /// Stripe price ids by `<plan>_<monthly|annual>` (e.g. `pro_monthly`).
+    /// Plans without one are charged an inline price from the plan table;
+    /// switching plans in the Customer Portal needs real prices.
+    pub prices: std::collections::BTreeMap<String, String>,
+    /// Currency of inline prices.
+    pub currency: String,
+    /// Days a subscription keeps its rights after a failed payment.
+    pub grace_days: u32,
 }
 
 impl Default for BillingConfig {
@@ -303,7 +311,16 @@ impl Default for BillingConfig {
             stripe_secret_key: String::new(),
             stripe_webhook_secret: String::new(),
             stripe_api_url: "https://api.stripe.com".into(),
+            prices: std::collections::BTreeMap::new(),
+            currency: "usd".into(),
+            grace_days: 7,
         }
+    }
+}
+
+impl BillingConfig {
+    pub fn enabled(&self) -> bool {
+        !self.stripe_secret_key.trim().is_empty()
     }
 }
 

@@ -35,6 +35,9 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `billing.stripe_secret_key` | empty | yes | Stripe secret key |
 | `billing.stripe_webhook_secret` | empty | yes | Stripe webhook signing secret |
 | `billing.stripe_api_url` | `https://api.stripe.com` | | Stripe API base (tests) |
+| `billing.prices` | empty | | Stripe price ids by `<plan>_<monthly\|annual>`; needed for plan changes in the Customer Portal |
+| `billing.currency` | `usd` | | Currency of plans charged inline (no price id) |
+| `billing.grace_days` | `7` | | Days a plan holds after a failed payment |
 | `print.client_key` | empty | | Lulu Print API client key; empty turns printing off (Stripe is needed too) |
 | `print.client_secret` | empty | when printing is on | Lulu client secret; also verifies Lulu's webhooks |
 | `print.api_url` | `https://api.lulu.com` | | Lulu API base (`https://api.sandbox.lulu.com` for the sandbox; tests) |
