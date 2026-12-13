@@ -35,7 +35,9 @@ permissions:
 
 concurrency:
   group: images-${{ github.ref }}
-  cancel-in-progress: true
+  # A long build finishes instead of being cancelled by the next push; newer
+  # pushes wait their turn.
+  cancel-in-progress: false
 
 env:
   TEXLIVE_IMAGE: ghcr.io/${{ github.repository }}/texlive:2026
