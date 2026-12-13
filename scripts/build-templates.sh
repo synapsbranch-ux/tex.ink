@@ -26,7 +26,7 @@ for dir in */; do
   pdftoppm -png -r 110 -f "${page:-1}" -l "${page:-1}" -singlefile "$pdf" "$out/thumb"
   # 480 px wide, enough for a sharp gallery card on high-density screens.
   ffmpeg -loglevel error -y -i "$out/thumb.png" -vf scale=480:-2 "$slug/thumbnail.png"
-  printf '{"pages": %s}\n' "$pages" > "$slug/preview.json"
+  printf '{ "pages": %s }\n' "$pages" > "$slug/preview.json"
   rm -rf "$out"
   echo "$slug: $pages pages"
 done

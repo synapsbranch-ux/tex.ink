@@ -304,9 +304,9 @@ pub async fn create_project(
         None => ctx.db.users().personal_workspace(me).await?,
     };
     let template = match body.template.as_deref() {
-        Some(slug) => Some(
-            super::templates::find(slug).ok_or_else(|| ApiError::not_found("template"))?,
-        ),
+        Some(slug) => {
+            Some(super::templates::find(slug).ok_or_else(|| ApiError::not_found("template"))?)
+        }
         None => None,
     };
     let entitlements = texink_entitlements::resolve_for_workspace(&ctx.db, workspace_id).await?;

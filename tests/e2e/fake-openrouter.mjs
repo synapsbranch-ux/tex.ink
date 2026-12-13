@@ -226,7 +226,13 @@ createServer((req, res) => {
 	}
 	if (req.method === 'GET' && req.url === '/_test/last-key') {
 		res.writeHead(200, { 'content-type': 'application/json' });
-		res.end(JSON.stringify({ key: lastKey, model: lastModel, image_references: lastImageReferences }));
+		res.end(
+			JSON.stringify({
+				key: lastKey,
+				model: lastModel,
+				image_references: lastImageReferences
+			})
+		);
 		return;
 	}
 	if (req.method !== 'POST' || req.url !== '/api/v1/chat/completions') {
