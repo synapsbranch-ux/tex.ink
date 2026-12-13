@@ -28,6 +28,9 @@ whom, and how.
   socket.
 - Admin routes are never reachable with a token, and every admin change is
   written to `admin_audit` (viewable and exportable in the admin console).
+- Database backups (`texink-cli backup`) are encrypted with AES-256-GCM
+  under their own key before they leave the machine, in frames whose nonces
+  make a cut, reordered or altered file fail to decrypt.
 - Team admins see the team's audit trail (membership, sharing, access,
   domain, company sign-in and plan changes) in the team settings, and can
   export it as CSV with spreadsheet formulas defused.

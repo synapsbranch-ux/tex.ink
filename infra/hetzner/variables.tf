@@ -34,7 +34,7 @@ variable "ssh_allowed_ips" {
 }
 
 variable "repository" {
-  description = "Git repository holding deploy/compose."
+  description = "Git repository holding deploy/compose. For a private repository, put a read-only token in the URL."
   type        = string
   default     = "https://github.com/synapsbranch-ux/tex.ink.git"
 }

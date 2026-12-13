@@ -25,10 +25,14 @@ server:
 
 compiler:
   slots: 4
-  # gvisor needs the runsc RuntimeClass on the nodes; namespaces needs user
-  # namespaces (the pod runs unconfined for bubblewrap).
-  sandbox: gvisor
-  runtimeClassName: gvisor
+  # The worker's own sandbox: namespaces (bubblewrap; the pod runs with
+  # seccomp and AppArmor unconfined, nodes need unprivileged user
+  # namespaces). The gvisor tier needs the worker as root with runsc in the
+  # container; see docs/security.md.
+  sandbox: namespaces
+  # Optional RuntimeClass for the whole worker pod, for example a Kata or
+  # gVisor class, as an extra layer around the worker.
+  runtimeClassName: ''
   resources:
     requests: { cpu: '2', memory: 4Gi }
     limits: { memory: 8Gi }

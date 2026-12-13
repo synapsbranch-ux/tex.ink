@@ -15,8 +15,8 @@ spec:
         {{- include "texink.labels" . | nindent 8 }}
         app.kubernetes.io/component: compiler
     spec:
-      {{- if and (eq .Values.compiler.sandbox "gvisor") .Values.compiler.runtimeClassName }}
-      runtimeClassName: {{ .Values.compiler.runtimeClassName }}
+      {{- with .Values.compiler.runtimeClassName }}
+      runtimeClassName: {{ . }}
       {{- end }}
       securityContext: { runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001 }
       # A worker finishes its running builds before it stops.

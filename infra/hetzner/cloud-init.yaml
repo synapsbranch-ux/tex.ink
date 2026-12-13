@@ -1,6 +1,7 @@
 #cloud-config
-# Installs Docker with its data on the attached volume, gVisor for the compile
-# sandbox, and checks out deploy/compose in /opt/texink.
+# Installs Docker with its data on the attached volume, allows the user
+# namespaces the compile sandbox needs, and checks out the repository (with
+# deploy/compose) in /opt/texink.
 package_update: true
 packages: [ca-certificates, curl, git, gnupg]
 write_files:
@@ -16,10 +17,5 @@ runcmd:
     VOLUME=$(ls -d /mnt/HC_Volume_* | head -n1)
     mkdir -p "$VOLUME/docker"
     printf '{"data-root": "%s/docker"}\n' "$VOLUME" > /etc/docker/daemon.json
-    curl -fsSL https://gvisor.dev/archive.key | gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" > /etc/apt/sources.list.d/gvisor.list
-    apt-get update
-    apt-get install -y runsc
-    runsc install
     systemctl start docker
     git clone --depth 1 --branch ${revision} ${repository} /opt/texink

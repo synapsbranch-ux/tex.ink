@@ -1,6 +1,104 @@
 # Deploying TexInk
 
-This document grows with each work item. It lists every external service TexInk needs and how to configure it.
+This guide takes an installation from nothing to running: pick a topology,
+set up sign-in, then the optional services (email, AI, payments, GitHub,
+Zotero, printing). Every setting is listed in `docs/config.md`.
+
+## Pieces
+
+- **Server** (`ghcr.io/<owner>/tex.ink/server`, `images/server.Dockerfile`):
+  the API, collaboration sockets, compile scheduler, background jobs, the web
+  app at `/` and the admin console at `/admin`. It also carries `texink-cli`.
+  Several servers can run side by side; they coordinate through PostgreSQL.
+- **Compile workers** (`ghcr.io/<owner>/tex.ink/compiler`): TeX Live 2026
+  in a sandbox. They dial out to a server, so they need no open port.
+- **PostgreSQL 16 or later**: the only database (no Redis, no queue).
+- **Zitadel v4**: sign-in, two-step verification, company sign-in.
+- **Object storage**: a local volume, or any S3-compatible service.
+
+## Choose a topology
+
+| Topology | Files | When |
+| --- | --- | --- |
+| One machine | `deploy/compose`, optionally `infra/hetzner` | Up to a few hundred active writers; the simplest to run |
+| Kubernetes | `deploy/helm/texink` | Several servers, workers that scale with the queue |
+| Container platform | `deploy/paas/README.md` | The server on a PaaS, workers on virtual machines |
+
+### One machine (Docker Compose)
+
+1. Get a Linux machine with Docker (or run `infra/hetzner`, which creates one
+   with Docker and a data volume, and checks out this repository in
+   `/opt/texink`). Point DNS for your domain and `auth.<domain>` at it.
+2. In `deploy/compose`, copy `.env.example` to `.env` and
+   `texink.env.example` to `texink.env`, and fill in every value marked
+   CHANGE (`openssl rand -base64 32` makes keys; the Zitadel master key is
+   exactly 32 characters: `openssl rand -hex 16`).
+3. `docker compose up -d postgres zitadel-api zitadel-login caddy`, then sign
+   in at `https://auth.<domain>/ui/console` as `admin` with
+   `ZITADEL_ADMIN_PASSWORD`, and follow "Zitadel" below. Put the project id
+   and client id in `texink.env`.
+4. `docker compose up -d`. The server applies migrations at start. Load the
+   package catalog once: `docker compose exec server texink-cli packages import
+   https://mirror.ctan.org/systems/texlive/tlnet/tlpkg/texlive.tlpdb.xz`.
+5. Schedule backups (see "Backups"), for example a daily cron entry:
+   `cd /opt/texink/deploy/compose && docker compose exec -T server texink-cli backup create`.
+
+Add compile workers with `docker compose up -d --scale compiler=3`, or run
+the `compiler` service alone on other machines with
+`TEXINK_COMPILER_SERVER_URL=https://<domain>`.
+
+### Kubernetes (Helm)
+
+Create a Secret named `texink` with the `TEXINK_*` settings (database URL,
+auth, `TEXINK_COMPILE__WORKER_KEY`, keys, SMTP, backups), then:
+
+```sh
+helm install texink deploy/helm/texink \
+  --set publicUrl=https://tex.example.org --set ingress.host=tex.example.org
+```
+
+Compile workers use the namespace sandbox by default (nodes need
+unprivileged user namespaces); `compiler.runtimeClassName` can wrap the
+worker pods in a gVisor or Kata RuntimeClass as an extra layer. With
+`autoscaling.enabled=true` and [KEDA](https://keda.sh) installed, workers
+scale on how long the oldest queued compile has waited (read from
+PostgreSQL), between `autoscaling.minReplicas` and `maxReplicas`. A CronJob
+runs the daily backup.
+
+## Upgrades
+
+Take a backup first (`texink-cli backup create`), pull the new images and
+restart. The first server to start applies migrations under a lock; the others
+wait for it. Some migrations change tables older servers use, so replace all
+servers together rather than one by one (a short pause in service, open
+editors reconnect on their own). Workers can be replaced at any time: on
+SIGTERM a worker takes no new builds and finishes the running ones first.
+
+## Backups
+
+`texink-cli backup create` dumps PostgreSQL with `pg_dump`, encrypts it with
+`backup.key` (AES-256-GCM) and stores it in `backup.storage`, then removes
+backups older than `backup.keep_days` (the newest always stays). Use a bucket
+in another account or region than the files, and keep a copy of
+`backup.key` somewhere else: without it a backup cannot be restored.
+
+- `texink-cli backup list` and `texink-cli backup verify <name>` (decrypts it
+  and checks `pg_restore` can read it).
+- `texink-cli backup restore <name> --to <database url>` restores into
+  another database, for drills; `--yes` without `--to` replaces the
+  configured database (stop the servers first).
+- `scripts/backup-drill.sh` does a full backup and restore round trip; CI runs
+  it on every change.
+
+Files in object storage are content-addressed and never changed in place;
+back them up with the provider's versioning or replication.
+
+## Admin console
+
+The console is at `<public_url>/admin` (served from `server.admin_dir`; the
+server image sets it). In Zitadel, grant the project role `admin` to the
+operators, and require two-step verification for them: the console refuses a
+sign-in without it. Every change made there is in its audit log.
 
 ## Zitadel (identity)
 
@@ -8,7 +106,7 @@ TexInk uses a self-hosted Zitadel v4 instance as its identity provider.
 
 1. Create a project named TexInk. Its project id is the token audience: set `auth.audiences = ["<project id>"]`.
 2. In the project, create a role with key `admin`. Users granted this role can open the admin console, provided they signed in with a second factor.
-3. Create a web application of type "User Agent" with authentication method PKCE, and redirect URIs for the web app and admin console.
+3. Create a web application of type "User Agent" with authentication method PKCE. Redirect URIs: `<public_url>/auth/callback` and `<public_url>/admin/auth/callback`; post-logout URIs: `<public_url>/` and `<public_url>/admin/`. Its client id goes in `auth.web_client_id`.
 4. In the application's token settings, choose **JWT** as the access token type and enable **User roles inside ID token / access token** and **User info inside access token**. TexInk reads `email`, `email_verified`, `name`, `picture`, `amr` and the `urn:zitadel:iam:org:project:roles` claim from the access token and never calls Zitadel per request.
 5. Set `auth.issuer` to the instance URL. TexInk reads `/.well-known/openid-configuration`, caches the signing keys for `auth.jwks_cache_secs`, and refetches them when a token names an unknown key (at most every 30 seconds).
 
@@ -26,8 +124,10 @@ documentation or sources, shell escape off, `openin_any`/`openout_any` set to
 `p` (writes stay in the project; the sandbox hides host files from reads), the tree owned by root and read-only, no setuid files). CI
 (`.github/workflows/images.yml`) builds both, compiles the documents in
 `tests/images/` with pdfLaTeX, LuaLaTeX and XeLaTeX inside the image, runs the
-sandbox suite in it, and pushes `ghcr.io/<owner>/texink-texlive:2026` and
-`ghcr.io/<owner>/texink-compiler:<commit>` / `:latest` from main.
+sandbox suite in it, and pushes `ghcr.io/<owner>/tex.ink/texlive:2026` and
+`ghcr.io/<owner>/tex.ink/compiler:<commit>` / `:latest` from main. The same
+workflow builds the server image, starts it against PostgreSQL, and pushes
+`ghcr.io/<owner>/tex.ink/server`.
 
 The worker runs as UID 10001 and needs, for its sandbox:
 
@@ -53,7 +153,7 @@ again whenever the compiler image moves to a new TeX Live:
 # From the CTAN mirror (the current release):
 texink-cli packages import https://mirror.ctan.org/systems/texlive/tlnet/tlpkg/texlive.tlpdb.xz
 # Or from the exact image the workers run:
-docker run --rm --entrypoint cat ghcr.io/<owner>/texink-texlive:2026 \
+docker run --rm --entrypoint cat ghcr.io/<owner>/tex.ink/texlive:2026 \
   /opt/texlive/2026/tlpkg/texlive.tlpdb > texlive.tlpdb
 texink-cli packages import texlive.tlpdb
 texink-cli packages status

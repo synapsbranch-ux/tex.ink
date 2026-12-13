@@ -4,7 +4,7 @@ TexInk (tex.ink) is a collaborative LaTeX editor in the browser: write LaTeX nex
 
 This repository holds version 2: a Rust backend (`texink-server`, `texink-compiler`, `texink-cli`), three SvelteKit applications (web app, admin console, landing site) and the deployment files.
 
-The build is in progress. `docs/plan.md` lists every work item and its status.
+`docs/plan.md` lists every work item and its status. To run TexInk for real, start with `docs/deploy.md`.
 
 ## Run it
 
@@ -19,12 +19,23 @@ DATABASE_URL=postgres://texink:texink@localhost:5432/texink just test
 just check      # format, lint and type checks
 ```
 
-`curl localhost:8080/health` answers when the server is up. The API's OpenAPI document is at `/api/v1/openapi.json`.
+Build the frontends with `pnpm --filter @texink/web build` and `pnpm --filter @texink/admin build` and set `server.web_dir` and `server.admin_dir` to serve them. `curl localhost:8080/health` answers when the server is up. The API's OpenAPI document is at `/api/v1/openapi.json`.
 
 ## Layout
 
 - `crates/`: Rust workspace (server, compile worker, CLI and their module crates)
 - `apps/`: web app, admin console, landing site
 - `packages/`: editor, collaboration client, generated API client, UI kit
-- `deploy/`: Docker Compose, PaaS and Kubernetes topologies
+- `deploy/`: Docker Compose, PaaS and Kubernetes (Helm) topologies
+- `images/`: server, compile worker and TeX Live 2026 images
+- `infra/`: Terraform for a one-machine install on Hetzner Cloud
+- `templates/`: starter templates shown in the gallery
+- `tests/`: browser tests (`tests/e2e`), sandbox and image checks
 - `docs/`: plan, decisions, configuration, deployment, security and the collaboration socket protocol
+
+## Operating it
+
+- `docs/deploy.md`: topologies, Zitadel, workers, email, payments, integrations, upgrades, backups and the admin console.
+- `docs/config.md`: every setting.
+- `docs/security.md`: the security model.
+- `texink-cli --help`: migrations, the package catalog, plans, banners and backups.
