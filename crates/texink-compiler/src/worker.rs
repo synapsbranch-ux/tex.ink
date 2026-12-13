@@ -91,7 +91,7 @@ impl Worker {
             .parse()
             .map_err(|_| "the worker key is not a valid header value".to_owned())?;
         request.headers_mut().insert("authorization", auth);
-        let (socket, _) = tokio_tungstenite::connect_async(request)
+        let (socket, _) = tokio_tungstenite::connect_async_with_config(request, None, true)
             .await
             .map_err(|e| e.to_string())?;
         let (mut sink, mut stream) = socket.split();

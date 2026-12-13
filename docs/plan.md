@@ -89,7 +89,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **X2. Backups.** Encrypted `pg_dump` to a separate bucket via `texink-cli`, restore test in CI. Depends on: F4, F5. Done: `texink-cli backup create|list|verify|restore|prune` (`crates/texink-cli/src/backup.rs`: AES-256-GCM in 1 MiB frames, STREAM nonces so cuts and reordering fail), `[backup]` config with its own key and storage, `scripts/backup-drill.sh` run in CI (backup, restore into a fresh database, compare counts).
 - [ ] **X3. v1 import.** `texink-cli import-v1` with fixture tests and the page-count verification pass. Depends on: A3, A4, C1, R1 to R4, S1, I1.
 - [ ] **X4. End-to-end journeys.** Every Playwright journey from the definition of done, against `deploy/compose`. Depends on: everything above.
-- [ ] **X5. Performance.** k6 load tests, memory and latency targets, results in `docs/performance.md`. Depends on: C2, K3.
+- [x] **X5. Performance.** k6 load tests, memory and latency targets, results in `docs/performance.md`. Depends on: C2, K3. Done: `tests/load` (`measure.mjs` with Yjs clients, `api.js` for k6); every target met; found and fixed a 40 ms Nagle delay on collaboration sockets (TCP_NODELAY).
 - [x] **X6. Documentation.** `README.md`, `docs/deploy.md`, `docs/config.md`, `docs/security.md` complete and accurate. Depends on: X1. Done: deploy guide opens with the pieces, topologies (compose, Helm, PaaS) and step-by-step one-machine setup, upgrades, backups and the admin console; Zitadel redirect URIs spelled out; image names corrected.
 
 ## Known blockers

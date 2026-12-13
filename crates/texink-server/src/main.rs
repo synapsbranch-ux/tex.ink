@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::Context;
+use axum::serve::ListenerExt;
 use clap::Parser;
 use texink_auth::Authenticator;
 use texink_config::Config;
@@ -76,6 +77,13 @@ async fn main() -> anyhow::Result<()> {
     let listener = TcpListener::bind(bind)
         .await
         .with_context(|| format!("binding {bind}"))?;
+    // Small collaboration frames go out at once instead of waiting for the
+    // peer's delayed ACK (Nagle's algorithm adds about 40 ms per edit).
+    let listener = listener.tap_io(|stream| {
+        if let Err(error) = stream.set_nodelay(true) {
+            tracing::debug!(%error, "could not set TCP_NODELAY");
+        }
+    });
     tracing::info!(%bind, roles = ?state.roles(), "texink-server listening");
     axum::serve(listener, app)
         .with_graceful_shutdown(texink_server::shutdown_signal(state.clone()))

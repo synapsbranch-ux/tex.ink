@@ -1,0 +1,14 @@
+{
+	"name": "@texink/load-tests",
+	"private": true,
+	"type": "module",
+	"description": "Load and performance measurements (docs/performance.md): k6 for the HTTP API, Node with Yjs for collaboration latency, plus memory and recompile timings.",
+	"scripts": {
+		"measure": "node measure.mjs"
+	},
+	"dependencies": {
+		"lib0": "0.2.121",
+		"y-protocols": "1.0.7",
+		"yjs": "13.6.33"
+	}
+}

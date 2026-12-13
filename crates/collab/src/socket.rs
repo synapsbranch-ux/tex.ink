@@ -219,7 +219,8 @@ async fn relay(mut sink: BrowserSink, mut stream: BrowserStream, address: &str, 
         Ok(request) => {
             tokio::time::timeout(
                 Duration::from_secs(5),
-                tokio_tungstenite::connect_async(request),
+                // Relayed edits go out at once (no Nagle delay).
+                tokio_tungstenite::connect_async_with_config(request, None, true),
             )
             .await
         }
