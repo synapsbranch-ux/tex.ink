@@ -184,6 +184,8 @@ export class Figures {
 						if (route === 'figure') {
 							this.figure = data as unknown as FigureResult;
 							this.updateCredits(this.figure.credits);
+							// The box now asks what should change: start it empty.
+							this.description = '';
 						} else {
 							this.image = data as unknown as ImageResult;
 							this.updateCredits(this.image.credits);
