@@ -2,10 +2,15 @@
 // quick action, chosen from the prompt, with a small cost; with tools (the
 // assistant) it plays an agent that compiles, reads, fixes and compiles
 // again. Never use it outside tests.
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { crc32, deflateSync } from 'node:zlib';
 
 const port = Number(process.env.FAKE_OPENROUTER_PORT ?? 4466);
+/** The product video (tests/e2e/demo) streams slowly, like a real model. */
+const demo = process.env.FAKE_OPENROUTER_DEMO === '1';
+/** A picture the video's image generation returns, rendered beforehand. */
+const demoImage = process.env.FAKE_OPENROUTER_DEMO_IMAGE;
 
 /** The text between `<name-…>` tags in the prompt. */
 function tagged(text, name) {
@@ -25,8 +30,27 @@ const BAR_CHART = `\\usepackage{pgfplots}
 \\end{axis}
 \\end{tikzpicture}`;
 
+const LINE_CHART = `\\usepackage{pgfplots}
+\\pgfplotsset{compat=1.18}
+\\begin{tikzpicture}
+\\begin{axis}[width=11cm, height=6cm, xlabel={Hour of the day}, ylabel={Power (MW)},
+  xmin=0, xmax=24, ymin=0, ymax=60, xtick={0,4,...,24}, grid=major, grid style={gray!20},
+  legend pos=north west, legend cell align=left, thick]
+\\addplot[COLOR, mark=none, line width=1.4pt] coordinates {(0,22) (2,25) (4,31) (6,28) (8,19) (10,14) (12,17) (14,26) (16,38) (18,47) (20,44) (22,35) (24,29)};
+\\addlegendentry{Measured}
+\\addplot[orange!85!black, dashed, line width=1.4pt] coordinates {(0,21) (2,26) (4,29) (6,27) (8,21) (10,15) (12,16) (14,24) (16,36) (18,45) (20,46) (22,36) (24,28)};
+\\addlegendentry{Forecast}
+\\end{axis}
+\\end{tikzpicture}`;
+
 /** A figure answer: a bar chart, teal once a change is asked for. */
 function figure(prompt) {
+	if (prompt.includes('wind power')) {
+		return LINE_CHART.replace(
+			'COLOR',
+			prompt.includes('requested-change') ? 'teal!70!black' : 'blue!70!black'
+		);
+	}
 	const color = prompt.includes('requested-change') ? 'fill=teal!60' : 'fill=blue!50';
 	return BAR_CHART.replace('COLOR', `every axis plot/.append style={${color}}`);
 }
@@ -65,6 +89,9 @@ function answer(prompt) {
 	if (prompt.startsWith('Draw this figure') || prompt.startsWith('Change this figure')) {
 		return figure(prompt);
 	}
+	if (prompt.startsWith('Rephrase') && prompt.includes('pretty good at guessing')) {
+		return 'Our model predicts the power output of the turbines with high accuracy.';
+	}
 	if (prompt.startsWith('Rephrase')) return 'The result is \\textbf{forty-two}.';
 	if (prompt.startsWith('Explain this error')) {
 		return 'LaTeX does not know the command \\undefinedcommand. Remove it or define it with \\newcommand.';
@@ -75,9 +102,54 @@ function answer(prompt) {
 	return 'OK.';
 }
 
+const INTRO_1 = `Wind power is now one of the largest sources of electricity in Europe.
+Its output, however, follows the weather.
+Grid operators balance supply and demand every few minutes,
+so a forecast that misses by a few megawatts has a real cost.
+`;
+const INTRO_2 = `This thesis asks how far a neural network can push day-ahead forecasts.
+We model the output $P_t$ of a wind farm as
+\\begin{equation}
+  P_t = f_\\theta(v_t, d_t, T_t) + \\varepsilon_t,
+\\end{equation}
+where $v_t$ is the wind speed, $d_t$ its direction and $T_t$ the temperature.
+`;
+
+/** The video's agent: reads, writes the introduction in two steps, compiles. */
+function introStep(since) {
+	const done = since.filter((m) => m.role === 'tool').length;
+	const steps = [
+		{ call: ['read_file', { path: 'main.tex' }] },
+		{ call: ['find_package', { query: 'amsmath' }] },
+		{
+			call: [
+				'edit_file',
+				{
+					path: 'main.tex',
+					old_text: '\\section{Introduction}\n',
+					new_text: '\\section{Introduction}\n' + INTRO_1 + '\n'
+				}
+			]
+		},
+		{
+			call: [
+				'edit_file',
+				{ path: 'main.tex', old_text: INTRO_1, new_text: INTRO_1 + '\n' + INTRO_2 }
+			]
+		},
+		{ call: ['compile', {}] },
+		{
+			text: 'I wrote a two-paragraph introduction: the problem (why wind forecasts matter to grid operators) and the approach, with the model as a numbered equation. The document compiles without errors.'
+		}
+	];
+	return steps[Math.min(done, steps.length - 1)];
+}
+
 /** The agent's next move: a tool call, or null to answer with `text`. */
 function agentStep(messages) {
 	const since = messages.slice(messages.findLastIndex((m) => m.role === 'user') + 1);
+	const request = messages.findLast((m) => m.role === 'user')?.content ?? '';
+	if (request.includes('Write the introduction')) return introStep(since);
 	const last = since.filter((m) => m.role === 'tool').at(-1)?.content ?? '';
 	const asked = since.length ? '' : (messages.at(-1)?.content ?? '');
 	if (!last && asked.includes('which I pointed at')) {
@@ -115,7 +187,14 @@ createServer((req, res) => {
 			res.end(
 				JSON.stringify({
 					created: Math.floor(Date.now() / 1000),
-					data: [{ b64_json: png().toString('base64'), media_type: 'image/png' }],
+					data: [
+						{
+							b64_json: (demoImage ? readFileSync(demoImage) : png()).toString(
+								'base64'
+							),
+							media_type: 'image/png'
+						}
+					],
 					usage: { prompt_tokens: 20, completion_tokens: 0, cost: 0.04 }
 				})
 			);
@@ -135,6 +214,10 @@ createServer((req, res) => {
 	req.on('data', (chunk) => (body += chunk));
 	req.on('end', () => {
 		const request = JSON.parse(body);
+		// The video's model thinks a moment before each step.
+		setTimeout(() => respond(request), demo && request.tools?.length ? 900 : 0);
+	});
+	const respond = (request) => {
 		res.writeHead(200, { 'content-type': 'text/event-stream' });
 		res.write(': OPENROUTER PROCESSING\n\n');
 		let text;
@@ -165,19 +248,28 @@ createServer((req, res) => {
 		} else {
 			text = answer(request.messages.at(-1).content);
 		}
-		// Two pieces, to exercise streaming.
+		// Two pieces, to exercise streaming; word by word for the video.
 		const half = Math.ceil(text.length / 2);
-		for (const piece of [text.slice(0, half), text.slice(half)]) {
+		const pieces = demo
+			? (text.match(/\S+\s*/g) ?? [text])
+			: [text.slice(0, half), text.slice(half)];
+		const finish = () => {
 			res.write(
-				`data: ${JSON.stringify({ model: request.model, choices: [{ delta: { content: piece } }] })}\n\n`
+				`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\n`
 			);
-		}
-		res.write(
-			`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\n`
-		);
-		res.write(
-			`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 100, completion_tokens: 20, cost: 0.0025 } })}\n\n`
-		);
-		res.end('data: [DONE]\n\n');
-	});
+			res.write(
+				`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 100, completion_tokens: 20, cost: 0.0025 } })}\n\n`
+			);
+			res.end('data: [DONE]\n\n');
+		};
+		const send = (i) => {
+			if (i >= pieces.length) return finish();
+			res.write(
+				`data: ${JSON.stringify({ model: request.model, choices: [{ delta: { content: pieces[i] } }] })}\n\n`
+			);
+			if (demo) setTimeout(() => send(i + 1), 45);
+			else send(i + 1);
+		};
+		send(0);
+	};
 }).listen(port, '127.0.0.1', () => console.log(`fake OpenRouter on ${port}`));

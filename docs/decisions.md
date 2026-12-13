@@ -190,3 +190,8 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 ## Image names
 
 - The images live under the repository's own namespace, `ghcr.io/<owner>/tex.ink/texlive:2026` and `ghcr.io/<owner>/tex.ink/compiler`, so the workflow's token owns them and they never collide with packages from v1 (pushing to `texink-texlive` was refused with `write_package`).
+
+## Product video
+
+- `tests/e2e/demo/keynote.spec.ts` records one take through the product on the real server, compiler and sandbox, with the fake model in demo mode (`FAKE_OPENROUTER_DEMO=1`: word-by-word streaming, a pause before each agent step, scripted answers for the wind-power thesis and a pre-drawn picture). The AI answers in the video are therefore scripted; everything else is the real app. Signing in and seeding happen before the first mark and are cut.
+- `tests/e2e/demo/build-keynote.mjs` edits it with ffmpeg: Inter Display title cards drawn with Chromium, the app in a rounded window on a dark stage, captions, eased close-ups (zoompan on a doubled frame) from `zoom()` marks, a phone shot, and cross-fades. No music, so no licensed audio. Run: `pnpm exec playwright test -c demo.config.ts demo/keynote.spec.ts`, then `node demo/build-keynote.mjs`.
