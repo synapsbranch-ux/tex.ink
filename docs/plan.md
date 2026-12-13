@@ -81,7 +81,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 ## Phase 9. Admin and landing
 
 - [ ] **D1. Admin API and console.** Overview, users, projects, organizations, AI, workers, plans, banners, audit log with CSV, statistics. Depends on: A2, K3, I1, N1.
-- [ ] **L1. Landing site.** Prerendered home, pricing from the plans API at build time, template gallery and pages, legal pages, metadata, sitemap, robots. Depends on: A2, S4.
+- [x] **L1. Landing site.** Prerendered home, pricing from the plans API at build time, template gallery and pages, legal pages, metadata, sitemap, robots. Depends on: A2, S4.
 
 ## Phase 10. Delivery
 
@@ -126,3 +126,4 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - W2: `apps/web` (SvelteKit 3 SPA served by texink-server with a hash-based CSP): sign-in/out, dashboard (views, workspace filter, sort, search, blank project with starter `main.tex`, zip import, rename, copy, archive, trash, restore, delete, move, leave, zip download), project page with files and settings, account pages (profile, security link-out, preferences, plan and usage, tokens, deletion). Proven by Playwright against the real server and a fake OIDC provider (`tests/e2e`, run in CI). Moved to the items that add their APIs: the invitations list and ownership transfer picker (S1, members), create from template (S4); the project page becomes the editor in W4.
 - W1: `@texink/ui` (shadcn-svelte style on bits-ui 2, Tailwind 4, light/dark via mode-watcher), `@texink/api-client` (openapi-fetch, timeouts, bearer + one refresh retry, OIDC PKCE session with bounded single-flight refresh), `GET /api/v1/client-config` for the issuer, client id and scopes.
 - S4: nine starter templates in `templates/` (article, conference paper, thesis, lab report, problem set, book, CV, letter, presentation), previews built by `scripts/build-templates.sh` and committed. The server embeds them (public `GET /templates`, detail, thumbnail, preview PDF; `template` on project creation); the dashboard's "From a template" gallery and `?template=` links. Proven by `crates/texink-server/tests/templates.rs` and `tests/e2e/specs/templates.spec.ts`.
+- L1: `apps/landing`, a fully prerendered SvelteKit site (adapter-static): home with product shots, pricing (plans read from `TEXINK_API_URL` at build time, with a built-in fallback), template gallery and one page per template (thumbnail, PDF preview, "Use this template" into the app), terms, privacy, sitemap, robots, Open Graph tags. Product shots come from `tests/e2e/screens/landing.spec.ts` (`LANDING_SHOTS=<dir>`), converted to WebP.

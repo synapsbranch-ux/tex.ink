@@ -1,0 +1,5 @@
+@import '@texink/ui/theme.css';
+
+html {
+	scroll-behavior: smooth;
+}

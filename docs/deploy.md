@@ -116,3 +116,14 @@ In Stripe set `billing.stripe_secret_key`, then add a webhook endpoint
 `billing.stripe_webhook_secret`. Customers pay Lulu's price plus
 `print.markup_percent` (20% by default). The print partner fetches the PDFs
 from signed storage URLs, so storage must be reachable from the internet.
+
+## Landing site
+
+`apps/landing` builds to static files in `apps/landing/build` (`pnpm --filter @texink/landing build`); serve them from any static host or CDN at the public domain, with `.html` files answered for paths without an extension (most hosts do this; with nginx use `try_files $uri $uri.html $uri/ =404`). Set these when building:
+
+- `TEXINK_APP_URL`: the app's address, for "Sign in", "Start writing" and "Use this template" (default `https://app.tex.ink`).
+- `TEXINK_SITE_URL`: the site's own address, for canonical links and the sitemap (default `https://tex.ink`).
+- `TEXINK_API_URL`: optional; the pricing page reads `/api/v1/plans` from it at build time, so rebuild after changing prices. Without it the built-in plans are used.
+- `TEXINK_CONTACT_EMAIL`: shown on the legal pages and in the footer (default `hello@tex.ink`).
+
+Have the terms and privacy pages reviewed by a lawyer before launch.
