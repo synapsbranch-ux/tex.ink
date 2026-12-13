@@ -1,0 +1,6 @@
+name = "Lab report"
+description = "A lab report with a title block, aims, method, a data table, a plot from the measurements and a discussion."
+category = "Academic"
+tags = ["report", "lab", "pgfplots"]
+main = "main.tex"
+compiler = "pdflatex"

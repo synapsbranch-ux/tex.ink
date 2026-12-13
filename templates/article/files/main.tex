@@ -1,0 +1,81 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage[numbers]{natbib}
+\usepackage{tikz}
+\usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
+
+\title{Forecasting Wind Power a Day Ahead\\[2pt]\large with Gradient-Boosted Trees}
+\author{Ada Moreau\thanks{Department of Energy Systems, University of Lyon. \texttt{ada.moreau@example.org}} \and Jonas Weber}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Grid operators plan reserves on day-ahead forecasts of wind generation.
+We compare a physical power-curve model with gradient-boosted trees trained on
+numerical weather predictions for twelve farms. The learned model lowers the
+normalised mean absolute error from 11.4\% to 8.9\%, and its errors are less
+correlated across farms, which matters most for reserve planning.
+\end{abstract}
+
+\section{Introduction}
+Wind is now one of the largest sources of electricity in Europe, but its output
+follows the weather~\cite{ackermann2012}. A forecast that misses by a few
+hundred megawatts has a real cost: reserves must be held, or bought at short
+notice. This article asks how much a learned model improves on the classical
+power curve, and where the improvement comes from.
+
+\section{Method}
+For a farm with rated power $P_{\max}$, the physical model maps the forecast
+hub-height wind speed $v$ through the manufacturer's power curve,
+\begin{equation}
+  \hat P(v) = P_{\max}\,\frac{1}{1+e^{-k(v-v_0)}},
+  \label{eq:curve}
+\end{equation}
+fitted per farm. The learned model adds wind direction, air density and the
+hour of the day, and is trained with gradient boosting~\cite{friedman2001}.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[x=0.32cm,y=2.4cm]
+    \draw[->] (0,0) -- (26,0) node[right] {$v$ (m/s)};
+    \draw[->] (0,0) -- (0,1.15) node[above] {$\hat P/P_{\max}$};
+    \draw[thick,blue!60!black,domain=0:25,samples=80] plot (\x,{1/(1+exp(-0.9*(\x-9)))});
+    \foreach \v in {0,5,...,25} \draw (\v,0) -- (\v,-0.03) node[below] {\small\v};
+  \end{tikzpicture}
+  \caption{The fitted power curve of Eq.~\eqref{eq:curve} for one farm.}
+  \label{fig:curve}
+\end{figure}
+
+\section{Results}
+Table~\ref{tab:results} reports the errors on the 2025 test year.
+
+\begin{table}[ht]
+  \centering
+  \caption{Day-ahead errors over twelve farms (normalised by capacity).}
+  \label{tab:results}
+  \begin{tabular}{lrr}
+    \toprule
+    Model & MAE (\%) & RMSE (\%) \\
+    \midrule
+    Power curve (Fig.~\ref{fig:curve}) & 11.4 & 15.8 \\
+    Gradient-boosted trees & \textbf{8.9} & \textbf{12.6} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion}
+Learning from weather forecasts beats the power curve on every farm. The next
+step is a probabilistic forecast, so that reserves can be sized to a risk.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

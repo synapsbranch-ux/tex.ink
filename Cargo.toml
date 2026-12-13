@@ -18,6 +18,8 @@ dbg_macro = "deny"
 
 [workspace.dependencies]
 anyhow = "1"
+include_dir = "0.7"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 lzma-rs = "0.3"
 similar = "3"
 yrs = "0.28"

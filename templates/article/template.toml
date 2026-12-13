@@ -1,0 +1,6 @@
+name = "Research article"
+description = "A clean single-column paper with abstract, sections, equations, a figure, a table and a bibliography."
+category = "Academic"
+tags = ["article", "paper", "bibliography"]
+main = "main.tex"
+compiler = "pdflatex"

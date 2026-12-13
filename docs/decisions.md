@@ -248,3 +248,10 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Cancelling: before payment it closes the checkout; after payment and while Lulu still allows cancelling (its production delay, one hour by default) the job is canceled and the payment refunded in full. When Lulu refuses a job, the order is refunded automatically with the reason. Refunds use idempotency keys.
 - Ordering needs a signed-in browser session with write access to the project; access tokens cannot order. Delivery addresses are kept on the order (and remembered in the browser for next time).
 
+
+## Starter templates (S4)
+
+- Templates are files in the repository (`templates/<slug>/template.toml` and `files/`), compiled into the server with `include_dir`, not rows in the database: they change with releases, need review like code, and the landing site reads the same folder at build time. Admin-managed templates can come later if needed.
+- Thumbnails and preview PDFs are built ahead of time by `scripts/build-templates.sh` and committed, so the server never compiles to show the gallery and the assets are served with a one-day cache.
+- The gallery routes are public (the landing site links to them); creating a project from a template goes through the normal create route with the usual plan limits. `/projects?template=<slug>` opens the gallery on that template after sign-in.
+- Templates stick to packages in a standard TeX Live install (no siunitx etc.), and CI installs `lmodern` and `texlive-fonts-recommended` so the e2e can compile them.

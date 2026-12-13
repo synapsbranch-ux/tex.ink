@@ -1,0 +1,60 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Linear Algebra --- Problem Set 3}
+\rhead{Ada Moreau}
+\cfoot{\thepage}
+
+\newtheorem*{lemma}{Lemma}
+\newcounter{problem}
+\newenvironment{problem}[1][]
+  {\refstepcounter{problem}\par\bigskip\noindent\textbf{\color{blue!50!black}Problem \theproblem}\ifx&#1&\else\ (#1)\fi\par\smallskip}
+  {\par}
+\newenvironment{solution}{\begin{proof}[Solution]}{\end{proof}}
+
+\begin{document}
+
+\begin{problem}[Eigenvalues]
+Let $A = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Find the eigenvalues of $A$.
+  \item Find an orthonormal basis of eigenvectors.
+\end{enumerate}
+\end{problem}
+
+\begin{solution}
+(a) The characteristic polynomial is
+\[
+  \det(A - \lambda I) = (2-\lambda)^2 - 1 = (\lambda - 1)(\lambda - 3),
+\]
+so the eigenvalues are $\lambda_1 = 1$ and $\lambda_2 = 3$.
+
+(b) For $\lambda_1 = 1$ we get $v_1 = \tfrac{1}{\sqrt2}(1,-1)^\top$, and for
+$\lambda_2 = 3$ we get $v_2 = \tfrac{1}{\sqrt2}(1,1)^\top$. They are orthogonal
+and of norm one.
+\end{solution}
+
+\begin{problem}[Symmetric matrices]
+Show that the eigenvalues of a real symmetric matrix are real.
+\end{problem}
+
+\begin{lemma}
+For any $x \in \mathbb{C}^n$ and real symmetric $A$, $\bar x^\top A x$ is real.
+\end{lemma}
+
+\begin{solution}
+Let $Ax = \lambda x$ with $x \neq 0$. Then
+$\bar x^\top A x = \lambda \lVert x \rVert^2$. By the lemma the left side is
+real, and $\lVert x \rVert^2 > 0$, so $\lambda$ is real.
+\end{solution}
+
+\end{document}

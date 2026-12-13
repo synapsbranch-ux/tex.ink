@@ -275,6 +275,10 @@ pub struct CreateProject {
     /// project with no files.
     #[serde(default)]
     pub starter: Option<bool>,
+    /// Start from a gallery template (its slug, see `GET /templates`).
+    /// Its compiler is used unless `compiler` is given.
+    #[serde(default)]
+    pub template: Option<String>,
 }
 
 /// Creates a blank project owned by the caller, with a starter `main.tex`.
@@ -299,6 +303,12 @@ pub async fn create_project(
         }
         None => ctx.db.users().personal_workspace(me).await?,
     };
+    let template = match body.template.as_deref() {
+        Some(slug) => Some(
+            super::templates::find(slug).ok_or_else(|| ApiError::not_found("template"))?,
+        ),
+        None => None,
+    };
     let entitlements = texink_entitlements::resolve_for_workspace(&ctx.db, workspace_id).await?;
     let owned = ctx.db.projects().count_owned(me).await?;
     entitlements.check_limit(
@@ -315,9 +325,16 @@ pub async fn create_project(
             workspace_id,
             owner_id: me,
             name,
-            compiler: body.compiler.unwrap_or(CompilerName::Pdflatex).into(),
+            compiler: body
+                .compiler
+                .or(template.map(|t| t.compiler))
+                .unwrap_or(CompilerName::Pdflatex)
+                .into(),
         })
         .await?;
+    if let Some(template) = template {
+        return create_from_template(&ctx, id, me, template).await;
+    }
     if body.starter == Some(false) {
         crate::history::first_version(&ctx.db, id, me).await;
         let project = member_project(&ctx, id, me).await?;
@@ -350,6 +367,67 @@ pub async fn create_project(
         .await?;
     crate::history::first_version(&ctx.db, id, me).await;
     let project = member_project(&ctx, id, me).await?;
+    Ok((StatusCode::CREATED, Json(project.into())))
+}
+
+/// Fills a new project with a template's files and sets its main document.
+async fn create_from_template(
+    ctx: &ApiContext,
+    id: Uuid,
+    me: Uuid,
+    template: &super::templates::Template,
+) -> Result<(StatusCode, Json<Project>), ApiError> {
+    use texink_db::files::{TreeContent, TreeItem};
+    let mut tree = Vec::with_capacity(template.files.len());
+    for (path, data) in &template.files {
+        let size = i64::try_from(data.len()).unwrap_or(i64::MAX);
+        let name = path.last().map(String::as_str).unwrap_or_default();
+        let id = texink_contracts::new_id();
+        let content = if super::files::is_text_document(name, data) {
+            let text = String::from_utf8_lossy(data);
+            TreeContent::Doc {
+                update: texink_collab::text::new_document_update(id, &text),
+                size,
+            }
+        } else {
+            let sha = ctx
+                .storage
+                .put(bytes::Bytes::from_static(data))
+                .await
+                .map_err(ApiError::internal)?;
+            TreeContent::File {
+                sha256: sha.to_string(),
+                size,
+            }
+        };
+        tree.push(TreeItem {
+            id,
+            path: path.clone(),
+            content,
+        });
+    }
+    let created = match ctx.db.files().create_tree(id, me, &tree).await {
+        Ok(created) => created,
+        Err(error) => {
+            ctx.db.projects().delete(id).await?;
+            return Err(error.into());
+        }
+    };
+    if let Some((_, entry)) = created.iter().find(|(p, _)| *p == template.main) {
+        ctx.db
+            .projects()
+            .update(
+                id,
+                texink_db::projects::ProjectChanges {
+                    main_document_id: Some(Some(entry.id)),
+                    ..Default::default()
+                },
+            )
+            .await?;
+    }
+    tracing::info!(project = %id, template = %template.slug, "project created from template");
+    crate::history::first_version(&ctx.db, id, me).await;
+    let project = member_project(ctx, id, me).await?;
     Ok((StatusCode::CREATED, Json(project.into())))
 }
 

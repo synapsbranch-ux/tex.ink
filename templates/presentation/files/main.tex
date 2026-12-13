@@ -1,0 +1,84 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tikz}
+
+\usetheme{default}
+\definecolor{ink}{RGB}{23,43,77}
+\definecolor{accent}{RGB}{224,140,60}
+\setbeamercolor{frametitle}{bg=ink,fg=white}
+\setbeamercolor{title}{fg=ink}
+\setbeamercolor{structure}{fg=ink}
+\setbeamercolor{block title}{bg=ink!12,fg=ink}
+\setbeamercolor{block body}{bg=ink!4}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\color{ink!60}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{1em}\vspace{0.6em}}
+
+\title{Forecasting Wind Power a Day Ahead}
+\subtitle{What a learned model buys a grid operator}
+\author{Ada Moreau}
+\institute{University of Lyon}
+\date{Energy Systems Seminar, 2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\section{The problem}
+\begin{frame}{Why forecasts matter}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item Wind follows the weather, not demand
+        \item Errors are covered by reserves
+        \item Reserves cost money every hour
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{block}{Key figure}
+        A 1\,\% lower error saves about \textbf{€2\,M} a year for a mid-size operator.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Results}
+\begin{frame}{Errors on the test year}
+  \centering
+  \begin{tikzpicture}[x=1.6cm,y=0.3cm]
+    \foreach \m/\v/\c [count=\i] in {Power curve/11.4/ink!45,Trees/8.9/accent} {
+      \fill[\c] (\i-0.3,0) rectangle (\i+0.3,\v);
+      \node[above] at (\i,\v) {\v\,\%};
+      \node[below] at (\i,0) {\m};
+    }
+    \draw (0.4,0) -- (2.6,0);
+  \end{tikzpicture}
+
+  \medskip
+  Mean absolute error, normalised by capacity.
+\end{frame}
+
+\begin{frame}{Take-aways}
+  \begin{enumerate}
+    \item Learned models beat the power curve on every farm
+    \item Most of the gain comes from wind direction and air density
+    \item Next: probabilistic forecasts to size reserves to a risk
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering\vfill
+  {\Large\color{ink} Thank you}\par\medskip
+  ada.moreau@example.org
+  \vfill
+\end{frame}
+
+\end{document}

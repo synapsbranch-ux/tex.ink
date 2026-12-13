@@ -1,0 +1,59 @@
+\documentclass[11pt,a4paper,twoside,openright]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[inner=3cm,outer=2.5cm,top=2.5cm,bottom=3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage[numbers]{natbib}
+\usepackage{setspace}
+\usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
+
+\newtheorem{definition}{Definition}[chapter]
+\onehalfspacing
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\scshape\Large University of Lyon\par}
+  \vspace{0.5cm}
+  {\large Doctoral School of Engineering\par}
+  \vspace{2.5cm}
+  {\huge\bfseries Short-Term Forecasting of\\[4pt] Renewable Generation\par}
+  \vspace{1.5cm}
+  {\Large Ada Moreau\par}
+  \vfill
+  A thesis submitted for the degree of\\ \emph{Doctor of Philosophy}\par
+  \vspace{1cm}
+  Supervised by Prof.\ Jonas Weber\par
+  \vspace{1cm}
+  {\large 2026\par}
+\end{titlepage}
+
+\begin{abstract}
+This thesis studies how far machine learning can improve day-ahead forecasts of
+wind and solar generation, and what grid operators gain from it. It introduces
+a forecasting model that learns from numerical weather predictions, measures its
+errors on twelve wind farms and four solar parks, and turns the forecasts into
+reserve decisions.
+\end{abstract}
+
+\chapter*{Acknowledgements}
+I thank my supervisor for his patience, and the operators who shared their data.
+
+\tableofcontents
+
+\include{chapters/introduction}
+\include{chapters/background}
+
+\appendix
+\chapter{Data}
+The measurements cover 2023 to 2025 at a ten-minute resolution.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

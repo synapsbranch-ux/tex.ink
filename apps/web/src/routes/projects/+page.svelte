@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FilePlusIcon from '@lucide/svelte/icons/file-plus';
 	import FolderArchiveIcon from '@lucide/svelte/icons/folder-archive';
+	import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { goto } from '$app/navigation';
@@ -30,6 +31,7 @@
 
 	import Invitations from '#lib/dashboard/invitations.svelte';
 	import ProjectActions, { type Action } from '#lib/dashboard/project-actions.svelte';
+	import TemplateGallery from '#lib/dashboard/template-gallery.svelte';
 	import { downloadProject, importZip } from '#lib/files.ts';
 	import { formatRelative } from '#lib/format.ts';
 	import { message, session } from '#lib/session.svelte.ts';
@@ -115,6 +117,9 @@
 
 	// Dialog state.
 	let createOpen = $state(false);
+	// `?template=<slug>` (from the landing site) opens the gallery on it.
+	const linkedTemplate = page.url.searchParams.get('template');
+	let galleryOpen = $state(linkedTemplate !== null);
 	let renameTarget = $state<Project | null>(null);
 	let renameOpen = $state(false);
 	let copyOpen = $state(false);
@@ -242,6 +247,9 @@
 			<DropdownMenuContent align="end" class="w-56">
 				<DropdownMenuItem onSelect={() => (createOpen = true)}>
 					<FilePlusIcon /> Blank project
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => (galleryOpen = true)}>
+					<LayoutTemplateIcon /> From a template
 				</DropdownMenuItem>
 				<DropdownMenuItem onSelect={() => zipInput?.click()}>
 					<FolderArchiveIcon /> Upload a zip
@@ -374,6 +382,7 @@
 	{/if}
 </div>
 
+<TemplateGallery bind:open={galleryOpen} initial={linkedTemplate} {workspace} onCreated={open} />
 <NameDialog
 	bind:open={createOpen}
 	title="New project"

@@ -1,0 +1,6 @@
+name = "Conference paper"
+description = "A two-column conference paper with authors and affiliations, abstract, keywords, an algorithm-style list, a full-width figure and references."
+category = "Academic"
+tags = ["paper", "two-column", "conference"]
+main = "main.tex"
+compiler = "pdflatex"

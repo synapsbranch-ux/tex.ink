@@ -1,0 +1,70 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{pgfplots}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\pgfplotsset{compat=1.18}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Measuring the Spring Constant}\par\medskip
+  {\large Physics Lab 2 \quad·\quad Group 4}\par\medskip
+  Ada Moreau, Jonas Weber \quad·\quad \today
+\end{center}
+\hrule\bigskip
+
+\section*{Aim}
+Find the spring constant $k$ of a steel spring from the extension under known
+loads, using Hooke's law $F = k\,x$.
+
+\section*{Method}
+Masses from 50\,g to 250\,g were hung from the spring, and the
+extension was read on a ruler with a resolution of 1\,mm.
+
+\section*{Results}
+\noindent\begin{minipage}[c]{0.42\textwidth}
+  \centering
+  \captionof*{table}{Measurements}
+  \vspace{-0.5em}
+  \begin{tabular}{rrr}
+    \toprule
+    $m$ (g) & $F$ (N) & $x$ (mm) \\
+    \midrule
+     50 & 0.49 & 12.0 \\
+    100 & 0.98 & 24.5 \\
+    150 & 1.47 & 36.0 \\
+    200 & 1.96 & 49.0 \\
+    250 & 2.45 & 61.0 \\
+    \bottomrule
+  \end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.54\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=\linewidth,height=5.2cm,xlabel={$x$ (mm)},ylabel={$F$ (N)},
+        grid=major,grid style={gray!25},legend pos=north west]
+      \addplot[only marks,mark=*,color=blue!60!black] coordinates {(12,0.49) (24.5,0.98) (36,1.47) (49,1.96) (61,2.45)};
+      \addplot[domain=0:65,color=orange!80!black,thick] {0.0400*x};
+      \legend{data, fit}
+    \end{axis}
+  \end{tikzpicture}
+\end{minipage}
+
+\medskip
+A least-squares fit through the origin gives
+\[
+  k = (40.0 \pm 0.6)\ \mathrm{N/m}.
+\]
+
+\section*{Discussion}
+The points lie on a straight line within the reading error, so the spring obeys
+Hooke's law over this range. The main uncertainty is the ruler reading.
+
+\end{document}

@@ -1,0 +1,92 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=0.75in,columnsep=0.3in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
+
+\title{\Large\bfseries Learning Reserve Requirements from Forecast Errors}
+\author{
+  Ada Moreau\\ \small University of Lyon\\ \small\texttt{ada.moreau@example.org}
+  \and
+  Jonas Weber\\ \small Technical University of Munich\\ \small\texttt{jonas.weber@example.org}
+}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Operators size reserves with fixed rules, though forecast errors vary with the
+weather. We learn the error distribution from weather features and size
+reserves to a target risk. On two years of data, the learned rule holds the
+same risk with 14\% less reserve.
+
+\smallskip\noindent\textbf{Keywords:} wind power, reserves, quantile regression.
+\end{abstract}
+
+\section{Introduction}
+Reserve requirements are usually a fixed share of forecast wind
+output~\cite{ackermann2012}. Yet errors are larger on stormy days and smaller on
+calm ones. We ask whether reserves can follow the weather.
+
+\section{Method}
+We train quantile regressors on the day-ahead forecast error $e$, for quantiles
+$\tau \in \{0.01, 0.99\}$, with gradient boosting~\cite{friedman2001}. The
+reserve for hour $t$ is
+\begin{equation}
+  R_t = \hat q_{0.99}(x_t) - \hat q_{0.01}(x_t).
+\end{equation}
+The procedure is:
+\begin{enumerate}
+  \item collect forecasts and outcomes;
+  \item fit both quantiles on two years of data;
+  \item size each hour's reserve from the predicted band.
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \begin{tikzpicture}[x=0.6cm,y=0.9cm]
+    \fill[blue!12] plot[smooth] coordinates {(0,1.2) (4,1.6) (8,2.6) (12,2.0) (16,1.4) (20,1.8) (24,1.3)}
+      -- plot[smooth] coordinates {(24,-1.2) (20,-1.6) (16,-1.3) (12,-1.9) (8,-2.4) (4,-1.5) (0,-1.1)} -- cycle;
+    \draw[dashed,orange!80!black] (0,2.2) -- (24,2.2) (0,-2.2) -- (24,-2.2);
+    \draw[->] (0,0) -- (24.6,0) node[right] {hour};
+    \draw[->] (0,-2.8) -- (0,2.9) node[above] {error (GW)};
+    \node[blue!60!black] at (8,2.95) {learned band};
+    \node[orange!80!black,right] at (24,2.2) {fixed rule};
+  \end{tikzpicture}
+  \caption{The learned reserve band follows the weather; the fixed rule does not.}
+  \label{fig:band}
+\end{figure*}
+
+\section{Results}
+Figure~\ref{fig:band} shows one day. Over the test period the learned rule
+keeps the shortfall probability at 1\% with 14\% less reserve
+(Table~\ref{tab:res}).
+
+\begin{table}[h]
+  \centering\small
+  \caption{Reserve held for a 1\% shortfall risk.}
+  \label{tab:res}
+  \begin{tabular}{lrr}
+    \toprule
+    Rule & Reserve (MW) & Shortfall \\
+    \midrule
+    Fixed share & 412 & 1.0\% \\
+    Learned band & \textbf{354} & 1.0\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion}
+Reserves that follow the weather cost less for the same risk.
+
+\bibliographystyle{plainnat}
+{\small\bibliography{references}}
+\end{document}

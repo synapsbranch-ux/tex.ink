@@ -17,6 +17,7 @@ pub mod print;
 pub mod projects;
 pub mod sharing;
 pub mod synctex;
+pub mod templates;
 pub mod tex_packages;
 pub mod tokens;
 pub mod zotero;

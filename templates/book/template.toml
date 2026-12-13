@@ -1,0 +1,7 @@
+name = "Book"
+description = "A 6 × 9 inch book ready to print: half-title, copyright page, table of contents, parts, chapters with running heads, and an index-ready structure."
+category = "Book"
+tags = ["book", "novel", "print"]
+main = "main.tex"
+compiler = "pdflatex"
+thumbnail_page = 3

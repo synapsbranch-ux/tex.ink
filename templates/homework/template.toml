@@ -1,0 +1,6 @@
+name = "Problem set"
+description = "Homework or exam answers: numbered problems, parts, theorem and proof environments, and a header with your name."
+category = "Academic"
+tags = ["homework", "math", "exercises"]
+main = "main.tex"
+compiler = "pdflatex"

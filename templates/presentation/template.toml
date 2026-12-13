@@ -1,0 +1,6 @@
+name = "Presentation"
+description = "Beamer slides in 16:9 with a title slide, an outline, columns, blocks, a chart and a closing slide."
+category = "Presentation"
+tags = ["beamer", "slides", "talk"]
+main = "main.tex"
+compiler = "pdflatex"

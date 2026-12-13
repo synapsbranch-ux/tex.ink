@@ -1,0 +1,6 @@
+name = "Formal letter"
+description = "A formal letter with sender and recipient blocks, date, subject line and signature."
+category = "Personal"
+tags = ["letter", "cover letter"]
+main = "main.tex"
+compiler = "pdflatex"

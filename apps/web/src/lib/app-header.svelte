@@ -13,9 +13,9 @@
 
 <header class="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
 	<div class="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:gap-6">
-		<a href="/projects" class="flex items-center gap-2 font-semibold">
+		<a href="/projects" class="flex shrink-0 items-center gap-2 font-semibold">
 			<img src="/favicon.svg" alt="" class="size-6" />
-			TexInk
+			<span class="max-[430px]:sr-only">TexInk</span>
 		</a>
 		<nav class="flex items-center gap-0.5 text-sm sm:gap-1" aria-label="Main">
 			{#each links as link (link.href)}

@@ -7238,6 +7238,137 @@
         }
       }
     },
+    "/api/v1/templates": {
+      "get": {
+        "tags": [
+          "templates"
+        ],
+        "summary": "Lists the starter templates. Public: the landing site shows them too.",
+        "operationId": "list_templates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/templates/{slug}": {
+      "get": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "get_template",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/templates/{slug}/preview.pdf": {
+      "get": {
+        "tags": [
+          "templates"
+        ],
+        "summary": "The compiled template as a PDF.",
+        "operationId": "template_preview",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/templates/{slug}/thumbnail.png": {
+      "get": {
+        "tags": [
+          "templates"
+        ],
+        "summary": "The first-page thumbnail (PNG, 480 pixels wide).",
+        "operationId": "template_thumbnail",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tex-packages": {
       "get": {
         "tags": [
@@ -8725,6 +8856,13 @@
               "null"
             ],
             "description": "Start with a `main.tex` that compiles (default). `false` creates a\nproject with no files."
+          },
+          "template": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Start from a gallery template (its slug, see `GET /templates`).\nIts compiler is used unless `compiler` is given."
           },
           "workspace_id": {
             "type": [
@@ -11914,6 +12052,82 @@
             "type": "integer",
             "description": "Changes a push would send.",
             "minimum": 0
+          }
+        }
+      },
+      "TemplateDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TemplateInfo"
+          },
+          {
+            "type": "object",
+            "required": [
+              "main",
+              "files"
+            ],
+            "properties": {
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "main": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "A template with the list of files it creates."
+      },
+      "TemplateInfo": {
+        "type": "object",
+        "description": "A template as listed in the gallery.",
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "category",
+          "tags",
+          "compiler",
+          "pages",
+          "thumbnail_url",
+          "preview_url"
+        ],
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "compiler": {
+            "$ref": "#/components/schemas/CompilerName"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Pages in the preview PDF.",
+            "minimum": 0
+          },
+          "preview_url": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "thumbnail_url": {
+            "type": "string"
           }
         }
       },

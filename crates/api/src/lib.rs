@@ -80,6 +80,7 @@ where
         .merge(routes::files::router())
         .merge(routes::imports::router())
         .merge(routes::plans::router())
+        .merge(routes::templates::router())
         .merge(routes::projects::router())
         .merge(routes::tokens::router())
         .merge(routes::tex_packages::router())
@@ -115,6 +116,10 @@ where
         routes::me::put_preferences,
         routes::me::delete_me,
         routes::plans::list_plans,
+        routes::templates::list_templates,
+        routes::templates::get_template,
+        routes::templates::template_thumbnail,
+        routes::templates::template_preview,
         routes::files::list_files,
         routes::files::create_entry,
         routes::files::update_entry,
@@ -268,6 +273,8 @@ where
         routes::me::DeleteAccount,
         texink_db::preferences::Preferences,
         routes::plans::PlanInfo,
+        routes::templates::TemplateInfo,
+        routes::templates::TemplateDetail,
         routes::files::FileEntry,
         routes::files::Kind,
         routes::files::NewKind,

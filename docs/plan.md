@@ -59,7 +59,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - [x] **S1. Sharing.** Email invitations, role links, public view link, leave, live role change, email privacy, collaborator limits, sharing audit trail. Depends on: A3, C2.
 - [ ] **S2. Teams.** Zitadel organizations, team workspace, seats, team roles, team access setting, team templates, shared pools, usage by member, team admin console, CSV export. Depends on: S1, B1.
 - [ ] **S3. Institutions.** SAML/OIDC IdP connection through Zitadel, domain verification, auto invitations and join requests, custom contract plans. Depends on: S2.
-- [ ] **S4. Templates.** Template gallery data, thumbnails and PDF previews, create from template. Depends on: A5, K3.
+- [x] **S4. Templates.** Template gallery data, thumbnails and PDF previews, create from template. Depends on: A5, K3.
 
 ## Phase 7. Billing and notifications
 
@@ -111,7 +111,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - A4: closed. Image and PDF previews in the tree are UI work in W4 (the API returns a typed download URL).
 
 
-- A3: closed except create-from-template (S4); the dashboard invitations list landed with S1.
+- A3: closed (create-from-template landed with S4); the dashboard invitations list landed with S1.
 
 - A1: closed. The fake OIDC issuer for browser tests comes with X4. Banned users on open sockets are closed (C1).
 - A2: closed. Usage counters land with the features they count (storage A4, compiles K3, credits I1); each feature applies its own rate-limit bucket.
@@ -125,3 +125,4 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 - W3: `@texink/editor` (framework-free, used by W4): own Lezer LaTeX grammar (highlighting, folding of environments and sections, `\begin`/`\end` matching, outline), completion (commands, environments, packages, labels, bib keys, files via a `projectIndex` facet), one action registry for toolbar, palette search and shortcuts, settings compartments (font, size, line height, five light/dark themes, vim/emacs, wrapping), visual mode (decorations only; MathLive typesets formulas), formula editor helpers plus a lazily loaded MathLive field, table generator (booktabs/ruled/plain, parse back, paste from spreadsheets), Markdown to LaTeX, package manager. Unit tested in jsdom; the MathLive field and the toolbar UI are exercised in the browser with W4.
 - W2: `apps/web` (SvelteKit 3 SPA served by texink-server with a hash-based CSP): sign-in/out, dashboard (views, workspace filter, sort, search, blank project with starter `main.tex`, zip import, rename, copy, archive, trash, restore, delete, move, leave, zip download), project page with files and settings, account pages (profile, security link-out, preferences, plan and usage, tokens, deletion). Proven by Playwright against the real server and a fake OIDC provider (`tests/e2e`, run in CI). Moved to the items that add their APIs: the invitations list and ownership transfer picker (S1, members), create from template (S4); the project page becomes the editor in W4.
 - W1: `@texink/ui` (shadcn-svelte style on bits-ui 2, Tailwind 4, light/dark via mode-watcher), `@texink/api-client` (openapi-fetch, timeouts, bearer + one refresh retry, OIDC PKCE session with bounded single-flight refresh), `GET /api/v1/client-config` for the issuer, client id and scopes.
+- S4: nine starter templates in `templates/` (article, conference paper, thesis, lab report, problem set, book, CV, letter, presentation), previews built by `scripts/build-templates.sh` and committed. The server embeds them (public `GET /templates`, detail, thumbnail, preview PDF; `template` on project creation); the dashboard's "From a template" gallery and `?template=` links. Proven by `crates/texink-server/tests/templates.rs` and `tests/e2e/specs/templates.spec.ts`.

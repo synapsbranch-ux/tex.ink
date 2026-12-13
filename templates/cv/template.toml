@@ -1,0 +1,6 @@
+name = "Curriculum vitae"
+description = "A one-page CV with a clear header, experience, education, skills and publications."
+category = "Personal"
+tags = ["cv", "resume"]
+main = "main.tex"
+compiler = "pdflatex"

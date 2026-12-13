@@ -1,0 +1,66 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.8cm]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{RGB}{23,43,77}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\large\bfseries\color{accent}}{}{0pt}{}[\vspace{-0.6em}\textcolor{accent!40}{\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{1.1em}{0.6em}
+\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt,partopsep=0pt}
+
+% An entry: dates, role, place, then details.
+\newlength{\datewidth}
+\setlength{\datewidth}{2.6cm}
+\newcommand{\entry}[4]{%
+  \noindent\begin{minipage}[t]{\datewidth}\leavevmode\small\textcolor{accent!70}{\strut#1}\end{minipage}%
+  \begin{minipage}[t]{\dimexpr\linewidth-\datewidth\relax}
+    \strut\textbf{#2}, \emph{#3}\par\small #4
+  \end{minipage}\par\medskip}
+% A skill: a label and the list.
+\newcommand{\skill}[2]{%
+  \noindent\begin{minipage}[t]{\datewidth}\leavevmode\small\textcolor{accent!70}{\strut#1}\end{minipage}%
+  \begin{minipage}[t]{\dimexpr\linewidth-\datewidth\relax}\strut#2\end{minipage}\par\smallskip}
+
+\begin{document}
+
+{\Huge\bfseries\color{accent} Ada Moreau}\par\medskip
+{\large Energy systems engineer}\par\smallskip
+\small Lyon, France \quad·\quad \href{mailto:ada.moreau@example.org}{ada.moreau@example.org} \quad·\quad +33 6 00 00 00 00 \quad·\quad \href{https://example.org}{example.org}
+\normalsize
+
+\section{Experience}
+\entry{2024 -- now}{Forecasting engineer}{GridCo, Lyon}{%
+  \begin{itemize}
+    \item Built the day-ahead wind forecast used for reserve planning (12 farms, 1.4\,GW).
+    \item Cut forecast error by 22\,\% and reserve costs by €2\,M a year.
+  \end{itemize}}
+\entry{2021 -- 2024}{Doctoral researcher}{University of Lyon}{%
+  \begin{itemize}
+    \item Thesis on short-term forecasting of renewable generation.
+    \item Taught numerical methods to 120 undergraduates.
+  \end{itemize}}
+
+\section{Education}
+\entry{2021 -- 2024}{PhD, Energy Systems}{University of Lyon}{Supervised by Prof.\ Jonas Weber.}
+\entry{2019 -- 2021}{MSc, Applied Mathematics}{École Centrale}{With honours.}
+
+\section{Skills}
+\skill{Programming}{Python, Rust, SQL, \LaTeX}
+\skill{Methods}{Machine learning, time series, optimisation}
+\skill{Languages}{French (native), English (fluent), German (good)}
+
+\section{Selected publications}
+\begin{itemize}
+  \item A.~Moreau and J.~Weber. \emph{Forecasting wind power a day ahead with gradient-boosted trees.} Wind Energy, 2025.
+  \item A.~Moreau. \emph{What forecast errors cost.} Energy Policy, 2024.
+\end{itemize}
+
+\end{document}

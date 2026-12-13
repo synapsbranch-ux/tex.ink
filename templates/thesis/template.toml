@@ -1,0 +1,6 @@
+name = "Thesis"
+description = "A thesis or dissertation: title page, abstract, table of contents, chapters, appendix and bibliography."
+category = "Academic"
+tags = ["thesis", "dissertation", "report", "chapters"]
+main = "main.tex"
+compiler = "pdflatex"
