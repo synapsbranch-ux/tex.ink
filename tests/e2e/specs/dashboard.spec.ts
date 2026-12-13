@@ -124,7 +124,7 @@ test('account pages: preferences, tokens, plan and deletion', async ({ page }) =
 	// Plan and usage.
 	await page.goto('/account/plan');
 	await expect(page.getByText('Current plan')).toBeVisible();
-	await expect(page.getByText('Free plan, no subscription.')).toBeVisible();
+	await expect(page.getByTestId('billing-status')).toHaveText('Free plan.');
 
 	// A token is shown once, listed, then revoked.
 	await page.goto('/account/tokens');

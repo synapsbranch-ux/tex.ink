@@ -82,7 +82,8 @@ const DAY = 86400;
 const now = () => Math.floor(Date.now() / 1000);
 
 function subscriptionObject(sub) {
-	const { idempotency: _i, ...rest } = sub;
+	const rest = { ...sub };
+	delete rest.idempotency;
 	return rest;
 }
 
