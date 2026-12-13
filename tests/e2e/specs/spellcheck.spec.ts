@@ -32,6 +32,8 @@ test('misspelled prose is underlined, fixed and learned', async ({ page }) => {
 	await expect(errors).toHaveCount(0);
 	await page.reload();
 	await expect(editor(page)).toContainText('Texinkly works');
+	// The offline copy shows first; typing waits until the editor is live again.
+	await expect(editor(page)).toHaveAttribute('aria-readonly', 'false');
 	await cursorOnLine(page, '\\end{document}');
 	await page.keyboard.insertText('Anothr Texinkly.\n');
 	await expect(errors).toHaveText(['Anothr'], { timeout: 15_000 });

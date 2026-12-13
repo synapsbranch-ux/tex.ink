@@ -149,7 +149,10 @@
 				commentExtension(workspace.comments, id),
 				mode.of(visual ? visualMode() : []),
 				spell.of(spellFor(spellcheck, workspace.project?.spellcheck_language)),
-				editable.of(EditorState.readOnly.of(!workspace.canType)),
+				editable.of([
+					EditorState.readOnly.of(!workspace.canType),
+					EditorView.contentAttributes.of({ 'aria-readonly': String(!workspace.canType) })
+				]),
 				EditorView.domEventHandlers({
 					// Ctrl/Cmd+click or double-click with Alt: show this line in the PDF.
 					click(event, v) {
@@ -192,7 +195,13 @@
 
 	$effect(() => {
 		const ro = !workspace.canType;
-		view?.dispatch({ effects: editable.reconfigure(EditorState.readOnly.of(ro)) });
+		view?.dispatch({
+			effects: editable.reconfigure([
+				EditorState.readOnly.of(ro),
+				// Screen readers (and tests) learn when typing is not accepted yet.
+				EditorView.contentAttributes.of({ 'aria-readonly': String(ro) })
+			])
+		});
 	});
 
 	$effect(() => {
