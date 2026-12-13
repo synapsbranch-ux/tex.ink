@@ -12,7 +12,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use texink_contracts::{ApiError, ErrorCode};
-use texink_db::compiles::CompileState;
+use texink_db::compiles::{CompileState, ManifestEntry};
+use texink_db::files::EntryKind;
 use texink_db::print::{NewOrder, Order, OrderStatus};
 use texink_db::projects::MemberProject;
 use texink_integrations::lulu::Address;
@@ -22,12 +23,12 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::print::{
-    self as printing, CoverDesign, PrintCatalog, PrintOptions, Product, cancellable, catalog,
-    check_address, cover_tex, first_page_size, map_lulu, matching_trim, price_cents, product,
-    service,
+    self as printing, CoverDesign, CoverImage, PrintCatalog, PrintOptions, Product, cancellable,
+    catalog, check_address, cover_image_dpi, cover_tex, first_page_size, image_size, map_lulu,
+    matching_trim, price_cents, product, service,
 };
 use crate::ratelimit::Bucket;
-use crate::routes::compile::{output_url, queue_preview};
+use crate::routes::compile::{output_url, paths, queue_preview};
 use crate::routes::figures::wait;
 use crate::routes::projects::member_project;
 use crate::{ApiContext, CurrentUser};
@@ -231,6 +232,69 @@ pub struct CoverPreview {
     pub width: f64,
     pub height: f64,
     pub pages: u32,
+    /// The resolution the cover picture prints at, when there is one.
+    /// Below 150 the print looks soft; 300 is ideal.
+    pub image_dpi: Option<u32>,
+}
+
+/// Largest picture a cover takes.
+const MAX_COVER_IMAGE: i64 = 50 * 1024 * 1024;
+
+/// The project's picture chosen for the cover, ready for the cover's
+/// compile.
+async fn cover_picture(
+    ctx: &ApiContext,
+    project: Uuid,
+    path: &str,
+) -> Result<(ManifestEntry, CoverImage), ApiError> {
+    let not_found = || {
+        ApiError::new(
+            ErrorCode::BadRequest,
+            format!("the cover picture {path} is not in this project"),
+        )
+    };
+    let entries = ctx.db.files().list(project).await?;
+    let paths = paths(&entries);
+    let entry = entries
+        .iter()
+        .find(|e| e.kind == EntryKind::File && paths.get(&e.id).is_some_and(|p| p == path))
+        .ok_or_else(not_found)?;
+    let hash = entry.blob_sha256.clone().ok_or_else(not_found)?;
+    let ext = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    let wrong = || {
+        ApiError::new(
+            ErrorCode::BadRequest,
+            "the cover picture must be a PNG or JPEG image",
+        )
+    };
+    if !matches!(ext.as_str(), "png" | "jpg" | "jpeg") {
+        return Err(wrong());
+    }
+    if entry.size > MAX_COVER_IMAGE {
+        return Err(ApiError::new(
+            ErrorCode::BadRequest,
+            "the cover picture is larger than 50 MB",
+        ));
+    }
+    let data = ctx
+        .storage
+        .get(&BlobHash::parse(&hash).map_err(ApiError::internal)?)
+        .await
+        .map_err(ApiError::internal)?;
+    let (width, height) = image_size(&data).ok_or_else(wrong)?;
+    let file = format!("cover-image.{ext}");
+    Ok((
+        ManifestEntry {
+            path: file.clone(),
+            hash,
+            size: entry.size,
+        },
+        CoverImage {
+            file,
+            width,
+            height,
+        },
+    ))
 }
 
 /// Draws the cover in the compile sandbox at the printer's exact size.
@@ -241,15 +305,30 @@ async fn draw_cover(
     product: &Product,
     design: &CoverDesign,
     pages: u32,
-) -> Result<(Uuid, f64, f64), ApiError> {
+) -> Result<(Uuid, f64, f64, Option<u32>), ApiError> {
     let p = service(ctx)?;
     let (width, height) = p
         .lulu
         .cover_dimensions(&product.pod_package_id, pages)
         .await
         .map_err(map_lulu)?;
-    let tex = cover_tex(product, design, pages, width, height);
-    let compile = queue_preview(ctx, project, user, COVER_FILE, &tex).await?;
+    let picture = match design.image.as_deref().map(str::trim) {
+        Some(path) if !path.is_empty() => Some(cover_picture(ctx, project.id, path).await?),
+        _ => None,
+    };
+    let tex = cover_tex(
+        product,
+        design,
+        pages,
+        width,
+        height,
+        picture.as_ref().map(|(_, image)| image),
+    );
+    let extra: Vec<ManifestEntry> = picture.iter().map(|(entry, _)| entry.clone()).collect();
+    let dpi = picture
+        .as_ref()
+        .map(|(_, image)| cover_image_dpi(product, design, image));
+    let compile = queue_preview(ctx, project, user, COVER_FILE, &tex, &extra).await?;
     let compile = wait(ctx, project.id, compile).await?;
     let built = compile.state == CompileState::Succeeded
         && compile
@@ -263,7 +342,7 @@ async fn draw_cover(
             "the cover could not be drawn; try another title",
         ));
     }
-    Ok((compile.id, width, height))
+    Ok((compile.id, width, height, dpi))
 }
 
 /// A preview of the cover for these options.
@@ -279,7 +358,7 @@ pub async fn print_cover(
     let project = reader(&ctx, &principal, id).await?;
     let product = product(&body.options)?;
     let pages = interior(&ctx, id).await?.pages;
-    let (compile, width, height) = draw_cover(
+    let (compile, width, height, image_dpi) = draw_cover(
         &ctx,
         &project,
         principal.user_id(),
@@ -293,6 +372,7 @@ pub async fn print_cover(
         width,
         height,
         pages,
+        image_dpi,
     }))
 }
 
@@ -322,7 +402,7 @@ pub async fn print_order(
     }
     let p = service(&ctx)?;
     let priced = priced(&ctx, id, &body.options, &body.address).await?;
-    let (cover_compile, _, _) = draw_cover(
+    let (cover_compile, _, _, _) = draw_cover(
         &ctx,
         &project,
         principal.user_id(),

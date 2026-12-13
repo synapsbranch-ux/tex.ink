@@ -40,6 +40,22 @@ test('order printed copies, pay with Stripe and follow the delivery', async ({ p
 	await dialog.getByRole('button', { name: 'Update preview' }).click();
 	await expect(dialog.getByRole('button', { name: 'Redraw' })).toBeEnabled({ timeout: 60_000 });
 
+	// A picture for the front, generated with AI: small, so it warns.
+	const picture = dialog.getByTestId('cover-picture');
+	await picture.getByRole('button', { name: 'Generate with AI' }).click();
+	await picture.getByLabel('Describe the picture').fill('A heron over a misty river');
+	await picture.getByRole('button', { name: 'Generate', exact: true }).click();
+	await expect(picture.getByTestId('cover-picture-name')).toContainText('.png', {
+		timeout: 30_000
+	});
+	await expect(picture.getByTestId('cover-picture-dpi')).toContainText('may look soft', {
+		timeout: 60_000
+	});
+	await expect(dialog.getByRole('button', { name: 'Redraw' })).toBeEnabled({ timeout: 60_000 });
+	await picture.getByRole('radio', { name: 'Above the title' }).click();
+	await expect(dialog.getByRole('button', { name: 'Redraw' })).toBeEnabled({ timeout: 60_000 });
+	await expect(dialog.getByTestId('figure-preview')).toBeVisible();
+
 	// Delivery: the price shows once the address is complete.
 	await dialog.getByRole('button', { name: 'Continue to delivery' }).click();
 	await expect(dialog.getByRole('button', { name: /^Pay/ })).toBeDisabled();
@@ -113,6 +129,17 @@ test('cancel an order before printing for a full refund', async ({ page }) => {
 	const dialog = page.getByTestId('print-dialog');
 	await dialog.getByRole('radio', { name: /Spiral bound/ }).click();
 	await dialog.getByRole('button', { name: 'Continue to cover' }).click();
+	// Their own picture, uploaded from the computer.
+	const picture = dialog.getByTestId('cover-picture');
+	await picture
+		.getByLabel('Picture file')
+		.setInputFiles(new URL('../fixtures/cover.jpg', import.meta.url).pathname);
+	await expect(picture.getByTestId('cover-picture-name')).toHaveText('cover.jpg');
+	await expect(dialog.getByRole('button', { name: 'Redraw' })).toBeEnabled({ timeout: 60_000 });
+	// 1200 px across a full A4 front is a little soft; framed, it is sharp.
+	await expect(picture.getByTestId('cover-picture-dpi')).toContainText('145 dpi');
+	await picture.getByRole('radio', { name: 'Above the title' }).click();
+	await expect(picture.getByTestId('cover-picture-dpi')).toHaveCount(0, { timeout: 60_000 });
 	await dialog.getByRole('button', { name: 'Continue to delivery' }).click();
 	await fillAddress(page);
 	await dialog.getByRole('button', { name: /^Pay \$/ }).click();

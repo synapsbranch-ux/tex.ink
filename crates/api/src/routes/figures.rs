@@ -206,7 +206,8 @@ async fn draw(
                 json!({ "stage": "compiling", "attempt": attempt }),
             ))
             .await;
-        let compile = queue_preview(ctx, project, user, PREVIEW_FILE, &code.standalone()).await?;
+        let compile =
+            queue_preview(ctx, project, user, PREVIEW_FILE, &code.standalone(), &[]).await?;
         let compile = wait(ctx, project.id, compile).await?;
         let errors = errors_of(&compile);
         let built = compile.state == CompileState::Succeeded

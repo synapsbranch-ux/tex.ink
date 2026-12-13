@@ -8,12 +8,13 @@
 mod common;
 
 use std::process::Stdio;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::http::StatusCode;
 use common::TestApp;
-use common::collab_client::{new_doc, new_project};
+use common::collab_client::{new_doc, new_project, user_id};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use texink_config::Config;
@@ -97,8 +98,9 @@ fn pdf(pages: u32) -> Bytes {
 }
 
 /// Stands in for a compile worker: every compile builds; the project's own
-/// compiles have 40 pages, previews (the cover) one.
-fn fake_worker(app: &TestApp) {
+/// compiles have 40 pages, previews (the cover) one. Previews' file lists
+/// are kept for the test.
+fn fake_worker(app: &TestApp, previews: Arc<Mutex<Vec<Value>>>) {
     let db = app.db.clone();
     let storage = app.state.storage().clone();
     tokio::spawn(async move {
@@ -110,6 +112,9 @@ fn fake_worker(app: &TestApp) {
                 .await
                 .unwrap();
             let Some(compile) = claimed else { continue };
+            if compile.trial {
+                previews.lock().unwrap().push(compile.manifest.clone());
+            }
             let pages = if compile.trial { 1 } else { 40 };
             storage
                 .put_output(compile.id, OutputKind::Pdf, pdf(pages))
@@ -139,6 +144,7 @@ struct World {
     lulu: Fake,
     token: String,
     project: uuid::Uuid,
+    previews: Arc<Mutex<Vec<Value>>>,
 }
 
 async fn world(pool: PgPool) -> World {
@@ -188,7 +194,8 @@ async fn world(pool: PgPool) -> World {
         .unwrap();
     let router = app.router.clone();
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
-    fake_worker(&app);
+    let previews = Arc::new(Mutex::new(Vec::new()));
+    fake_worker(&app, previews.clone());
 
     let token = app.login("ada");
     let project = new_project(&app, &token).await;
@@ -206,6 +213,7 @@ async fn world(pool: PgPool) -> World {
         lulu,
         token,
         project,
+        previews,
     }
 }
 
@@ -634,4 +642,101 @@ async fn orders_can_be_canceled_and_refused_orders_are_refunded(pool: PgPool) {
     assert_eq!(polled, 1);
     let order = w.order(order["id"].as_str().unwrap()).await;
     assert_eq!(order["status"], "in_production");
+}
+
+/// Adds a binary file to the project.
+async fn add_file(w: &World, name: &str, data: &[u8]) {
+    let data = Bytes::copy_from_slice(data);
+    let size = data.len() as i64;
+    let hash = w.app.state.storage().put(data).await.unwrap();
+    let owner = user_id(&w.app, &w.token).await;
+    w.app
+        .db
+        .files()
+        .create(
+            uuid::Uuid::now_v7(),
+            w.project,
+            None,
+            name,
+            owner,
+            texink_db::files::NewEntry::File {
+                sha256: hash.as_str(),
+                size,
+            },
+        )
+        .await
+        .unwrap();
+}
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn covers_take_a_picture_from_the_project(pool: PgPool) {
+    let w = world(pool).await;
+    w.compile().await;
+    // 900 × 1350 px on a 6 × 9 in front: 150 dpi.
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+    png.extend(900u32.to_be_bytes());
+    png.extend(1350u32.to_be_bytes());
+    png.extend(b"rest-of-the-picture");
+    add_file(&w, "valley.png", &png).await;
+    add_file(&w, "anim.gif", b"GIF89a....").await;
+    add_file(&w, "fake.png", b"not a picture").await;
+
+    let url = format!("/api/v1/projects/{}/print/cover", w.project);
+    let mut options = options("Valleys");
+    options["cover"]["image"] = json!("valley.png");
+    let (status, cover) = w
+        .app
+        .post(&url, Some(&w.token), json!({"options": options}))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{cover}");
+    assert_eq!(cover["image_dpi"], 150);
+    let manifest = w.previews.lock().unwrap().last().cloned().unwrap();
+    let files: Vec<&str> = manifest
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(files, ["texink-cover.tex", "cover-image.png"]);
+
+    // Framed above the title, the same picture is smaller, so sharper.
+    options["cover"]["layout"] = json!("framed");
+    let (_, framed) = w
+        .app
+        .post(&url, Some(&w.token), json!({"options": options}))
+        .await;
+    assert!(framed["image_dpi"].as_u64().unwrap() > 150, "{framed}");
+
+    for (path, problem) in [
+        ("missing.png", "not in this project"),
+        ("anim.gif", "PNG or JPEG"),
+        ("fake.png", "PNG or JPEG"),
+    ] {
+        options["cover"]["image"] = json!(path);
+        let (status, err) = w
+            .app
+            .post(&url, Some(&w.token), json!({"options": options}))
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
+        assert!(err.to_string().contains(problem), "{path}: {err}");
+    }
+
+    // An order prints that cover; without a picture there is no extra file.
+    options["cover"]["image"] = json!("valley.png");
+    let (status, started) = w
+        .app
+        .post(
+            &format!("/api/v1/projects/{}/print/orders", w.project),
+            Some(&w.token),
+            json!({"options": options, "address": address()}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    assert_eq!(started["order"]["options"]["cover"]["image"], "valley.png");
+    options["cover"]["image"] = Value::Null;
+    w.app
+        .post(&url, Some(&w.token), json!({"options": options}))
+        .await;
+    let manifest = w.previews.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(manifest.as_array().unwrap().len(), 1);
 }

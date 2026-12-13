@@ -349,7 +349,7 @@ pub(crate) async fn queue_compile(
 }
 
 /// Queues a trial compile of one standalone document (a figure preview),
-/// not of the project. It runs in the same sandbox with the project's
+/// with any `extra` files it uses (a cover picture), not of the project. It runs in the same sandbox with the project's
 /// engine and limits, and editors do not show it as the project's PDF.
 pub(crate) async fn queue_preview(
     ctx: &ApiContext,
@@ -357,6 +357,7 @@ pub(crate) async fn queue_preview(
     user_id: Uuid,
     path: &str,
     text: &str,
+    extra: &[ManifestEntry],
 ) -> Result<Compile, ApiError> {
     let entitlements =
         texink_entitlements::resolve_for_workspace(&ctx.db, project.workspace_id).await?;
@@ -367,11 +368,12 @@ pub(crate) async fn queue_preview(
         ctx.storage.put(data).await.map_err(ApiError::internal)?;
     }
     ctx.db.files().register_orphan(hash.as_str(), size).await?;
-    let manifest = vec![ManifestEntry {
+    let mut manifest = vec![ManifestEntry {
         path: path.to_owned(),
         hash: hash.as_str().to_owned(),
         size,
     }];
+    manifest.extend(extra.iter().cloned());
     Ok(ctx
         .db
         .compiles()

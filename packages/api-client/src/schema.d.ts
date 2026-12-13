@@ -2502,6 +2502,10 @@ export interface components {
         };
         CoverDesign: {
             author?: string;
+            /** @description A picture from the project (PNG or JPEG), by path. */
+            image?: string | null;
+            /** @description `full` (the picture fills the front) or `framed` (above the title). */
+            layout?: string | null;
             subtitle?: string;
             theme: string;
             title: string;
@@ -2509,6 +2513,12 @@ export interface components {
         CoverPreview: {
             /** Format: double */
             height: number;
+            /**
+             * Format: int32
+             * @description The resolution the cover picture prints at, when there is one.
+             *     Below 150 the print looks soft; 300 is ideal.
+             */
+            image_dpi?: number | null;
             /** Format: int32 */
             pages: number;
             /** @description The cover PDF (back, spine, front), short-lived. */

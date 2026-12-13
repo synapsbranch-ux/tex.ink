@@ -2,6 +2,9 @@
 	import BookIcon from '@lucide/svelte/icons/book';
 	import BookOpenIcon from '@lucide/svelte/icons/book-open';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import ImageIcon from '@lucide/svelte/icons/image';
+	import ImageUpIcon from '@lucide/svelte/icons/image-up';
+	import XIcon from '@lucide/svelte/icons/x';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import MinusIcon from '@lucide/svelte/icons/minus';
 	import NotebookIcon from '@lucide/svelte/icons/notebook';
@@ -22,11 +25,13 @@
 		Input,
 		Label,
 		Skeleton,
-		Spinner
+		Spinner,
+		Textarea
 	} from '@texink/ui';
 	import type { Component } from 'svelte';
 
 	import PdfThumb from '#lib/editor/pdf-thumb.svelte';
+	import NibIcon from '#lib/icons/nib-icon.svelte';
 	import Select from '#lib/ui/select.svelte';
 
 	import { money, type PrintOrderDraft, type PrintStep } from './print.svelte.ts';
@@ -93,6 +98,16 @@
 	function coverChanged() {
 		coverDirty = !!draft.cover;
 	}
+	let picker = $state<HTMLInputElement | null>(null);
+	let generating = $state(false);
+	let picturePrompt = $state('');
+	const LAYOUTS = [
+		{ id: 'full', label: 'Full cover' },
+		{ id: 'framed', label: 'Above the title' }
+	];
+	const dpi = $derived(draft.cover?.image_dpi ?? null);
+	const pictureName = $derived(o.cover.image?.split('/').pop() ?? null);
+
 	function redraw() {
 		coverDirty = false;
 		void draft.drawCover();
@@ -135,6 +150,146 @@
 				</button>
 			{/each}
 		</div>
+	</fieldset>
+{/snippet}
+
+{#snippet pictureSection()}
+	<fieldset class="grid gap-2" data-testid="cover-picture">
+		<legend class="mb-1.5 text-sm font-medium">Picture</legend>
+		<input
+			bind:this={picker}
+			type="file"
+			accept="image/png,image/jpeg"
+			class="hidden"
+			aria-label="Picture file"
+			onchange={(e) => {
+				const file = e.currentTarget.files?.[0];
+				if (file) void draft.uploadPicture(file);
+				e.currentTarget.value = '';
+			}}
+		/>
+		{#if o.cover.image}
+			<div class="flex flex-wrap items-center gap-2">
+				<span
+					class="bg-muted inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm"
+					data-testid="cover-picture-name"
+				>
+					<ImageIcon class="text-muted-foreground size-4 shrink-0" />
+					<span class="truncate">{pictureName}</span>
+					<button
+						type="button"
+						class="hover:text-foreground text-muted-foreground -mr-0.5 rounded p-0.5"
+						aria-label="Remove the picture"
+						onclick={() => draft.usePicture(null)}
+					>
+						<XIcon class="size-3.5" />
+					</button>
+				</span>
+				<div
+					class="bg-muted inline-flex rounded-md p-0.5"
+					role="radiogroup"
+					aria-label="Picture layout"
+				>
+					{#each LAYOUTS as l (l.id)}
+						{@const on = (o.cover.layout ?? 'full') === l.id}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={on}
+							class={cn(
+								'rounded px-2 py-1 text-xs font-medium',
+								on ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'
+							)}
+							onclick={() => {
+								draft.options.cover.layout = l.id;
+								void draft.drawCover();
+							}}
+						>
+							{l.label}
+						</button>
+					{/each}
+				</div>
+			</div>
+			{#if dpi != null && dpi < 150}
+				<p class="text-xs text-amber-700 dark:text-amber-400" data-testid="cover-picture-dpi">
+					This picture prints at {dpi} dpi and may look soft. Use one at least
+					{Math.ceil((300 / dpi) * 100) / 100}× larger for a sharp print.
+				</p>
+			{/if}
+		{:else}
+			<div class="flex flex-wrap gap-2">
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={draft.picturing != null}
+					onclick={() => picker?.click()}
+				>
+					{#if draft.picturing === 'upload'}<Spinner class="size-4" />{:else}<ImageUpIcon />{/if}
+					Upload a picture
+				</Button>
+				<Button
+					variant={generating ? 'secondary' : 'outline'}
+					size="sm"
+					aria-pressed={generating}
+					disabled={draft.picturing != null}
+					onclick={() => (generating = !generating)}
+				>
+					<NibIcon /> Generate with AI
+				</Button>
+				{#if draft.pictures.length > 0}
+					<Select
+						size="sm"
+						aria-label="Use a picture from this project"
+						value=""
+						onchange={(e) => {
+							const v = e.currentTarget.value;
+							if (v) draft.usePicture(v);
+						}}
+					>
+						<option value="">From this project…</option>
+						{#each draft.pictures as path (path)}
+							<option value={path}>{path}</option>
+						{/each}
+					</Select>
+				{/if}
+			</div>
+			{#if generating}
+				<form
+					class="grid gap-2 rounded-md border p-3"
+					onsubmit={(e) => {
+						e.preventDefault();
+						void draft.generatePicture(picturePrompt);
+					}}
+				>
+					<Label for="cover-prompt">Describe the picture</Label>
+					<Textarea
+						id="cover-prompt"
+						rows={2}
+						bind:value={picturePrompt}
+						placeholder="A misty alpine valley at dawn, soft watercolour"
+					/>
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-muted-foreground text-xs">
+							Saved in the project's images folder. Uses AI credits.
+						</span>
+						<Button
+							type="submit"
+							size="sm"
+							disabled={draft.picturing != null || !picturePrompt.trim()}
+						>
+							{#if draft.picturing === 'generate'}<Spinner class="size-4" /> Generating…{:else}Generate{/if}
+						</Button>
+					</div>
+				</form>
+			{:else}
+				<p class="text-muted-foreground text-xs">
+					Optional. A PNG or JPEG of about 1800 × 2700 pixels prints sharp on the front.
+				</p>
+			{/if}
+		{/if}
+		{#if draft.pictureError}
+			<p class="text-destructive text-xs" role="alert">{draft.pictureError}</p>
+		{/if}
 	</fieldset>
 {/snippet}
 
@@ -333,6 +488,7 @@
 								{/each}
 							</div>
 						</fieldset>
+						{@render pictureSection()}
 						<div class="grid gap-3 sm:grid-cols-2">
 							<div class="grid gap-1.5 sm:col-span-2">
 								<Label for="print-title">Title</Label>

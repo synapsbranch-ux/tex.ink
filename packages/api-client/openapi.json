@@ -8579,6 +8579,20 @@
           "author": {
             "type": "string"
           },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A picture from the project (PNG or JPEG), by path."
+          },
+          "layout": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`full` (the picture fills the front) or `framed` (above the title)."
+          },
           "subtitle": {
             "type": "string"
           },
@@ -8603,6 +8617,15 @@
           "height": {
             "type": "number",
             "format": "double"
+          },
+          "image_dpi": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The resolution the cover picture prints at, when there is one.\nBelow 150 the print looks soft; 300 is ideal.",
+            "minimum": 0
           },
           "pages": {
             "type": "integer",

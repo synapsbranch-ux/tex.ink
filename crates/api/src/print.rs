@@ -325,6 +325,91 @@ pub struct CoverDesign {
     pub subtitle: String,
     #[serde(default)]
     pub author: String,
+    /// A picture from the project (PNG or JPEG), by path.
+    #[serde(default)]
+    pub image: Option<String>,
+    /// `full` (the picture fills the front) or `framed` (above the title).
+    #[serde(default)]
+    pub layout: Option<String>,
+}
+
+/// A picture placed on the cover: its name in the cover's compile and its
+/// size in pixels.
+#[derive(Debug, Clone)]
+pub struct CoverImage {
+    pub file: String,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Width and height of a PNG or JPEG, in pixels.
+pub fn image_size(data: &[u8]) -> Option<(u32, u32)> {
+    if data.starts_with(b"\x89PNG\r\n\x1a\n") && data.len() >= 24 && &data[12..16] == b"IHDR" {
+        let w = u32::from_be_bytes(data[16..20].try_into().ok()?);
+        let h = u32::from_be_bytes(data[20..24].try_into().ok()?);
+        return (w > 0 && h > 0).then_some((w, h));
+    }
+    if data.starts_with(&[0xFF, 0xD8]) {
+        let mut i = 2;
+        while i + 9 < data.len() {
+            if data[i] != 0xFF {
+                i += 1;
+                continue;
+            }
+            let marker = data[i + 1];
+            if marker == 0xD8 || marker == 0x01 || (0xD0..=0xD7).contains(&marker) || marker == 0xFF
+            {
+                i += if marker == 0xFF { 1 } else { 2 };
+                continue;
+            }
+            let len = usize::from(u16::from_be_bytes([data[i + 2], data[i + 3]]));
+            let sof = matches!(marker, 0xC0..=0xCF) && !matches!(marker, 0xC4 | 0xC8 | 0xCC);
+            if sof {
+                let h = u32::from(u16::from_be_bytes([data[i + 5], data[i + 6]]));
+                let w = u32::from(u16::from_be_bytes([data[i + 7], data[i + 8]]));
+                return (w > 0 && h > 0).then_some((w, h));
+            }
+            i += 2 + len;
+        }
+    }
+    None
+}
+
+/// The resolution a picture prints at on the cover, in dots per inch.
+pub fn cover_image_dpi(product: &Product, design: &CoverDesign, image: &CoverImage) -> u32 {
+    let (rw, rh) = image_region(product, design, 0.0).2;
+    let s = fit_scale(rw, rh, image, design_layout(design) == "full");
+    (72.0 / s).round() as u32
+}
+
+fn design_layout(design: &CoverDesign) -> &str {
+    match design.layout.as_deref() {
+        Some("framed") => "framed",
+        _ => "full",
+    }
+}
+
+/// Where the picture goes on the front panel: (x, y, (width, height)), for
+/// a sheet whose front starts at `front_x` (the height is the trim's plus
+/// bleed when known by the caller; this uses the trim for the size).
+fn image_region(product: &Product, design: &CoverDesign, front_x: f64) -> (f64, f64, (f64, f64)) {
+    let (w, h) = (product.trim.width, product.trim.height);
+    if design_layout(design) == "full" {
+        (front_x, 0.0, (w, h))
+    } else {
+        let margin = (w * 0.12).max(30.0);
+        (
+            front_x + margin,
+            h * 0.42,
+            (w - 2.0 * margin, h * 0.58 - margin),
+        )
+    }
+}
+
+/// Scale from pixels to points: cover the region (`fill`) or fit inside it.
+fn fit_scale(rw: f64, rh: f64, image: &CoverImage, fill: bool) -> f64 {
+    let (sx, sy) = (rw / f64::from(image.width), rh / f64::from(image.height));
+    if fill { sx.max(sy) } else { sx.min(sy) }
 }
 
 /// A checked choice: the Lulu product id and what it needs.
@@ -521,6 +606,7 @@ pub fn cover_tex(
     pages: u32,
     width: f64,
     height: f64,
+    image: Option<&CoverImage>,
 ) -> String {
     let theme = product.theme;
     let trim_w = product.trim.width;
@@ -546,22 +632,56 @@ pub fn cover_tex(
     let sub_size = (trim_w * 0.034).round();
     let author_size = (trim_w * 0.032).round();
     let small_size = (trim_w * 0.018).round().max(7.0);
-    let mut body = format!(
-        "\\fill[bg] (0,0) rectangle ({width:.2},{height:.2});\n\
-         \\fill[accent] ({fx:.2},{band:.2}) rectangle ({width:.2},{band2:.2});\n\
-         \\node[anchor=north west,text width={text_w:.2}pt,align=left,text=fg,font=\\sffamily\\bfseries\\fontsize{{{title_size}}}{{{lead}}}\\selectfont] at ({tx:.2},{ty:.2}) {{{title}}};\n",
+    let framed = image.is_some() && design_layout(design) == "framed";
+    let (band_y, title_y, sub_y) = if framed {
+        (height * 0.38, height * 0.35, height * 0.22)
+    } else {
+        (height * 0.68, height * 0.62, height * 0.44)
+    };
+    let mut body = format!("\\fill[bg] (0,0) rectangle ({width:.2},{height:.2});\n");
+    if let Some(img) = image {
+        // Full: the picture covers the front panel and its bleed, with a
+        // veil of the theme colour behind the words. Framed: it fits in a
+        // box above the title.
+        let (rx, ry, rw, rh, fill) = if framed {
+            let (x, y, (w, h)) = image_region(product, design, front_x);
+            (x, y + vedge, w, h, false)
+        } else {
+            (front_x, 0.0, width - front_x, height, true)
+        };
+        let scale = fit_scale(rw, rh, img, fill);
+        let (iw, ih) = (f64::from(img.width) * scale, f64::from(img.height) * scale);
+        body.push_str(&format!(
+            "\\begin{{scope}}\\clip ({rx:.2},{ry:.2}) rectangle ({x2:.2},{y2:.2});\n\\node[inner sep=0pt] at ({cx:.2},{cy:.2}) {{\\includegraphics[width={iw:.2}pt,height={ih:.2}pt]{{{file}}}}};\n\\end{{scope}}\n",
+            x2 = rx + rw,
+            y2 = ry + rh,
+            cx = rx + rw / 2.0,
+            cy = ry + rh / 2.0,
+            file = img.file,
+        ));
+        if !framed {
+            body.push_str(&format!(
+                "\\fill[bg,opacity=0.72] ({front_x:.2},{y1:.2}) rectangle ({width:.2},{y2:.2});\n\\fill[bg,opacity=0.72] ({front_x:.2},0) rectangle ({width:.2},{y3:.2});\n",
+                y1 = height * 0.36,
+                y2 = height * 0.74,
+                y3 = vedge + margin + author_size * 2.2,
+            ));
+        }
+    }
+    body.push_str(&format!(
+        "\\fill[accent] ({fx:.2},{band:.2}) rectangle ({width:.2},{band2:.2});\n\\node[anchor=north west,text width={text_w:.2}pt,align=left,text=fg,font=\\sffamily\\bfseries\\fontsize{{{title_size}}}{{{lead}}}\\selectfont] at ({tx:.2},{ty:.2}) {{{title}}};\n",
         fx = front_x + margin,
-        band = height * 0.68,
-        band2 = height * 0.68 + 4.0,
+        band = band_y,
+        band2 = band_y + 4.0,
         tx = front_x + margin,
-        ty = height * 0.62,
+        ty = title_y,
         lead = (title_size * 1.2).round(),
-    );
+    ));
     if !subtitle.is_empty() {
         body.push_str(&format!(
             "\\node[anchor=north west,text width={text_w:.2}pt,align=left,text=fg,font=\\sffamily\\fontsize{{{sub_size}}}{{{lead}}}\\selectfont] at ({tx:.2},{ty:.2}) {{{subtitle}}};\n",
             tx = front_x + margin,
-            ty = height * 0.44,
+            ty = sub_y,
             lead = (sub_size * 1.25).round(),
         ));
     }
@@ -878,8 +998,45 @@ mod tests {
                 title: "On {Things} & 100%".into(),
                 subtitle: String::new(),
                 author: "Ada".into(),
+                image: None,
+                layout: None,
             },
         }
+    }
+
+    #[test]
+    fn pictures_on_covers() {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend(1200u32.to_be_bytes());
+        png.extend(1800u32.to_be_bytes());
+        assert_eq!(image_size(&png), Some((1200, 1800)));
+        let jpeg = [
+            0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 0, 0, 0xFF, 0xC0, 0, 17, 8, 0x02, 0x58, 0x03, 0x20, 3, 0,
+            0, 0, 0, 0, 0, 0, 0,
+        ];
+        assert_eq!(image_size(&jpeg), Some((800, 600)));
+        assert_eq!(image_size(b"GIF89a"), None);
+
+        let p = product(&options()).unwrap();
+        let image = CoverImage {
+            file: "cover-image.png".into(),
+            width: 1200,
+            height: 1800,
+        };
+        let mut design = options().cover;
+        // 6 × 9 in front filled by 1200 × 1800 px: 200 dpi.
+        assert_eq!(cover_image_dpi(&p, &design, &image), 200);
+        let tex = cover_tex(&p, &design, 300, 900.0, 666.0, Some(&image));
+        assert!(tex.contains("\\includegraphics[width="));
+        assert!(tex.contains("{cover-image.png}"));
+        assert!(tex.contains("opacity=0.72"), "a veil behind the title");
+        design.layout = Some("framed".into());
+        let tex = cover_tex(&p, &design, 300, 900.0, 666.0, Some(&image));
+        assert!(!tex.contains("opacity=0.72"));
+        assert!(
+            cover_image_dpi(&p, &design, &image) > 200,
+            "framed is smaller"
+        );
     }
 
     #[test]
@@ -905,7 +1062,7 @@ mod tests {
     #[test]
     fn covers_escape_text_and_fit_the_sheet() {
         let p = product(&options()).unwrap();
-        let tex = cover_tex(&p, &options().cover, 300, 900.0, 666.0);
+        let tex = cover_tex(&p, &options().cover, 300, 900.0, 666.0, None);
         assert!(tex.contains("On \\{Things\\} \\& 100\\%"));
         assert!(tex.contains("paperwidth=900.00pt"));
         assert!(tex.contains("rotate=-90"), "a 300-page spine gets text");

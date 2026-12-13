@@ -1,5 +1,6 @@
 import type { Schema } from '@texink/api-client';
 
+import type { Workspace } from '#lib/editor/workspace.svelte.ts';
 import { message, session } from '#lib/session.svelte.ts';
 
 export type PrintCatalog = Schema<'PrintCatalog'>;
@@ -11,6 +12,10 @@ export type CoverPreview = Schema<'CoverPreview'>;
 export type OrderStatus = Schema<'OrderStatus'>;
 
 export type PrintStep = 'book' | 'cover' | 'delivery';
+
+/** Pictures a cover takes. */
+export const COVER_IMAGE = /\.(png|jpe?g)$/i;
+const MAX_COVER_BYTES = 50 * 1024 * 1024;
 
 const ADDRESS_KEY = 'texink-print-address';
 
@@ -77,7 +82,7 @@ export class PrintOrderDraft {
 		finish: 'matte',
 		quantity: 1,
 		shipping: 'MAIL',
-		cover: { theme: 'midnight', title: '', subtitle: '', author: '' }
+		cover: { theme: 'midnight', title: '', subtitle: '', author: '', image: null, layout: 'full' }
 	});
 	address = $state<ShippingAddress>(emptyAddress());
 	quote = $state.raw<PrintQuote | null>(null);
@@ -87,6 +92,10 @@ export class PrintOrderDraft {
 	coverError = $state<string | null>(null);
 	drawing = $state(false);
 	ordering = $state(false);
+	/** A picture is being uploaded or generated for the cover. */
+	picturing = $state<null | 'upload' | 'generate'>(null);
+	pictureError = $state<string | null>(null);
+	private pictureAbort: AbortController | null = null;
 	error = $state<string | null>(null);
 	private quoteSeq = 0;
 	private coverSeq = 0;
@@ -94,8 +103,90 @@ export class PrintOrderDraft {
 
 	constructor(
 		private readonly projectId: string,
-		private readonly defaults: () => { title: string; author: string; email: string }
+		private readonly defaults: () => { title: string; author: string; email: string },
+		private readonly workspace: () => Workspace | null = () => null
 	) {}
+
+	/** PNG and JPEG files of the project, by path. */
+	get pictures(): string[] {
+		const ws = this.workspace();
+		if (!ws) return [];
+		return ws.files
+			.filter((f) => f.kind === 'file' && COVER_IMAGE.test(f.name))
+			.map((f) => ws.pathOf(f.id))
+			.filter((p): p is string => !!p)
+			.sort();
+	}
+
+	/** Puts a project picture on the cover (or none) and redraws it. */
+	usePicture(path: string | null) {
+		this.options.cover.image = path;
+		this.pictureError = null;
+		void this.drawCover();
+	}
+
+	/** Uploads a picture into the project, then uses it. */
+	async uploadPicture(file: File) {
+		const ws = this.workspace();
+		if (!ws) return;
+		if (!COVER_IMAGE.test(file.name)) {
+			this.pictureError = 'Choose a PNG or JPEG picture.';
+			return;
+		}
+		if (file.size > MAX_COVER_BYTES) {
+			this.pictureError = 'The picture is larger than 50 MB.';
+			return;
+		}
+		this.picturing = 'upload';
+		this.pictureError = null;
+		try {
+			await ws.upload([file], null);
+			const entry = ws.files.find((f) => f.parent_id == null && f.name === file.name);
+			if (!entry) throw new Error('the picture did not arrive; try again');
+			this.usePicture(ws.pathOf(entry.id) ?? file.name);
+		} catch (e) {
+			this.pictureError = message(e);
+		} finally {
+			this.picturing = null;
+		}
+	}
+
+	/** Generates a picture for the front with AI (saved in images/), then uses it. */
+	async generatePicture(prompt: string) {
+		const ws = this.workspace();
+		if (!ws || !prompt.trim()) return;
+		this.pictureAbort?.abort();
+		const abort = new AbortController();
+		this.pictureAbort = abort;
+		this.picturing = 'generate';
+		this.pictureError = null;
+		const trim = this.catalog?.trims.find((t) => t.id === this.options.trim);
+		const ratio = trim ? trim.width / trim.height : 0.7;
+		let path: string | null = null;
+		try {
+			await session.stream(
+				`/api/v1/projects/${this.projectId}/ai/image`,
+				{ prompt: prompt.trim(), aspect_ratio: ratio < 0.71 ? '2:3' : '3:4' },
+				(event) => {
+					const data = JSON.parse(event.data) as { path?: string; message?: string };
+					if (event.event === 'done') path = data.path ?? null;
+					else if (event.event === 'error') this.pictureError = data.message ?? 'the AI stopped';
+				},
+				abort.signal
+			);
+			if (path) {
+				await ws.refreshFiles();
+				this.usePicture(path);
+			}
+		} catch (e) {
+			if (!abort.signal.aborted) this.pictureError = message(e);
+		} finally {
+			if (this.pictureAbort === abort) {
+				this.picturing = null;
+				this.pictureAbort = null;
+			}
+		}
+	}
 
 	async show() {
 		this.error = null;

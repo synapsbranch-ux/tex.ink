@@ -129,11 +129,15 @@
 
 	// Printed copies; back from a canceled payment (?print=1) it opens again.
 	const printDraft = $derived(
-		new PrintOrderDraft(id, () => ({
-			title: workspace?.project?.name ?? '',
-			author: session.me?.display_name ?? '',
-			email: session.me?.email ?? ''
-		}))
+		new PrintOrderDraft(
+			id,
+			() => ({
+				title: workspace?.project?.name ?? '',
+				author: session.me?.display_name ?? '',
+				email: session.me?.email ?? ''
+			}),
+			() => workspace
+		)
 	);
 	function openPrint() {
 		void printDraft.show();
