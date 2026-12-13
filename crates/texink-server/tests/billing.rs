@@ -335,6 +335,14 @@ async fn team_seats_follow_members(pool: PgPool) {
     stripe.pay(session["url"].as_str().unwrap()).await;
     let subs = app.db.billing().subscriptions_for(team).await.unwrap();
     assert_eq!(subs[0].seats, 1);
+    // The change is in the team's audit trail, made by billing.
+    let trail = app.db.teams().audit(team, 50).await.unwrap();
+    let change = trail
+        .iter()
+        .find(|r| r.action == "subscription_changed")
+        .expect("subscription change recorded");
+    assert_eq!(change.actor, None);
+    assert_eq!(change.detail.as_deref(), Some("team, active, 1 seat"));
 
     // The admin hears about it; the seat job brings Stripe to 3 seats.
     let (_, notes) = app.get("/api/v1/me/notifications", Some(&ada)).await;

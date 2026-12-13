@@ -376,3 +376,42 @@ async fn the_personal_dictionary_keeps_words(pool: PgPool) {
     let (_, dict) = app.get("/api/v1/me/dictionary", Some(&bob)).await;
     assert_eq!(dict["words"], json!([]));
 }
+
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn read_only_tokens_cannot_change_the_account(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let alice = app.login("alice");
+    let (_, created) = app
+        .post(
+            "/api/v1/me/tokens",
+            Some(&alice),
+            json!({"name": "ro", "scope": "read"}),
+        )
+        .await;
+    let pat = created["token"].as_str().unwrap();
+    let id = created["info"]["id"]
+        .as_str()
+        .or(created["id"].as_str())
+        .unwrap()
+        .to_string();
+    // Routes without their own write check are covered by the backstop.
+    let (status, body) = app
+        .post(
+            "/api/v1/me/dictionary",
+            Some(pat),
+            json!({"word": "Grothendieck"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    let (status, _) = app
+        .delete(&format!("/api/v1/me/tokens/{id}"), Some(pat))
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = app.get("/api/v1/me", Some(pat)).await;
+    assert_eq!(status, StatusCode::OK);
+    // The session still revokes it.
+    let (status, _) = app
+        .delete(&format!("/api/v1/me/tokens/{id}"), Some(&alice))
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+}

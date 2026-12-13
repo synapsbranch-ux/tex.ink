@@ -138,7 +138,10 @@ test('admin console screenshots', async ({ page, browser }) => {
 	await page.screenshot({ path: `${dir}/7-project.png`, fullPage: true });
 
 	await page.getByRole('link', { name: 'Organizations' }).first().click();
-	await page.getByRole('link', { name: /Université de Lyon/ }).first().click();
+	await page
+		.getByRole('link', { name: /Université de Lyon/ })
+		.first()
+		.click();
 	await page.waitForTimeout(600);
 	await page.screenshot({ path: `${dir}/8-organization.png`, fullPage: true });
 

@@ -12,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /** AI usage and provider cost by day, model, operation and user. */
-        get: operations["ai_usage"];
+        get: operations["admin_ai_usage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -29,7 +29,7 @@ export interface paths {
             cookie?: never;
         };
         /** Admin actions, newest first, with actor, target and time. */
-        get: operations["audit_log"];
+        get: operations["admin_audit_log"];
         put?: never;
         post?: never;
         delete?: never;
@@ -46,7 +46,7 @@ export interface paths {
             cookie?: never;
         };
         /** The audit log as CSV, with the same filters as the list. */
-        get: operations["audit_csv"];
+        get: operations["admin_audit_csv"];
         put?: never;
         post?: never;
         delete?: never;
@@ -62,13 +62,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_banners"];
+        get: operations["admin_list_banners"];
         put?: never;
         /**
          * Publishes a system banner. One that starts now appears at once in every
          *     open session; a scheduled one appears when it starts.
          */
-        post: operations["publish_banner"];
+        post: operations["admin_publish_banner"];
         delete?: never;
         options?: never;
         head?: never;
@@ -86,7 +86,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Ends a live banner, or cancels a scheduled one. */
-        delete: operations["end_banner"];
+        delete: operations["admin_end_banner"];
         options?: never;
         head?: never;
         patch?: never;
@@ -103,7 +103,7 @@ export interface paths {
          * The platform right now: sign-ups, active users, open projects, compiles
          *     and queue wait, storage and AI spend.
          */
-        get: operations["overview"];
+        get: operations["admin_overview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -120,13 +120,13 @@ export interface paths {
             cookie?: never;
         };
         /** Every plan, custom contract plans included, with how many workspaces use it. */
-        get: operations["list_plans"];
+        get: operations["admin_list_plans"];
         put?: never;
         /**
          * Adds a custom contract plan, for an institution with its own limits.
          *     Assign it with a plan grant.
          */
-        post: operations["create_plan"];
+        post: operations["admin_create_plan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -145,7 +145,7 @@ export interface paths {
          * Changes a plan's limits. Every workspace on the plan gets the new limits
          *     on its next request.
          */
-        put: operations["update_plan"];
+        put: operations["admin_update_plan"];
         post?: never;
         delete?: never;
         options?: never;
@@ -160,7 +160,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_projects"];
+        get: operations["admin_list_projects"];
         put?: never;
         post?: never;
         delete?: never;
@@ -177,7 +177,7 @@ export interface paths {
             cookie?: never;
         };
         /** A project with its owner, members, size, compile history and state. */
-        get: operations["get_project"];
+        get: operations["admin_get_project"];
         put?: never;
         post?: never;
         delete?: never;
@@ -194,7 +194,7 @@ export interface paths {
             cookie?: never;
         };
         /** The overview figures per day, for the statistics charts. */
-        get: operations["stats"];
+        get: operations["admin_stats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -210,7 +210,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_teams"];
+        get: operations["admin_list_teams"];
         put?: never;
         post?: never;
         delete?: never;
@@ -230,7 +230,7 @@ export interface paths {
          * A team or institution with members, seats, subscription, usage and its
          *     effective (possibly custom) limits.
          */
-        get: operations["get_team"];
+        get: operations["admin_get_team"];
         put?: never;
         post?: never;
         delete?: never;
@@ -246,7 +246,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_users"];
+        get: operations["admin_list_users"];
         put?: never;
         post?: never;
         delete?: never;
@@ -266,7 +266,7 @@ export interface paths {
          * A user with their plan and how it was resolved, usage against limits,
          *     projects, AI usage, grants and the admin actions taken on the account.
          */
-        get: operations["get_user"];
+        get: operations["admin_get_user"];
         put?: never;
         post?: never;
         delete?: never;
@@ -288,9 +288,9 @@ export interface paths {
          * Bans an account: every request is refused and open editing sessions
          *     close at once.
          */
-        post: operations["ban_user"];
+        post: operations["admin_ban_user"];
         /** Lifts a ban. */
-        delete: operations["unban_user"];
+        delete: operations["admin_unban_user"];
         options?: never;
         head?: never;
         patch?: never;
@@ -307,7 +307,7 @@ export interface paths {
          * Connected compile workers with their sandbox tier, slots and load, and
          *     the queue.
          */
-        get: operations["workers"];
+        get: operations["admin_workers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -329,7 +329,7 @@ export interface paths {
          * Grants bonus AI credits to a workspace (a user's personal workspace or a
          *     team). Bonus credits carry over between months.
          */
-        post: operations["grant_credits"];
+        post: operations["admin_grant_credits"];
         delete?: never;
         options?: never;
         head?: never;
@@ -349,7 +349,7 @@ export interface paths {
          * Grants a plan by hand to a workspace. The best active plan applies, so a
          *     grant above the paid plan takes effect at once.
          */
-        post: operations["grant_plan"];
+        post: operations["admin_grant_plan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -367,7 +367,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Ends a manual plan grant now. */
-        delete: operations["revoke_plan_grant"];
+        delete: operations["admin_revoke_plan_grant"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2678,6 +2678,23 @@ export interface paths {
         patch: operations["teams_update_team"];
         trace?: never;
     };
+    "/api/v1/teams/{id}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest entries of the team's audit trail. Admins only. */
+        get: operations["teams_list_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams/{id}/audit.csv": {
         parameters: {
             query?: never;
@@ -4381,7 +4398,7 @@ export interface components {
             signups_7d: number;
             /**
              * Format: int64
-             * @description Bytes of stored files (each distinct file counted once).
+             * @description Bytes of project files and documents.
              */
             storage_bytes: number;
             /** Format: int64 */
@@ -5271,6 +5288,20 @@ export interface components {
             /** @description Changes a push would send. */
             to_push: number;
         };
+        /** @description One row of the team's audit trail. */
+        TeamActivity: {
+            /** @description `member_invited`, `role_changed`, `subscription_changed`, `shared`, … */
+            action: string;
+            /** @description Who did it; empty for changes made by billing or the system. */
+            actor?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            detail?: string | null;
+            /** @description The project, for sharing changes. */
+            project?: string | null;
+            role?: string | null;
+            subject?: string | null;
+        };
         TeamCheckoutBody: {
             /** @description `monthly` or `annual`. */
             period: string;
@@ -5778,7 +5809,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    ai_usage: {
+    admin_ai_usage: {
         parameters: {
             query?: {
                 /** @description Days back from today, 1 to 366. Default 30. */
@@ -5808,7 +5839,7 @@ export interface operations {
             };
         };
     };
-    audit_log: {
+    admin_audit_log: {
         parameters: {
             query?: {
                 /** @description Matches the actor, the target's name or the action, or a target id. */
@@ -5847,7 +5878,7 @@ export interface operations {
             };
         };
     };
-    audit_csv: {
+    admin_audit_csv: {
         parameters: {
             query?: {
                 /** @description Matches the actor, the target's name or the action, or a target id. */
@@ -5886,7 +5917,7 @@ export interface operations {
             };
         };
     };
-    list_banners: {
+    admin_list_banners: {
         parameters: {
             query?: never;
             header?: never;
@@ -5913,7 +5944,7 @@ export interface operations {
             };
         };
     };
-    publish_banner: {
+    admin_publish_banner: {
         parameters: {
             query?: never;
             header?: never;
@@ -5944,7 +5975,7 @@ export interface operations {
             };
         };
     };
-    end_banner: {
+    admin_end_banner: {
         parameters: {
             query?: never;
             header?: never;
@@ -5973,7 +6004,7 @@ export interface operations {
             };
         };
     };
-    overview: {
+    admin_overview: {
         parameters: {
             query?: never;
             header?: never;
@@ -6000,7 +6031,7 @@ export interface operations {
             };
         };
     };
-    list_plans: {
+    admin_list_plans: {
         parameters: {
             query?: never;
             header?: never;
@@ -6027,7 +6058,7 @@ export interface operations {
             };
         };
     };
-    create_plan: {
+    admin_create_plan: {
         parameters: {
             query?: never;
             header?: never;
@@ -6058,7 +6089,7 @@ export interface operations {
             };
         };
     };
-    update_plan: {
+    admin_update_plan: {
         parameters: {
             query?: never;
             header?: never;
@@ -6091,7 +6122,7 @@ export interface operations {
             };
         };
     };
-    list_projects: {
+    admin_list_projects: {
         parameters: {
             query?: {
                 /** @description Matches the project name or the owner's email, or a project id. */
@@ -6126,7 +6157,7 @@ export interface operations {
             };
         };
     };
-    get_project: {
+    admin_get_project: {
         parameters: {
             query?: never;
             header?: never;
@@ -6155,7 +6186,7 @@ export interface operations {
             };
         };
     };
-    stats: {
+    admin_stats: {
         parameters: {
             query?: {
                 /** @description Days back from today, 1 to 366. Default 30. */
@@ -6185,7 +6216,7 @@ export interface operations {
             };
         };
     };
-    list_teams: {
+    admin_list_teams: {
         parameters: {
             query?: {
                 /** @description Search text. */
@@ -6217,7 +6248,7 @@ export interface operations {
             };
         };
     };
-    get_team: {
+    admin_get_team: {
         parameters: {
             query?: never;
             header?: never;
@@ -6246,7 +6277,7 @@ export interface operations {
             };
         };
     };
-    list_users: {
+    admin_list_users: {
         parameters: {
             query?: {
                 /** @description Matches the email or the name, or a user id exactly. */
@@ -6279,7 +6310,7 @@ export interface operations {
             };
         };
     };
-    get_user: {
+    admin_get_user: {
         parameters: {
             query?: never;
             header?: never;
@@ -6308,7 +6339,7 @@ export interface operations {
             };
         };
     };
-    ban_user: {
+    admin_ban_user: {
         parameters: {
             query?: never;
             header?: never;
@@ -6341,7 +6372,7 @@ export interface operations {
             };
         };
     };
-    unban_user: {
+    admin_unban_user: {
         parameters: {
             query?: never;
             header?: never;
@@ -6370,7 +6401,7 @@ export interface operations {
             };
         };
     };
-    workers: {
+    admin_workers: {
         parameters: {
             query?: never;
             header?: never;
@@ -6397,7 +6428,7 @@ export interface operations {
             };
         };
     };
-    grant_credits: {
+    admin_grant_credits: {
         parameters: {
             query?: never;
             header?: never;
@@ -6430,7 +6461,7 @@ export interface operations {
             };
         };
     };
-    grant_plan: {
+    admin_grant_plan: {
         parameters: {
             query?: never;
             header?: never;
@@ -6463,7 +6494,7 @@ export interface operations {
             };
         };
     };
-    revoke_plan_grant: {
+    admin_revoke_plan_grant: {
         parameters: {
             query?: never;
             header?: never;
@@ -11758,6 +11789,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_list_audit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamActivity"][];
+                };
             };
             403: {
                 headers: {

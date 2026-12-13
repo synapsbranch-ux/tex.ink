@@ -28,3 +28,22 @@ pub fn document_json() -> String {
         .to_pretty_json()
         .unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"))
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn operation_ids_are_unique() {
+        // The TypeScript client keys operations by id: a clash silently
+        // gives one route the other's types.
+        let doc: serde_json::Value =
+            serde_json::from_str(&super::document_json()).expect("valid JSON");
+        let mut seen = std::collections::HashSet::new();
+        for item in doc["paths"].as_object().expect("paths").values() {
+            for op in item.as_object().expect("path item").values() {
+                if let Some(id) = op.get("operationId").and_then(|v| v.as_str()) {
+                    assert!(seen.insert(id.to_owned()), "duplicate operationId {id}");
+                }
+            }
+        }
+    }
+}

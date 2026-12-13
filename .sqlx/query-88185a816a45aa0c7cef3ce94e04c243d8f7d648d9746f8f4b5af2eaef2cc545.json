@@ -143,18 +143,18 @@
       ]
     },
     "nullable": [
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
       false,
-      true
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
     ]
   },
   "hash": "88185a816a45aa0c7cef3ce94e04c243d8f7d648d9746f8f4b5af2eaef2cc545"

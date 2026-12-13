@@ -22,7 +22,15 @@ whom, and how.
 - Sign-in is Zitadel (OIDC). Access tokens are verified against Zitadel's
   keys; admin routes also require the `admin` role and multi-factor sign-in.
 - Personal access tokens are stored as SHA-256 hashes, can be read-only, and
-  cannot create other tokens.
+  cannot create or revoke tokens. A read-only token is refused on every
+  request that is not a read (the request extractor checks it before any
+  handler runs), except a compile, a print quote and a viewer collaboration
+  socket.
+- Admin routes are never reachable with a token, and every admin change is
+  written to `admin_audit` (viewable and exportable in the admin console).
+- Team admins see the team's audit trail (membership, sharing, access,
+  domain, company sign-in and plan changes) in the team settings, and can
+  export it as CSV with spreadsheet formulas defused.
 - The MCP server (`/mcp`) accepts personal access tokens only, rate limits
   each token, checks project membership on every call and the `mcp_write`
   plan feature on every write. Text edits from MCP become suggestions; they

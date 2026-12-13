@@ -279,6 +279,18 @@ async fn teams_members_access_templates_and_audit(pool: PgPool) {
         .unwrap_or_else(|| csv.to_string());
     assert!(csv.contains("member_joined"), "{csv}");
     assert!(csv.contains("team_access_changed"), "{csv}");
+    let (status, _) = app.get(&format!("{base}/audit"), Some(&bob)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, activity) = app.get(&format!("{base}/audit"), Some(&ana)).await;
+    assert_eq!(status, StatusCode::OK, "{activity}");
+    let actions: Vec<_> = activity
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["action"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(actions.contains(&"member_joined".to_owned()), "{actions:?}");
+    assert!(actions.contains(&"team_created".to_owned()), "{actions:?}");
 
     // A team keeps an admin; Ana can leave once Bob is one, and her team
     // projects pass to him.

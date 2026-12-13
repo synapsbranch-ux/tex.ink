@@ -86,6 +86,10 @@ test('team screenshots', async ({ page, browser }) => {
 	await page.getByRole('tab', { name: 'Settings' }).click();
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: `${dir}/9-settings.png` });
+	const activity = page.getByTestId('team-activity');
+	await activity.scrollIntoViewIfNeeded();
+	await page.waitForTimeout(300);
+	await page.screenshot({ path: `${dir}/9b-activity.png` });
 
 	await page.goto('/teams');
 	await expect(page.getByTestId('team-list')).toBeVisible();

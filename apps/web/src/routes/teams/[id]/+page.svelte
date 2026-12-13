@@ -36,6 +36,7 @@
 
 	import { formatBytes, formatDate, formatRelative } from '#lib/format.ts';
 	import JoinRequests from '#lib/teams/join-requests.svelte';
+	import TeamActivity from '#lib/teams/team-activity.svelte';
 	import TeamDomains from '#lib/teams/team-domains.svelte';
 	import TeamSso from '#lib/teams/team-sso.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
@@ -703,12 +704,18 @@
 						<CardHeader>
 							<CardTitle>Audit trail</CardTitle>
 							<CardDescription>
-								Every invitation, role change, share and access change in the team’s projects, as a
-								spreadsheet.
+								Every invitation, role change, share, access and plan change in the team. The
+								spreadsheet has the full history.
 							</CardDescription>
 						</CardHeader>
-						<CardContent>
-							<Button variant="outline" onclick={downloadAudit} disabled={busy === 'audit'}>
+						<CardContent class="grid gap-3">
+							<TeamActivity teamId={id} />
+							<Button
+								variant="outline"
+								class="justify-self-start"
+								onclick={downloadAudit}
+								disabled={busy === 'audit'}
+							>
 								<DownloadIcon />Download CSV
 							</Button>
 						</CardContent>

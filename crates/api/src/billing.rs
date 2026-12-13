@@ -191,6 +191,14 @@ async fn sync_subscription(
     } else {
         None
     };
+    let before = ctx
+        .db
+        .billing()
+        .subscriptions_for(workspace)
+        .await?
+        .into_iter()
+        .next()
+        .map(|b| (b.plan, b.status, b.seats, b.cancel_at_period_end));
     ctx.db
         .billing()
         .upsert_subscription(
@@ -207,6 +215,34 @@ async fn sync_subscription(
         )
         .await?;
     tracing::info!(subscription = %s.id, %workspace, %plan, ?status, "subscription synced");
+    let after = (plan.clone(), status, s.quantity, s.cancel_at_period_end);
+    if before.as_ref() != Some(&after) && ctx.db.teams().get(workspace).await.is_ok() {
+        // Plan and seat changes belong in the team's audit log.
+        let state = serde_json::to_value(status)
+            .ok()
+            .and_then(|v| v.as_str().map(|v| v.replace('_', " ")))
+            .unwrap_or_default();
+        let seats = if s.quantity == 1 { "seat" } else { "seats" };
+        let mut detail = format!("{plan}, {state}, {} {seats}", s.quantity);
+        if s.cancel_at_period_end {
+            detail.push_str(", ends at period end");
+        }
+        if let Err(error) = ctx
+            .db
+            .teams()
+            .record(
+                workspace,
+                None,
+                "subscription_changed",
+                None,
+                None,
+                Some(&detail),
+            )
+            .await
+        {
+            tracing::warn!(%error, %workspace, "could not record the subscription change");
+        }
+    }
     let name = ctx
         .db
         .plans()

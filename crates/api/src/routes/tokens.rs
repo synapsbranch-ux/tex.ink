@@ -190,6 +190,13 @@ pub async fn revoke_token(
     CurrentUser(principal): CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
+    // Like creating one, revoking a token needs a browser session.
+    if matches!(principal.via, texink_auth::AuthMethod::Token { .. }) {
+        return Err(ApiError::new(
+            ErrorCode::Forbidden,
+            "tokens cannot revoke tokens",
+        ));
+    }
     ctx.limits
         .check(crate::Bucket::TokenAdmin, &principal.user_id().to_string())?;
     ctx.db.tokens().revoke(principal.user_id(), id).await?;

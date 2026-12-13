@@ -300,3 +300,10 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Every admin change (ban, credits, plan grants and revocations, plan edits, banners) writes one `admin_audit` row with actor, target and details; the log exports to CSV with spreadsheet formulas defused.
 - Statistics come from Postgres only: `user_activity_days` (one row per user per active day, written at sign-in) and `platform_snapshots` (hourly job `admin.snapshot`). Storage counts the size of project files and documents.
 - Compile workers report presence every 20 s to `compile_workers`; a worker silent for 90 s shows as offline.
+
+## Audit pass (2026-12-13)
+
+- Read-only tokens are refused on any non-read request in the `CurrentUser` extractor, as a backstop to per-route checks (allowed: compile, compile stop, print quote, collaboration token, which is downgraded to viewer). Tokens cannot revoke tokens.
+- Admin route operation ids are prefixed `admin_`; a unit test in `texink-server` fails on any duplicate operation id, because the TypeScript client keys operations by id.
+- Stripe subscription changes on a team are written to the team audit trail as `subscription_changed` with no actor. Team admins see the latest 50 entries in Settings (`GET /teams/{id}/audit`).
+- `cargo audit`: no vulnerabilities; three unmaintained crates (chrono, humantime, smallstr) without replacements, reviewed and accepted. `pnpm audit --prod`: clean.

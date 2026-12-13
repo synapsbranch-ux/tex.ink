@@ -125,7 +125,7 @@ fn month_start() -> OffsetDateTime {
 
 /// The platform right now: sign-ups, active users, open projects, compiles
 /// and queue wait, storage and AI spend.
-#[utoipa::path(get, path = "/api/v1/admin/overview", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_overview", path = "/api/v1/admin/overview", tag = "admin", security(("bearer" = [])),
     responses((status = 200, body = Overview), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn overview(
     State(ctx): State<ApiContext>,
@@ -143,7 +143,7 @@ pub struct DaysQuery {
 }
 
 /// The overview figures per day, for the statistics charts.
-#[utoipa::path(get, path = "/api/v1/admin/stats", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_stats", path = "/api/v1/admin/stats", tag = "admin", security(("bearer" = [])),
     params(DaysQuery),
     responses((status = 200, body = Vec<DayStat>), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn stats(
@@ -167,7 +167,7 @@ pub struct UserListQuery {
     pub page: Option<i64>,
 }
 
-#[utoipa::path(get, path = "/api/v1/admin/users", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_list_users", path = "/api/v1/admin/users", tag = "admin", security(("bearer" = [])),
     params(UserListQuery),
     responses((status = 200, body = Page<UserRow>), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn list_users(
@@ -233,7 +233,7 @@ pub struct AdminUserDetail {
 
 /// A user with their plan and how it was resolved, usage against limits,
 /// projects, AI usage, grants and the admin actions taken on the account.
-#[utoipa::path(get, path = "/api/v1/admin/users/{id}", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_get_user", path = "/api/v1/admin/users/{id}", tag = "admin", security(("bearer" = [])),
     params(("id" = Uuid, Path)),
     responses((status = 200, body = AdminUserDetail), (status = 404, body = texink_contracts::ErrorBody)))]
 pub async fn get_user(
@@ -306,7 +306,7 @@ pub struct BanBody {
 
 /// Bans an account: every request is refused and open editing sessions
 /// close at once.
-#[utoipa::path(post, path = "/api/v1/admin/users/{id}/ban", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(post, operation_id = "admin_ban_user", path = "/api/v1/admin/users/{id}/ban", tag = "admin", security(("bearer" = [])),
     params(("id" = Uuid, Path)), request_body = BanBody,
     responses((status = 200, body = UserRow), (status = 400, body = texink_contracts::ErrorBody)))]
 pub async fn ban_user(
@@ -336,7 +336,7 @@ pub async fn ban_user(
 }
 
 /// Lifts a ban.
-#[utoipa::path(delete, path = "/api/v1/admin/users/{id}/ban", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(delete, operation_id = "admin_unban_user", path = "/api/v1/admin/users/{id}/ban", tag = "admin", security(("bearer" = [])),
     params(("id" = Uuid, Path)),
     responses((status = 200, body = UserRow), (status = 404, body = texink_contracts::ErrorBody)))]
 pub async fn unban_user(
@@ -374,7 +374,7 @@ pub struct ProjectListQuery {
     pub page: Option<i64>,
 }
 
-#[utoipa::path(get, path = "/api/v1/admin/projects", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_list_projects", path = "/api/v1/admin/projects", tag = "admin", security(("bearer" = [])),
     params(ProjectListQuery),
     responses((status = 200, body = Page<ProjectRow>), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn list_projects(
@@ -409,7 +409,7 @@ pub struct AdminProjectDetail {
 }
 
 /// A project with its owner, members, size, compile history and state.
-#[utoipa::path(get, path = "/api/v1/admin/projects/{id}", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_get_project", path = "/api/v1/admin/projects/{id}", tag = "admin", security(("bearer" = [])),
     params(("id" = Uuid, Path)),
     responses((status = 200, body = AdminProjectDetail), (status = 404, body = texink_contracts::ErrorBody)))]
 pub async fn get_project(
@@ -432,7 +432,7 @@ pub async fn get_project(
 
 // --- teams --------------------------------------------------------------------------
 
-#[utoipa::path(get, path = "/api/v1/admin/teams", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_list_teams", path = "/api/v1/admin/teams", tag = "admin", security(("bearer" = [])),
     params(AdminListQuery),
     responses((status = 200, body = Page<TeamRow>), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn list_teams(
@@ -465,7 +465,7 @@ pub struct AdminTeamDetail {
 
 /// A team or institution with members, seats, subscription, usage and its
 /// effective (possibly custom) limits.
-#[utoipa::path(get, path = "/api/v1/admin/teams/{id}", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_get_team", path = "/api/v1/admin/teams/{id}", tag = "admin", security(("bearer" = [])),
     params(("id" = Uuid, Path)),
     responses((status = 200, body = AdminTeamDetail), (status = 404, body = texink_contracts::ErrorBody)))]
 pub async fn get_team(
@@ -545,7 +545,7 @@ pub struct CreditsBody {
 
 /// Grants bonus AI credits to a workspace (a user's personal workspace or a
 /// team). Bonus credits carry over between months.
-#[utoipa::path(post, path = "/api/v1/admin/workspaces/{id}/credits", tag = "admin",
+#[utoipa::path(post, operation_id = "admin_grant_credits", path = "/api/v1/admin/workspaces/{id}/credits", tag = "admin",
     security(("bearer" = [])), params(("id" = Uuid, Path)), request_body = CreditsBody,
     responses((status = 200, body = CreditBalance), (status = 400, body = texink_contracts::ErrorBody)))]
 pub async fn grant_credits(
@@ -602,7 +602,7 @@ pub struct GrantBody {
 
 /// Grants a plan by hand to a workspace. The best active plan applies, so a
 /// grant above the paid plan takes effect at once.
-#[utoipa::path(post, path = "/api/v1/admin/workspaces/{id}/grants", tag = "admin",
+#[utoipa::path(post, operation_id = "admin_grant_plan", path = "/api/v1/admin/workspaces/{id}/grants", tag = "admin",
     security(("bearer" = [])), params(("id" = Uuid, Path)), request_body = GrantBody,
     responses((status = 201, body = Entitlements), (status = 400, body = texink_contracts::ErrorBody)))]
 pub async fn grant_plan(
@@ -659,7 +659,7 @@ pub async fn grant_plan(
 }
 
 /// Ends a manual plan grant now.
-#[utoipa::path(delete, path = "/api/v1/admin/workspaces/{id}/grants/{grant}", tag = "admin",
+#[utoipa::path(delete, operation_id = "admin_revoke_plan_grant", path = "/api/v1/admin/workspaces/{id}/grants/{grant}", tag = "admin",
     security(("bearer" = [])), params(("id" = Uuid, Path), ("grant" = Uuid, Path)),
     responses((status = 200, body = Entitlements), (status = 404, body = texink_contracts::ErrorBody)))]
 pub async fn revoke_plan_grant(
@@ -698,7 +698,7 @@ pub struct AiReport {
 }
 
 /// AI usage and provider cost by day, model, operation and user.
-#[utoipa::path(get, path = "/api/v1/admin/ai", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_ai_usage", path = "/api/v1/admin/ai", tag = "admin", security(("bearer" = [])),
     params(DaysQuery),
     responses((status = 200, body = AiReport), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn ai_usage(
@@ -731,7 +731,7 @@ pub struct WorkersReport {
 
 /// Connected compile workers with their sandbox tier, slots and load, and
 /// the queue.
-#[utoipa::path(get, path = "/api/v1/admin/workers", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_workers", path = "/api/v1/admin/workers", tag = "admin", security(("bearer" = [])),
     responses((status = 200, body = WorkersReport), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn workers(
     State(ctx): State<ApiContext>,
@@ -887,7 +887,7 @@ fn plan_changes(before: &PlanRow, after: &PlanRow) -> serde_json::Value {
 }
 
 /// Every plan, custom contract plans included, with how many workspaces use it.
-#[utoipa::path(get, path = "/api/v1/admin/plans", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_list_plans", path = "/api/v1/admin/plans", tag = "admin", security(("bearer" = [])),
     responses((status = 200, body = Vec<PlanRow>), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn list_plans(
     State(ctx): State<ApiContext>,
@@ -904,7 +904,7 @@ pub async fn list_plans(
 
 /// Changes a plan's limits. Every workspace on the plan gets the new limits
 /// on its next request.
-#[utoipa::path(put, path = "/api/v1/admin/plans/{plan}", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(put, operation_id = "admin_update_plan", path = "/api/v1/admin/plans/{plan}", tag = "admin", security(("bearer" = [])),
     params(("plan" = String, Path)), request_body = PlanRow,
     responses((status = 200, body = PlanRow), (status = 400, body = texink_contracts::ErrorBody)))]
 pub async fn update_plan(
@@ -940,7 +940,7 @@ pub async fn update_plan(
 
 /// Adds a custom contract plan, for an institution with its own limits.
 /// Assign it with a plan grant.
-#[utoipa::path(post, path = "/api/v1/admin/plans", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(post, operation_id = "admin_create_plan", path = "/api/v1/admin/plans", tag = "admin", security(("bearer" = [])),
     request_body = PlanRow,
     responses((status = 201, body = PlanRow), (status = 409, body = texink_contracts::ErrorBody)))]
 pub async fn create_plan(
@@ -978,7 +978,7 @@ pub async fn create_plan(
 
 // --- banners ----------------------------------------------------------------------------------
 
-#[utoipa::path(get, path = "/api/v1/admin/banners", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_list_banners", path = "/api/v1/admin/banners", tag = "admin", security(("bearer" = [])),
     responses((status = 200, body = Vec<BannerRow>), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn list_banners(
     State(ctx): State<ApiContext>,
@@ -1019,7 +1019,7 @@ async fn banners_changed(ctx: &ApiContext) {
 
 /// Publishes a system banner. One that starts now appears at once in every
 /// open session; a scheduled one appears when it starts.
-#[utoipa::path(post, path = "/api/v1/admin/banners", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(post, operation_id = "admin_publish_banner", path = "/api/v1/admin/banners", tag = "admin", security(("bearer" = [])),
     request_body = BannerBody,
     responses((status = 201, body = BannerRow), (status = 400, body = texink_contracts::ErrorBody)))]
 pub async fn publish_banner(
@@ -1082,7 +1082,7 @@ pub async fn publish_banner(
 }
 
 /// Ends a live banner, or cancels a scheduled one.
-#[utoipa::path(delete, path = "/api/v1/admin/banners/{id}", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(delete, operation_id = "admin_end_banner", path = "/api/v1/admin/banners/{id}", tag = "admin", security(("bearer" = [])),
     params(("id" = Uuid, Path)),
     responses((status = 200, body = BannerRow), (status = 404, body = texink_contracts::ErrorBody)))]
 pub async fn end_banner(
@@ -1152,7 +1152,7 @@ pub struct AuditPage {
 }
 
 /// Admin actions, newest first, with actor, target and time.
-#[utoipa::path(get, path = "/api/v1/admin/audit", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_audit_log", path = "/api/v1/admin/audit", tag = "admin", security(("bearer" = [])),
     params(AuditQuery),
     responses((status = 200, body = AuditPage), (status = 403, body = texink_contracts::ErrorBody)))]
 pub async fn audit_log(
@@ -1185,7 +1185,7 @@ fn csv_field(value: &str) -> String {
 }
 
 /// The audit log as CSV, with the same filters as the list.
-#[utoipa::path(get, path = "/api/v1/admin/audit.csv", tag = "admin", security(("bearer" = [])),
+#[utoipa::path(get, operation_id = "admin_audit_csv", path = "/api/v1/admin/audit.csv", tag = "admin", security(("bearer" = [])),
     params(AuditQuery),
     responses((status = 200, content_type = "text/csv", body = String),
         (status = 403, body = texink_contracts::ErrorBody)))]

@@ -15,7 +15,7 @@
           "admin"
         ],
         "summary": "AI usage and provider cost by day, model, operation and user.",
-        "operationId": "ai_usage",
+        "operationId": "admin_ai_usage",
         "parameters": [
           {
             "name": "days",
@@ -61,7 +61,7 @@
           "admin"
         ],
         "summary": "Admin actions, newest first, with actor, target and time.",
-        "operationId": "audit_log",
+        "operationId": "admin_audit_log",
         "parameters": [
           {
             "name": "q",
@@ -160,7 +160,7 @@
           "admin"
         ],
         "summary": "The audit log as CSV, with the same filters as the list.",
-        "operationId": "audit_csv",
+        "operationId": "admin_audit_csv",
         "parameters": [
           {
             "name": "q",
@@ -258,7 +258,7 @@
         "tags": [
           "admin"
         ],
-        "operationId": "list_banners",
+        "operationId": "admin_list_banners",
         "responses": {
           "200": {
             "content": {
@@ -293,7 +293,7 @@
           "admin"
         ],
         "summary": "Publishes a system banner. One that starts now appears at once in every\nopen session; a scheduled one appears when it starts.",
-        "operationId": "publish_banner",
+        "operationId": "admin_publish_banner",
         "requestBody": {
           "content": {
             "application/json": {
@@ -337,7 +337,7 @@
           "admin"
         ],
         "summary": "Ends a live banner, or cancels a scheduled one.",
-        "operationId": "end_banner",
+        "operationId": "admin_end_banner",
         "parameters": [
           {
             "name": "id",
@@ -382,7 +382,7 @@
           "admin"
         ],
         "summary": "The platform right now: sign-ups, active users, open projects, compiles\nand queue wait, storage and AI spend.",
-        "operationId": "overview",
+        "operationId": "admin_overview",
         "responses": {
           "200": {
             "content": {
@@ -416,7 +416,7 @@
           "admin"
         ],
         "summary": "Every plan, custom contract plans included, with how many workspaces use it.",
-        "operationId": "list_plans",
+        "operationId": "admin_list_plans",
         "responses": {
           "200": {
             "content": {
@@ -451,7 +451,7 @@
           "admin"
         ],
         "summary": "Adds a custom contract plan, for an institution with its own limits.\nAssign it with a plan grant.",
-        "operationId": "create_plan",
+        "operationId": "admin_create_plan",
         "requestBody": {
           "content": {
             "application/json": {
@@ -495,7 +495,7 @@
           "admin"
         ],
         "summary": "Changes a plan's limits. Every workspace on the plan gets the new limits\non its next request.",
-        "operationId": "update_plan",
+        "operationId": "admin_update_plan",
         "parameters": [
           {
             "name": "plan",
@@ -548,7 +548,7 @@
         "tags": [
           "admin"
         ],
-        "operationId": "list_projects",
+        "operationId": "admin_list_projects",
         "parameters": [
           {
             "name": "q",
@@ -622,7 +622,7 @@
           "admin"
         ],
         "summary": "A project with its owner, members, size, compile history and state.",
-        "operationId": "get_project",
+        "operationId": "admin_get_project",
         "parameters": [
           {
             "name": "id",
@@ -667,7 +667,7 @@
           "admin"
         ],
         "summary": "The overview figures per day, for the statistics charts.",
-        "operationId": "stats",
+        "operationId": "admin_stats",
         "parameters": [
           {
             "name": "days",
@@ -715,7 +715,7 @@
         "tags": [
           "admin"
         ],
-        "operationId": "list_teams",
+        "operationId": "admin_list_teams",
         "parameters": [
           {
             "name": "q",
@@ -770,7 +770,7 @@
           "admin"
         ],
         "summary": "A team or institution with members, seats, subscription, usage and its\neffective (possibly custom) limits.",
-        "operationId": "get_team",
+        "operationId": "admin_get_team",
         "parameters": [
           {
             "name": "id",
@@ -814,7 +814,7 @@
         "tags": [
           "admin"
         ],
-        "operationId": "list_users",
+        "operationId": "admin_list_users",
         "parameters": [
           {
             "name": "q",
@@ -877,7 +877,7 @@
           "admin"
         ],
         "summary": "A user with their plan and how it was resolved, usage against limits,\nprojects, AI usage, grants and the admin actions taken on the account.",
-        "operationId": "get_user",
+        "operationId": "admin_get_user",
         "parameters": [
           {
             "name": "id",
@@ -922,7 +922,7 @@
           "admin"
         ],
         "summary": "Bans an account: every request is refused and open editing sessions\nclose at once.",
-        "operationId": "ban_user",
+        "operationId": "admin_ban_user",
         "parameters": [
           {
             "name": "id",
@@ -975,7 +975,7 @@
           "admin"
         ],
         "summary": "Lifts a ban.",
-        "operationId": "unban_user",
+        "operationId": "admin_unban_user",
         "parameters": [
           {
             "name": "id",
@@ -1020,7 +1020,7 @@
           "admin"
         ],
         "summary": "Connected compile workers with their sandbox tier, slots and load, and\nthe queue.",
-        "operationId": "workers",
+        "operationId": "admin_workers",
         "responses": {
           "200": {
             "content": {
@@ -1054,7 +1054,7 @@
           "admin"
         ],
         "summary": "Grants bonus AI credits to a workspace (a user's personal workspace or a\nteam). Bonus credits carry over between months.",
-        "operationId": "grant_credits",
+        "operationId": "admin_grant_credits",
         "parameters": [
           {
             "name": "id",
@@ -1109,7 +1109,7 @@
           "admin"
         ],
         "summary": "Grants a plan by hand to a workspace. The best active plan applies, so a\ngrant above the paid plan takes effect at once.",
-        "operationId": "grant_plan",
+        "operationId": "admin_grant_plan",
         "parameters": [
           {
             "name": "id",
@@ -1164,7 +1164,7 @@
           "admin"
         ],
         "summary": "Ends a manual plan grant now.",
-        "operationId": "revoke_plan_grant",
+        "operationId": "admin_revoke_plan_grant",
         "parameters": [
           {
             "name": "id",
@@ -9176,6 +9176,54 @@
         ]
       }
     },
+    "/api/v1/teams/{id}/audit": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The latest entries of the team's audit trail. Admins only.",
+        "operationId": "teams_list_audit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamActivity"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/teams/{id}/audit.csv": {
       "get": {
         "tags": [
@@ -14337,7 +14385,7 @@
           "storage_bytes": {
             "type": "integer",
             "format": "int64",
-            "description": "Bytes of stored files (each distinct file counted once)."
+            "description": "Bytes of project files and documents."
           },
           "users": {
             "type": "integer",
@@ -16938,6 +16986,56 @@
             "type": "integer",
             "description": "Changes a push would send.",
             "minimum": 0
+          }
+        }
+      },
+      "TeamActivity": {
+        "type": "object",
+        "description": "One row of the team's audit trail.",
+        "required": [
+          "created_at",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "`member_invited`, `role_changed`, `subscription_changed`, `shared`, …"
+          },
+          "actor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who did it; empty for changes made by billing or the system."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The project, for sharing changes."
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

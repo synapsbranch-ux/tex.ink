@@ -51,6 +51,7 @@ pub fn router() -> Router<ApiContext> {
         .route("/teams/{id}/usage", get(get_usage))
         .route("/teams/{id}/projects", get(list_team_projects))
         .route("/teams/{id}/templates", get(list_templates))
+        .route("/teams/{id}/audit", get(list_audit))
         .route("/teams/{id}/audit.csv", get(export_audit))
         .route("/teams/{id}/billing/checkout", post(team_checkout))
         .route("/teams/{id}/billing/portal", post(team_portal))
@@ -97,6 +98,22 @@ impl From<TeamRoleName> for TeamRole {
             TeamRoleName::Member => Self::Member,
         }
     }
+}
+
+/// One row of the team's audit trail.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TeamActivity {
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
+    /// The project, for sharing changes.
+    pub project: Option<String>,
+    /// Who did it; empty for changes made by billing or the system.
+    pub actor: Option<String>,
+    /// `member_invited`, `role_changed`, `subscription_changed`, `shared`, …
+    pub action: String,
+    pub subject: Option<String>,
+    pub role: Option<String>,
+    pub detail: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -1035,6 +1052,33 @@ fn csv_field(value: &str) -> String {
     } else {
         value
     }
+}
+
+/// The latest entries of the team's audit trail. Admins only.
+#[utoipa::path(get, operation_id = "teams_list_audit", path = "/api/v1/teams/{id}/audit", tag = "teams", security(("bearer" = [])),
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = Vec<TeamActivity>),
+        (status = 403, body = texink_contracts::ErrorBody)))]
+pub async fn list_audit(
+    State(ctx): State<ApiContext>,
+    CurrentUser(principal): CurrentUser,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<TeamActivity>>, ApiError> {
+    require_admin(&ctx, id, principal.user_id()).await?;
+    let rows = ctx.db.teams().audit(id, 50).await?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| TeamActivity {
+                created_at: r.created_at,
+                project: r.project,
+                actor: r.actor,
+                action: r.action,
+                subject: r.subject,
+                role: r.role,
+                detail: r.detail,
+            })
+            .collect(),
+    ))
 }
 
 /// The team's audit trail as CSV: sharing in every team project and team
