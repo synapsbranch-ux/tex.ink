@@ -14,6 +14,8 @@ TexInk uses a self-hosted Zitadel v4 instance as its identity provider.
 
 Required settings: `auth.issuer`, `auth.audiences`.
 
+Teams (optional but needed for company sign-in): create a service user, give it the instance role **IAM_ORG_MANAGER**, create a personal access token for it and set `auth.management_token`. Each new team then gets its own Zitadel organization with its creator as owner. Set `auth.management_url` only if TexInk reaches Zitadel's API at another address than the issuer.
+
 ## Compile workers and TeX Live
 
 Workers run the `texink-compiler` image (`images/compiler.Dockerfile`), built

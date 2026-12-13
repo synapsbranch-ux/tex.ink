@@ -273,3 +273,13 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - A failed payment starts a grace period (`billing.grace_days`, default 7) that keeps the plan; the first deadline is kept even if more payments fail. A deleted subscription ends the plan right away; a cancellation keeps it until the period end.
 - Stripe has one webhook endpoint; events whose metadata names a print order go to printing, everything else to billing. Events are processed once (stored event ids).
 - Team checkout and per-seat prices come with S2; the `billing.seats` job already keeps a team subscription's quantity equal to its member count.
+
+## Teams (S2)
+
+- Team-wide access is stored as ordinary `project_members` rows marked `via_team`, so every route keeps one membership check. `Teams::sync_access` rebuilds them when a member joins or leaves, when a project's team access changes and when a project moves. A direct share wins over the team default and is never overwritten.
+- New team projects default to "everyone in the team can edit"; the owner or a team admin changes it in Share. A team template needs members to read it, so turning one on raises "only people invited" to "can view".
+- Leaving or being removed takes away every team project; projects the person owned pass to the admin who removed them, or to another admin when they leave. A team always keeps one admin.
+- Inviting, templates and the console need the Team plan (`team_features`). Anyone can create a team and see it, so they can start the plan from the team page. Checkout is one seat per member; `billing.seats` and every join or leave keep Stripe's quantity equal to the member count.
+- With `auth.management_token`, each new team gets a Zitadel organization with its creator as ORG_OWNER (needed for S3 company sign-in). If Zitadel refuses, the team is not created. Without the token, teams work without an organization.
+- Usage by member counts projects and storage they own in the team, AI credits drawn from the team pool and compiles they started, this calendar month. Member emails and last activity are shown to team admins only.
+- The audit CSV joins the sharing trail of every team project with team events (joins, roles, settings). Cells starting with `= + - @` are prefixed with `'` so spreadsheets do not run them.

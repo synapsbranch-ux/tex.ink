@@ -98,6 +98,14 @@ pub async fn get_billing(
         .users()
         .personal_workspace(principal.user_id())
         .await?;
+    Ok(Json(billing_info(&ctx, workspace).await?))
+}
+
+/// The billing state of a workspace.
+pub(crate) async fn billing_info(
+    ctx: &ApiContext,
+    workspace: uuid::Uuid,
+) -> Result<BillingInfo, ApiError> {
     let subs = ctx.db.billing().subscriptions_for(workspace).await?;
     // The live one first; else the most recent.
     let current = subs
@@ -125,11 +133,11 @@ pub async fn get_billing(
     };
     let can_manage =
         ctx.billing.is_some() && ctx.db.billing().customer_for(workspace).await?.is_some();
-    Ok(Json(BillingInfo {
+    Ok(BillingInfo {
         available: ctx.billing.is_some(),
         subscription,
         can_manage,
-    }))
+    })
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -157,38 +165,12 @@ pub async fn start_checkout(
     CurrentUser(principal): CurrentUser,
     Json(body): Json<CheckoutRequest>,
 ) -> Result<Json<RedirectUrl>, ApiError> {
-    require_session(&principal)?;
-    let b = service(&ctx)?;
-    ctx.limits.check(
-        crate::ratelimit::Bucket::TokenAdmin,
-        &format!("billing:{}", principal.user_id()),
-    )?;
-    let period = match body.period.as_str() {
-        "monthly" => BillingPeriod::Monthly,
-        "annual" => BillingPeriod::Annual,
-        _ => {
-            return Err(ApiError::new(
-                ErrorCode::BadRequest,
-                "period must be monthly or annual",
-            ));
-        }
-    };
     let plan = ctx
         .db
         .plans()
         .get(&body.plan)
         .await
         .map_err(|_| ApiError::new(ErrorCode::BadRequest, "no such plan"))?;
-    let cents = match period {
-        BillingPeriod::Monthly => plan.price_monthly_cents,
-        BillingPeriod::Annual => plan.price_annual_monthly_cents * 12,
-    };
-    if cents <= 0 {
-        return Err(ApiError::new(
-            ErrorCode::BadRequest,
-            "this plan is free: nothing to pay",
-        ));
-    }
     if plan.per_seat {
         return Err(ApiError::new(
             ErrorCode::BadRequest,
@@ -200,6 +182,57 @@ pub async fn start_checkout(
         .users()
         .personal_workspace(principal.user_id())
         .await?;
+    let url = checkout(
+        &ctx,
+        &principal,
+        workspace,
+        &plan,
+        &body.period,
+        1,
+        "/account/plan",
+    )
+    .await?;
+    Ok(Json(RedirectUrl { url }))
+}
+
+/// Starts Stripe Checkout for `plan` on `workspace` with `quantity` seats,
+/// returning to `return_path`. A workspace with a live subscription changes
+/// it in the Customer Portal instead.
+pub(crate) async fn checkout(
+    ctx: &ApiContext,
+    principal: &Principal,
+    workspace: uuid::Uuid,
+    plan: &texink_db::plans::PlanLimits,
+    period: &str,
+    quantity: i32,
+    return_path: &str,
+) -> Result<String, ApiError> {
+    require_session(principal)?;
+    let b = service(ctx)?;
+    ctx.limits.check(
+        crate::ratelimit::Bucket::TokenAdmin,
+        &format!("billing:{}", principal.user_id()),
+    )?;
+    let period = match period {
+        "monthly" => BillingPeriod::Monthly,
+        "annual" => BillingPeriod::Annual,
+        _ => {
+            return Err(ApiError::new(
+                ErrorCode::BadRequest,
+                "period must be monthly or annual",
+            ));
+        }
+    };
+    let cents = match period {
+        BillingPeriod::Monthly => plan.price_monthly_cents,
+        BillingPeriod::Annual => plan.price_annual_monthly_cents * 12,
+    };
+    if cents <= 0 {
+        return Err(ApiError::new(
+            ErrorCode::BadRequest,
+            "this plan is free: nothing to pay",
+        ));
+    }
     let subs = ctx.db.billing().subscriptions_for(workspace).await?;
     if subs.iter().any(|s| {
         !matches!(
@@ -209,7 +242,7 @@ pub async fn start_checkout(
     }) {
         return Err(ApiError::new(
             ErrorCode::Conflict,
-            "you already have a plan: change it from Manage billing",
+            "there is already a plan: change it from Manage billing",
         ));
     }
     let customer = ctx.db.billing().customer_for(workspace).await?;
@@ -230,13 +263,13 @@ pub async fn start_checkout(
     };
     let reference = texink_contracts::new_id().to_string();
     let workspace_text = workspace.to_string();
-    let success = format!("{}/account/plan?checkout=success", ctx.public_url);
-    let cancel = format!("{}/account/plan", ctx.public_url);
+    let success = format!("{}{return_path}?checkout=success", ctx.public_url);
+    let cancel = format!("{}{return_path}", ctx.public_url);
     let session = b
         .stripe
         .create_subscription_checkout(&texink_billing::SubscriptionCheckout {
             price,
-            quantity: 1,
+            quantity: quantity.max(1),
             customer: customer.as_deref(),
             customer_email: Some(principal.user.email.as_str()).filter(|e| !e.is_empty()),
             success_url: &success,
@@ -250,10 +283,9 @@ pub async fn start_checkout(
         })
         .await
         .map_err(stripe_error)?;
-    let url = session
+    session
         .url
-        .ok_or_else(|| ApiError::internal("Stripe returned no Checkout URL"))?;
-    Ok(Json(RedirectUrl { url }))
+        .ok_or_else(|| ApiError::internal("Stripe returned no Checkout URL"))
 }
 
 /// Opens the Stripe Customer Portal: change plan, card, invoices, cancel.
@@ -264,25 +296,34 @@ pub async fn open_portal(
     State(ctx): State<ApiContext>,
     CurrentUser(principal): CurrentUser,
 ) -> Result<Json<RedirectUrl>, ApiError> {
-    require_session(&principal)?;
-    let b = service(&ctx)?;
     let workspace = ctx
         .db
         .users()
         .personal_workspace(principal.user_id())
         .await?;
+    let url = portal(&ctx, &principal, workspace, "/account/plan").await?;
+    Ok(Json(RedirectUrl { url }))
+}
+
+/// The Customer Portal of `workspace`, returning to `return_path`.
+pub(crate) async fn portal(
+    ctx: &ApiContext,
+    principal: &Principal,
+    workspace: uuid::Uuid,
+    return_path: &str,
+) -> Result<String, ApiError> {
+    require_session(principal)?;
+    let b = service(ctx)?;
     let customer = ctx
         .db
         .billing()
         .customer_for(workspace)
         .await?
         .ok_or_else(|| ApiError::not_found("billing account"))?;
-    let url = b
-        .stripe
-        .create_portal(&customer, &format!("{}/account/plan", ctx.public_url))
+    b.stripe
+        .create_portal(&customer, &format!("{}{return_path}", ctx.public_url))
         .await
-        .map_err(stripe_error)?;
-    Ok(Json(RedirectUrl { url }))
+        .map_err(stripe_error)
 }
 
 fn stripe_error(error: texink_billing::StripeError) -> ApiError {

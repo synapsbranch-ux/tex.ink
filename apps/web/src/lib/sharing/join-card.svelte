@@ -23,7 +23,7 @@
 		title: string;
 		details: Snippet;
 		joinLabel: string;
-		/** Joins and returns the project id. */
+		/** Joins and returns the project id, or a path to open. */
 		onJoin: () => Promise<string>;
 	}
 
@@ -37,7 +37,7 @@
 		error = null;
 		try {
 			const id = await onJoin();
-			await goto(`/project/${id}`);
+			await goto(id.startsWith('/') ? id : `/project/${id}`);
 		} catch (e) {
 			error = message(e);
 		} finally {

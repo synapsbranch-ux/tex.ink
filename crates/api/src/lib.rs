@@ -40,6 +40,9 @@ pub struct ApiContext {
     pub print: Option<print::PrintService>,
     /// Paid plans, when Stripe is set up.
     pub billing: Option<billing::BillingService>,
+    /// Zitadel management, when a service token is set: one organization
+    /// per team.
+    pub zitadel: Option<texink_integrations::zitadel::Zitadel>,
     pub mailer: mail::Mailer,
     /// Live events for members' open tabs (`/me/events`).
     pub user_events: notify::UserEvents,
@@ -98,6 +101,7 @@ where
         .merge(routes::zotero::router())
         .merge(routes::print::router())
         .merge(routes::billing::router())
+        .merge(routes::teams::router())
         .merge(routes::sharing::router())
         .with_state(ctx)
 }
@@ -242,6 +246,27 @@ where
         routes::billing::get_billing,
         routes::billing::start_checkout,
         routes::billing::open_portal,
+        routes::teams::list_teams,
+        routes::teams::create_team,
+        routes::teams::get_team,
+        routes::teams::update_team,
+        routes::teams::invite,
+        routes::teams::cancel_invitation,
+        routes::teams::change_role,
+        routes::teams::remove_member,
+        routes::teams::get_usage,
+        routes::teams::list_team_projects,
+        routes::teams::list_templates,
+        routes::teams::export_audit,
+        routes::teams::team_checkout,
+        routes::teams::team_portal,
+        routes::teams::preview_invitation,
+        routes::teams::accept_invitation,
+        routes::teams::my_invitations,
+        routes::teams::decline_my_invitation,
+        routes::teams::accept_my_invitation,
+        routes::teams::get_project_team,
+        routes::teams::set_project_team,
         routes::print::lulu_webhook,
         routes::sharing::get_sharing,
         routes::sharing::list_sharing_events,
@@ -410,6 +435,26 @@ where
         routes::billing::SubscriptionView,
         routes::billing::CheckoutRequest,
         routes::billing::RedirectUrl,
+        routes::teams::TeamRoleName,
+        routes::teams::TeamSummary,
+        routes::teams::TeamMemberView,
+        routes::teams::TeamInvitationView,
+        routes::teams::TeamDetail,
+        routes::teams::CreateTeam,
+        routes::teams::UpdateTeam,
+        routes::teams::TeamInviteBody,
+        routes::teams::TeamRoleBody,
+        routes::teams::TeamInvitationPreview,
+        routes::teams::ReceivedTeamInvitation,
+        routes::teams::JoinedTeam,
+        routes::teams::MemberUsageView,
+        routes::teams::TeamUsage,
+        routes::teams::TeamProjectView,
+        routes::teams::TeamProjects,
+        routes::teams::TeamTemplate,
+        routes::teams::ProjectTeam,
+        routes::teams::ProjectTeamBody,
+        routes::teams::TeamCheckoutBody,
         print::PrintCatalog,
         print::PrintChoice,
         print::Binding,

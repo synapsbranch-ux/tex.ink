@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO project_members (project_id, user_id, role, via_team)\n               SELECT p.id, w.user_id, p.team_access, true\n               FROM projects p\n               JOIN workspaces ws ON ws.id = p.workspace_id AND ws.kind = 'team'\n               JOIN workspace_members w ON w.workspace_id = p.workspace_id\n               WHERE p.team_access IS NOT NULL\n                 AND ($1::uuid IS NULL OR p.id = $1)\n                 AND ($2::uuid IS NULL OR p.workspace_id = $2)\n               ON CONFLICT (project_id, user_id) DO UPDATE SET role = EXCLUDED.role\n               WHERE project_members.via_team AND project_members.role <> EXCLUDED.role",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "664be4f71a2143d7e8f40e79601670ef99ffa70c691354951a8ef4562f20340e"
+}

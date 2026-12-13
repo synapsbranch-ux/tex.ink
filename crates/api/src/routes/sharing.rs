@@ -253,18 +253,18 @@ fn shareable(role: ProjectRole) -> Result<DbRole, ApiError> {
 }
 
 /// 32 random bytes as hex.
-fn random_token() -> Result<String, ApiError> {
+pub(crate) fn random_token() -> Result<String, ApiError> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(ApiError::internal)?;
     Ok(hex::encode(bytes))
 }
 
-fn hash_token(token: &str) -> Vec<u8> {
+pub(crate) fn hash_token(token: &str) -> Vec<u8> {
     Sha256::digest(token.as_bytes()).to_vec()
 }
 
 /// A token from a URL: 64 lowercase hex characters, or nothing matches.
-fn token_shape(token: &str) -> Result<&str, ApiError> {
+pub(crate) fn token_shape(token: &str) -> Result<&str, ApiError> {
     if token.len() == 64 && token.bytes().all(|b| b.is_ascii_hexdigit()) {
         Ok(token)
     } else {

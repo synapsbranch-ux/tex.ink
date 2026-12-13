@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE workspaces SET name = $2 WHERE id = $1 AND kind = 'team'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b5b071bba28e87b90a0fdf839d16f8000d015856cbd8772145111d1504b4886f"
+}

@@ -105,6 +105,11 @@ pub struct AuthConfig {
     pub web_client_id: String,
     /// Seconds the signing keys are cached before refresh.
     pub jwks_cache_secs: u64,
+    /// Personal access token of a Zitadel service user allowed to create
+    /// organizations. When set, every new team gets its own organization.
+    pub management_token: String,
+    /// Zitadel API address for management calls; empty means `issuer`.
+    pub management_url: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -564,6 +569,8 @@ impl Default for AuthConfig {
             audiences: Vec::new(),
             web_client_id: String::new(),
             jwks_cache_secs: 600,
+            management_token: String::new(),
+            management_url: String::new(),
         }
     }
 }

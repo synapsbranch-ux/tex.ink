@@ -7,12 +7,13 @@
 
 	const links = [
 		{ href: '/projects', label: 'Projects' },
+		{ href: '/teams', label: 'Teams' },
 		{ href: '/account', label: 'Account' }
 	];
 </script>
 
 <header class="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
-	<div class="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:gap-6">
+	<div class="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 min-[430px]:gap-4 sm:gap-6">
 		<a href="/projects" class="flex shrink-0 items-center gap-2 font-semibold">
 			<img src="/favicon.svg" alt="" class="size-6" />
 			<span class="max-[430px]:sr-only">TexInk</span>
@@ -22,7 +23,7 @@
 				<a
 					href={link.href}
 					class={cn(
-						'hover:bg-accent rounded-md px-2.5 py-1.5 sm:px-3',
+						'hover:bg-accent rounded-md px-2 py-1.5 min-[430px]:px-2.5 sm:px-3',
 						page.url.pathname.startsWith(link.href)
 							? 'text-foreground font-medium'
 							: 'text-muted-foreground'
@@ -34,9 +35,9 @@
 			{/each}
 		</nav>
 		<div class="ml-auto flex items-center gap-1">
-			<ThemeToggle />
+			<span class="contents max-[430px]:hidden"><ThemeToggle /></span>
 			<NotificationBell />
-			<AccountMenu />
+			<AccountMenu theme />
 		</div>
 	</div>
 </header>

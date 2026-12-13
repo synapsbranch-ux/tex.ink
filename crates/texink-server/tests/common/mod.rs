@@ -43,7 +43,12 @@ impl TestApp {
     }
 
     pub fn with_config(pool: PgPool, mut config: Config) -> Self {
+        let management = (
+            std::mem::take(&mut config.auth.management_token),
+            std::mem::take(&mut config.auth.management_url),
+        );
         config.auth = TestIssuer::config();
+        (config.auth.management_token, config.auth.management_url) = management;
         let issuer = TestIssuer::new("test-key");
         let db = Db::from_pool(pool);
         let auth = Authenticator::with_verifier(issuer.verifier(), db.clone());

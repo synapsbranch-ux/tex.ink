@@ -28,6 +28,7 @@
 
 	import { formatRelative } from '#lib/format.ts';
 	import { message, session } from '#lib/session.svelte.ts';
+	import ProjectTeam from '#lib/teams/project-team.svelte';
 	import ConfirmDialog from '#lib/ui/confirm-dialog.svelte';
 	import Select from '#lib/ui/select.svelte';
 
@@ -406,7 +407,10 @@
 					<TabsTrigger value="links">Links</TabsTrigger>
 					<TabsTrigger value="activity">Activity</TabsTrigger>
 				</TabsList>
-				<TabsContent value="people" class="grid gap-3 pt-2">{@render people()}</TabsContent>
+				<TabsContent value="people" class="grid gap-3 pt-2">
+					<ProjectTeam {projectId} />
+					{@render people()}
+				</TabsContent>
 				<TabsContent value="links" class="grid gap-3 pt-2">
 					{#each ['read', 'edit', 'public'] as const as kind (kind)}
 						{@const link = linkOf(kind)}

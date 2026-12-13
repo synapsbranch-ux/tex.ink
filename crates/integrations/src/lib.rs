@@ -4,4 +4,5 @@
 pub mod crypto;
 pub mod github;
 pub mod lulu;
+pub mod zitadel;
 pub mod zotero;

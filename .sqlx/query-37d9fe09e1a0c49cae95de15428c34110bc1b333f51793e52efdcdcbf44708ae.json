@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n                 (SELECT count(*) FROM project_members\n                  WHERE project_id = $1 AND role <> 'owner') AS \"members!\",\n                 (SELECT count(*) FROM project_invitations\n                  WHERE project_id = $1 AND expires_at > now()) AS \"pending!\"",
+  "query": "SELECT\n                 (SELECT count(*) FROM project_members\n                  WHERE project_id = $1 AND role <> 'owner' AND NOT via_team) AS \"members!\",\n                 (SELECT count(*) FROM project_invitations\n                  WHERE project_id = $1 AND expires_at > now()) AS \"pending!\"",
   "describe": {
     "columns": [
       {
@@ -26,5 +26,5 @@
       null
     ]
   },
-  "hash": "122a330d24e6c812095d8bd28c92f0e402d32c49ae8d2cfb0b42eb8b27a4a3d7"
+  "hash": "37d9fe09e1a0c49cae95de15428c34110bc1b333f51793e52efdcdcbf44708ae"
 }

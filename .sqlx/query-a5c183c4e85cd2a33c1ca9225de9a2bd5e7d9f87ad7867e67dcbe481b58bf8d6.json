@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE projects SET owner_id = $3, updated_at = now()\n             WHERE workspace_id = $1 AND owner_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a5c183c4e85cd2a33c1ca9225de9a2bd5e7d9f87ad7867e67dcbe481b58bf8d6"
+}

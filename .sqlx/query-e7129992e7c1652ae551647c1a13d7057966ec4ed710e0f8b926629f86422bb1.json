@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO project_members (project_id, user_id, role)\n               SELECT p.id, $3, 'owner' FROM projects p\n               WHERE p.workspace_id = $1 AND p.owner_id = $2\n               ON CONFLICT (project_id, user_id)\n                 DO UPDATE SET role = 'owner', via_team = false",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e7129992e7c1652ae551647c1a13d7057966ec4ed710e0f8b926629f86422bb1"
+}

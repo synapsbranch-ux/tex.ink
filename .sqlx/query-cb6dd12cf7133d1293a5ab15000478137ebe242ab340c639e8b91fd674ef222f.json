@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (w.kind = 'team') AS \"team!\", p.team_access AS \"access: DbRole\",\n                      p.team_template\n               FROM projects p JOIN workspaces w ON w.id = p.workspace_id WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "team!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "access: DbRole",
+        "type_info": {
+          "Custom": {
+            "name": "project_role",
+            "kind": {
+              "Enum": [
+                "viewer",
+                "reviewer",
+                "editor",
+                "owner"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "projects",
+            "name": "team_access"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "team_template",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "projects",
+            "name": "team_template"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      true,
+      false
+    ]
+  },
+  "hash": "cb6dd12cf7133d1293a5ab15000478137ebe242ab340c639e8b91fd674ef222f"
+}

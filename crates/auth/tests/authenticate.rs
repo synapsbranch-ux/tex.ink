@@ -59,6 +59,8 @@ fn config() -> AuthConfig {
         audiences: vec![AUDIENCE.into()],
         web_client_id: String::new(),
         jwks_cache_secs: 600,
+        management_token: String::new(),
+        management_url: String::new(),
     }
 }
 

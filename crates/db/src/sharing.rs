@@ -103,7 +103,7 @@ impl Sharing<'_> {
         let row = sqlx::query!(
             r#"SELECT
                  (SELECT count(*) FROM project_members
-                  WHERE project_id = $1 AND role <> 'owner') AS "members!",
+                  WHERE project_id = $1 AND role <> 'owner' AND NOT via_team) AS "members!",
                  (SELECT count(*) FROM project_invitations
                   WHERE project_id = $1 AND expires_at > now()) AS "pending!""#,
             project_id
@@ -396,7 +396,7 @@ async fn join(
     Ok(sqlx::query_scalar!(
         r#"INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3)
            ON CONFLICT (project_id, user_id)
-           DO UPDATE SET role = GREATEST(project_members.role, EXCLUDED.role)
+           DO UPDATE SET role = GREATEST(project_members.role, EXCLUDED.role), via_team = false
            RETURNING role AS "role: DbRole""#,
         project_id,
         user_id,

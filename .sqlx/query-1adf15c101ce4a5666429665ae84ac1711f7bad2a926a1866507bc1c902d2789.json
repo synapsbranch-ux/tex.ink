@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.role AS \"role: TeamRole\"\n               FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id\n               WHERE m.workspace_id = $1 AND m.user_id = $2 AND w.kind = 'team'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "role: TeamRole",
+        "type_info": {
+          "Custom": {
+            "name": "workspace_role",
+            "kind": {
+              "Enum": [
+                "admin",
+                "member"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "workspace_members",
+            "name": "role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1adf15c101ce4a5666429665ae84ac1711f7bad2a926a1866507bc1c902d2789"
+}

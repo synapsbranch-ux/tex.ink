@@ -1821,6 +1821,114 @@
         ]
       }
     },
+    "/api/v1/me/team-invitations": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Team invitations sent to the caller's verified address.",
+        "operationId": "teams_my_invitations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReceivedTeamInvitation"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/team-invitations/{invitation}": {
+      "delete": {
+        "tags": [
+          "teams"
+        ],
+        "operationId": "teams_decline_my_invitation",
+        "parameters": [
+          {
+            "name": "invitation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/team-invitations/{invitation}/accept": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "operationId": "teams_accept_my_invitation",
+        "parameters": [
+          {
+            "name": "invitation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinedTeam"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/tokens": {
       "get": {
         "tags": [
@@ -4597,7 +4705,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "Copies a project the caller can read into their personal workspace.",
+        "summary": "Copies a project the caller can read into their personal workspace or\none of their teams (how members start from a team template).",
         "operationId": "copy_project",
         "parameters": [
           {
@@ -6712,6 +6820,104 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/team": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The project's team, its team access and whether it is a team template.",
+        "operationId": "teams_get_project_team",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectTeam"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Sets what every team member may do with the project, and whether\nmembers can start new projects from it. Project owner or team admin.",
+        "operationId": "teams_set_project_team",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectTeamBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectTeam"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/transfer": {
       "post": {
         "tags": [
@@ -7366,6 +7572,758 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/team-invitations/{token}": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "operationId": "teams_preview_invitation",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationPreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/team-invitations/{token}/accept": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Joins the team with an emailed invitation, signed in with any account.",
+        "operationId": "teams_accept_invitation",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinedTeam"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The teams the caller belongs to.",
+        "operationId": "teams_list_teams",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Creates a team with the caller as its admin. With Zitadel management set\nup, the team gets its own organization.",
+        "operationId": "teams_create_team",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTeam"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The team: members, and for admins the invitations and the plan.",
+        "operationId": "teams_get_team",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Renames the team or turns AI on or off for all of it. Admins only.",
+        "operationId": "teams_update_team",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeam"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/audit.csv": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The team's audit trail as CSV: sharing in every team project and team\nmembership changes. Admins only.",
+        "operationId": "teams_export_audit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/billing/checkout": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Starts Stripe Checkout for the Team plan, one seat per member. Admins\nonly.",
+        "operationId": "teams_team_checkout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamCheckoutBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/billing/portal": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "The Customer Portal for the team's plan. Admins only.",
+        "operationId": "teams_team_portal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/invitations": {
+      "post": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Invites someone to the team by email. Needs the team plan; inviting\nthe same address again sends a new link.",
+        "operationId": "teams_invite",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamInviteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/invitations/{invitation}": {
+      "delete": {
+        "tags": [
+          "teams"
+        ],
+        "operationId": "teams_cancel_invitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "invitation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/members/{user}": {
+      "delete": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Removes a member (admins), or leaves the team (anyone, for themselves).\nThe team projects they own pass to the admin who removed them, or to\nanother admin when they leave.",
+        "operationId": "teams_remove_member",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Makes a member an admin or a member. A team always keeps an admin.",
+        "operationId": "teams_change_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamRoleBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/projects": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Every team project with its state and team settings. Admins only.",
+        "operationId": "teams_list_team_projects",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamProjects"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/templates": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Projects the team marked as templates, for members to start from.",
+        "operationId": "teams_list_templates",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamTemplate"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/usage": {
+      "get": {
+        "tags": [
+          "teams"
+        ],
+        "summary": "Usage of the team's shared pool this month, by member. Admins only.",
+        "operationId": "teams_get_usage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamUsage"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/v1/templates": {
@@ -8860,6 +9818,14 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "workspace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Where the copy goes: a team the caller belongs to. Defaults to the\ncaller's personal workspace."
           }
         }
       },
@@ -9048,6 +10014,18 @@
             "description": "Defaults to the caller's personal workspace."
           }
         }
+      },
+      "CreateTeam": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "CreateToken": {
         "type": "object",
@@ -9869,6 +10847,18 @@
           }
         }
       },
+      "JoinedTeam": {
+        "type": "object",
+        "required": [
+          "team_id"
+        ],
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Kind": {
         "type": "string",
         "enum": [
@@ -10123,6 +11113,44 @@
           "you": {
             "type": "boolean",
             "description": "This member is the caller."
+          }
+        }
+      },
+      "MemberUsageView": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "projects",
+          "storage_bytes",
+          "ai_credits",
+          "compiles"
+        ],
+        "properties": {
+          "ai_credits": {
+            "type": "number",
+            "format": "double",
+            "description": "AI credits drawn from the team pool this month."
+          },
+          "compiles": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Compiles this month."
+          },
+          "name": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -11408,6 +12436,73 @@
           "owner"
         ]
       },
+      "ProjectTeam": {
+        "type": "object",
+        "required": [
+          "team",
+          "template",
+          "can_manage"
+        ],
+        "properties": {
+          "access": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_manage": {
+            "type": "boolean",
+            "description": "The caller may change these settings (project owner or team admin)."
+          },
+          "team": {
+            "type": "boolean",
+            "description": "The project belongs to a team."
+          },
+          "team_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "team_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "template": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProjectTeamBody": {
+        "type": "object",
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "access": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole",
+                "description": "`null` keeps the project to the people it is shared with."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "template": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProjectZotero": {
         "type": "object",
         "required": [
@@ -11693,6 +12788,37 @@
           },
           "role": {
             "$ref": "#/components/schemas/ProjectRole"
+          }
+        }
+      },
+      "ReceivedTeamInvitation": {
+        "type": "object",
+        "required": [
+          "id",
+          "team_id",
+          "team_name",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invited_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRoleName"
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "team_name": {
+            "type": "string"
           }
         }
       },
@@ -12296,6 +13422,400 @@
           }
         }
       },
+      "TeamCheckoutBody": {
+        "type": "object",
+        "required": [
+          "period"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "`monthly` or `annual`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "TeamDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "ai_enabled",
+          "plan",
+          "plan_name",
+          "seats",
+          "team_features",
+          "members",
+          "invitations",
+          "seat_price_monthly_cents",
+          "seat_price_annual_monthly_cents"
+        ],
+        "properties": {
+          "ai_enabled": {
+            "type": "boolean",
+            "description": "AI is on for the whole team."
+          },
+          "billing": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BillingInfo",
+                "description": "The team's subscription, for admins."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamInvitationView"
+            },
+            "description": "Pending invitations, for admins."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMemberView"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRoleName"
+          },
+          "seat_price_annual_monthly_cents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seat_price_monthly_cents": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Price of one seat, in cents."
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Seats paid for (1 without a team plan)."
+          },
+          "team_features": {
+            "type": "boolean",
+            "description": "The team plan is active: invitations, templates and the console."
+          }
+        }
+      },
+      "TeamInvitationPreview": {
+        "type": "object",
+        "required": [
+          "team_name",
+          "role",
+          "email_hint"
+        ],
+        "properties": {
+          "email_hint": {
+            "type": "string",
+            "description": "The invited address with most of it hidden."
+          },
+          "invited_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRoleName"
+          },
+          "team_name": {
+            "type": "string"
+          }
+        }
+      },
+      "TeamInvitationView": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role",
+          "sent_at",
+          "expires_at"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invited_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRoleName"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TeamInviteBody": {
+        "type": "object",
+        "required": [
+          "email",
+          "role"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRoleName"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TeamMemberView": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "role",
+          "joined_at"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for team admins."
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Last time they used TexInk. Only for team admins."
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRoleName"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TeamProjectView": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner_name",
+          "template",
+          "state",
+          "last_activity_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "`active`, `archived` or `trashed`, as the owner filed it."
+          },
+          "team_access": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole",
+                "description": "What every member may do by default; absent when only the people it\nis shared with may open it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "template": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TeamProjects": {
+        "type": "object",
+        "required": [
+          "active",
+          "archived",
+          "trashed",
+          "projects"
+        ],
+        "properties": {
+          "active": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "archived": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamProjectView"
+            }
+          },
+          "trashed": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TeamRoleBody": {
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/TeamRoleName"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TeamRoleName": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "member"
+        ]
+      },
+      "TeamSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "members",
+          "plan_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "members": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRoleName",
+            "description": "The caller's role."
+          }
+        }
+      },
+      "TeamTemplate": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "type": "string"
+          }
+        }
+      },
+      "TeamUsage": {
+        "type": "object",
+        "required": [
+          "since",
+          "storage_bytes",
+          "storage_limit_bytes",
+          "ai_credits",
+          "ai_credits_monthly",
+          "members"
+        ],
+        "properties": {
+          "ai_credits": {
+            "type": "number",
+            "format": "double"
+          },
+          "ai_credits_monthly": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberUsageView"
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storage_limit_bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "TemplateDetail": {
         "allOf": [
           {
@@ -12636,6 +14156,24 @@
             "description": "Language code of the spellchecker, such as `en` or `fr`."
           }
         }
+      },
+      "UpdateTeam": {
+        "type": "object",
+        "properties": {
+          "ai_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "UploadTicket": {
         "type": "object",

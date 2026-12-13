@@ -57,7 +57,7 @@ Status marks: `[ ]` open, `[~]` in progress, `[x]` closed.
 ## Phase 6. Sharing and teams
 
 - [x] **S1. Sharing.** Email invitations, role links, public view link, leave, live role change, email privacy, collaborator limits, sharing audit trail. Depends on: A3, C2.
-- [ ] **S2. Teams.** Zitadel organizations, team workspace, seats, team roles, team access setting, team templates, shared pools, usage by member, team admin console, CSV export. Depends on: S1, B1.
+- [x] **S2. Teams.** Zitadel organizations, team workspace, seats, team roles, team access setting, team templates, shared pools, usage by member, team admin console, CSV export. Depends on: S1, B1. Done: teams with admins and members, email invitations, team access per project (kept as `via_team` member rows), team templates, usage by member, console (projects by state, AI switch, audit CSV), per-seat Team plan through Stripe with seats synced, one Zitadel organization per team when `auth.management_token` is set.
 - [ ] **S3. Institutions.** SAML/OIDC IdP connection through Zitadel, domain verification, auto invitations and join requests, custom contract plans. Depends on: S2.
 - [x] **S4. Templates.** Template gallery data, thumbnails and PDF previews, create from template. Depends on: A5, K3.
 

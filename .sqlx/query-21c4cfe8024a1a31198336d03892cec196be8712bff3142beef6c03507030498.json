@@ -1,0 +1,69 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.user_id, u.display_name AS name,\n                 (SELECT count(*) FROM projects p\n                  WHERE p.workspace_id = $1 AND p.owner_id = m.user_id) AS \"projects!\",\n                 (SELECT COALESCE(sum(e.size), 0)::bigint FROM project_entries e\n                  JOIN projects p ON p.id = e.project_id\n                  WHERE p.workspace_id = $1 AND p.owner_id = m.user_id) AS \"storage_bytes!\",\n                 (SELECT COALESCE(sum(a.millicredits), 0)::bigint FROM ai_usage a\n                  WHERE a.workspace_id = $1 AND a.user_id = m.user_id\n                    AND a.created_at >= $2) AS \"ai_millicredits!\",\n                 (SELECT count(*) FROM compiles c\n                  WHERE c.workspace_id = $1 AND c.requested_by = m.user_id\n                    AND c.queued_at >= $2) AS \"compiles!\"\n               FROM workspace_members m JOIN users u ON u.id = m.user_id\n               WHERE m.workspace_id = $1\n               ORDER BY lower(u.display_name), m.user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "workspace_members",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "projects!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "storage_bytes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "ai_millicredits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "compiles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "21c4cfe8024a1a31198336d03892cec196be8712bff3142beef6c03507030498"
+}

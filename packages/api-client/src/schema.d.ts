@@ -700,6 +700,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/team-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team invitations sent to the caller's verified address. */
+        get: operations["teams_my_invitations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/team-invitations/{invitation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["teams_decline_my_invitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/team-invitations/{invitation}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["teams_accept_my_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/tokens": {
         parameters: {
             query?: never;
@@ -1333,7 +1382,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Copies a project the caller can read into their personal workspace. */
+        /**
+         * Copies a project the caller can read into their personal workspace or
+         *     one of their teams (how members start from a team template).
+         */
         post: operations["copy_project"];
         delete?: never;
         options?: never;
@@ -1906,6 +1958,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's team, its team access and whether it is a team template. */
+        get: operations["teams_get_project_team"];
+        /**
+         * Sets what every team member may do with the project, and whether
+         *     members can start new projects from it. Project owner or team admin.
+         */
+        put: operations["teams_set_project_team"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/transfer": {
         parameters: {
             query?: never;
@@ -2086,6 +2159,244 @@ export interface paths {
         };
         /** One file of the project behind a public view link. */
         get: operations["public_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/team-invitations/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["teams_preview_invitation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/team-invitations/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Joins the team with an emailed invitation, signed in with any account. */
+        post: operations["teams_accept_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teams the caller belongs to. */
+        get: operations["teams_list_teams"];
+        put?: never;
+        /**
+         * Creates a team with the caller as its admin. With Zitadel management set
+         *     up, the team gets its own organization.
+         */
+        post: operations["teams_create_team"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The team: members, and for admins the invitations and the plan. */
+        get: operations["teams_get_team"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Renames the team or turns AI on or off for all of it. Admins only. */
+        patch: operations["teams_update_team"];
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/audit.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The team's audit trail as CSV: sharing in every team project and team
+         *     membership changes. Admins only.
+         */
+        get: operations["teams_export_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Starts Stripe Checkout for the Team plan, one seat per member. Admins
+         *     only.
+         */
+        post: operations["teams_team_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The Customer Portal for the team's plan. Admins only. */
+        post: operations["teams_team_portal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invites someone to the team by email. Needs the team plan; inviting
+         *     the same address again sends a new link.
+         */
+        post: operations["teams_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/invitations/{invitation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["teams_cancel_invitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/members/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Removes a member (admins), or leaves the team (anyone, for themselves).
+         *     The team projects they own pass to the admin who removed them, or to
+         *     another admin when they leave.
+         */
+        delete: operations["teams_remove_member"];
+        options?: never;
+        head?: never;
+        /** Makes a member an admin or a member. A team always keeps an admin. */
+        patch: operations["teams_change_role"];
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every team project with its state and team settings. Admins only. */
+        get: operations["teams_list_team_projects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projects the team marked as templates, for members to start from. */
+        get: operations["teams_list_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage of the team's shared pool this month, by member. Admins only. */
+        get: operations["teams_get_usage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2635,6 +2946,12 @@ export interface components {
         };
         CopyProject: {
             name: string;
+            /**
+             * Format: uuid
+             * @description Where the copy goes: a team the caller belongs to. Defaults to the
+             *     caller's personal workspace.
+             */
+            workspace_id?: string | null;
         };
         CoverBody: {
             options: components["schemas"]["PrintOptions"];
@@ -2702,6 +3019,9 @@ export interface components {
              * @description Defaults to the caller's personal workspace.
              */
             workspace_id?: string | null;
+        };
+        CreateTeam: {
+            name: string;
         };
         CreateToken: {
             /**
@@ -2988,6 +3308,10 @@ export interface components {
             /** @description The caller's role now (an existing member keeps a higher role). */
             role: components["schemas"]["ProjectRole"];
         };
+        JoinedTeam: {
+            /** Format: uuid */
+            team_id: string;
+        };
         /** @enum {string} */
         Kind: "folder" | "doc" | "file";
         LabelBody: {
@@ -3062,6 +3386,25 @@ export interface components {
             user_id: string;
             /** @description This member is the caller. */
             you: boolean;
+        };
+        MemberUsageView: {
+            /**
+             * Format: double
+             * @description AI credits drawn from the team pool this month.
+             */
+            ai_credits: number;
+            /**
+             * Format: int64
+             * @description Compiles this month.
+             */
+            compiles: number;
+            name: string;
+            /** Format: int64 */
+            projects: number;
+            /** Format: int64 */
+            storage_bytes: number;
+            /** Format: uuid */
+            user_id: string;
         };
         /**
          * @description Where the agent's changes go.
@@ -3507,6 +3850,21 @@ export interface components {
          * @enum {string}
          */
         ProjectRole: "viewer" | "reviewer" | "editor" | "owner";
+        ProjectTeam: {
+            access?: components["schemas"]["ProjectRole"] | null;
+            /** @description The caller may change these settings (project owner or team admin). */
+            can_manage: boolean;
+            /** @description The project belongs to a team. */
+            team: boolean;
+            /** Format: uuid */
+            team_id?: string | null;
+            team_name?: string | null;
+            template: boolean;
+        };
+        ProjectTeamBody: {
+            access?: components["schemas"]["ProjectRole"] | null;
+            template: boolean;
+        };
         ProjectZotero: {
             available: boolean;
             /** @description The caller may link, refresh and cite. */
@@ -3588,6 +3946,15 @@ export interface components {
             project_id: string;
             project_name: string;
             role: components["schemas"]["ProjectRole"];
+        };
+        ReceivedTeamInvitation: {
+            /** Format: uuid */
+            id: string;
+            invited_by?: string | null;
+            role: components["schemas"]["TeamRoleName"];
+            /** Format: uuid */
+            team_id: string;
+            team_name: string;
         };
         /** @description A rectangle on a page, in PDF points from the page's top-left corner. */
         Rect: {
@@ -3804,6 +4171,130 @@ export interface components {
             /** @description Changes a push would send. */
             to_push: number;
         };
+        TeamCheckoutBody: {
+            /** @description `monthly` or `annual`. */
+            period: string;
+        };
+        TeamDetail: {
+            /** @description AI is on for the whole team. */
+            ai_enabled: boolean;
+            billing?: components["schemas"]["BillingInfo"] | null;
+            /** Format: uuid */
+            id: string;
+            /** @description Pending invitations, for admins. */
+            invitations: components["schemas"]["TeamInvitationView"][];
+            members: components["schemas"]["TeamMemberView"][];
+            name: string;
+            plan: string;
+            plan_name: string;
+            role: components["schemas"]["TeamRoleName"];
+            /** Format: int32 */
+            seat_price_annual_monthly_cents: number;
+            /**
+             * Format: int32
+             * @description Price of one seat, in cents.
+             */
+            seat_price_monthly_cents: number;
+            /**
+             * Format: int32
+             * @description Seats paid for (1 without a team plan).
+             */
+            seats: number;
+            /** @description The team plan is active: invitations, templates and the console. */
+            team_features: boolean;
+        };
+        TeamInvitationPreview: {
+            /** @description The invited address with most of it hidden. */
+            email_hint: string;
+            invited_by?: string | null;
+            role: components["schemas"]["TeamRoleName"];
+            team_name: string;
+        };
+        TeamInvitationView: {
+            email: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: uuid */
+            id: string;
+            invited_by?: string | null;
+            role: components["schemas"]["TeamRoleName"];
+            /** Format: date-time */
+            sent_at: string;
+        };
+        TeamInviteBody: {
+            email: string;
+            role: components["schemas"]["TeamRoleName"];
+        };
+        TeamMemberView: {
+            /** @description Only for team admins. */
+            email?: string | null;
+            /** Format: date-time */
+            joined_at: string;
+            /**
+             * Format: date-time
+             * @description Last time they used TexInk. Only for team admins.
+             */
+            last_seen_at?: string | null;
+            name: string;
+            role: components["schemas"]["TeamRoleName"];
+            /** Format: uuid */
+            user_id: string;
+        };
+        TeamProjectView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_activity_at: string;
+            name: string;
+            owner_name: string;
+            /** @description `active`, `archived` or `trashed`, as the owner filed it. */
+            state: string;
+            team_access?: components["schemas"]["ProjectRole"] | null;
+            template: boolean;
+        };
+        TeamProjects: {
+            /** Format: int64 */
+            active: number;
+            /** Format: int64 */
+            archived: number;
+            projects: components["schemas"]["TeamProjectView"][];
+            /** Format: int64 */
+            trashed: number;
+        };
+        TeamRoleBody: {
+            role: components["schemas"]["TeamRoleName"];
+        };
+        /** @enum {string} */
+        TeamRoleName: "admin" | "member";
+        TeamSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            members: number;
+            name: string;
+            plan_name: string;
+            /** @description The caller's role. */
+            role: components["schemas"]["TeamRoleName"];
+        };
+        TeamTemplate: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            owner_name: string;
+        };
+        TeamUsage: {
+            /** Format: double */
+            ai_credits: number;
+            /** Format: int64 */
+            ai_credits_monthly: number;
+            members: components["schemas"]["MemberUsageView"][];
+            /** Format: date-time */
+            since: string;
+            /** Format: int64 */
+            storage_bytes: number;
+            /** Format: int64 */
+            storage_limit_bytes: number;
+        };
         /** @description A template with the list of files it creates. */
         TemplateDetail: components["schemas"]["TemplateInfo"] & {
             files: string[];
@@ -3916,6 +4407,10 @@ export interface components {
             name?: string | null;
             /** @description Language code of the spellchecker, such as `en` or `fr`. */
             spellcheck_language?: string | null;
+        };
+        UpdateTeam: {
+            ai_enabled?: boolean | null;
+            name?: string | null;
         };
         UploadTicket: {
             request?: components["schemas"]["PresignedRequestInfo"] | null;
@@ -5447,6 +5942,81 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_my_invitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedTeamInvitation"][];
+                };
+            };
+        };
+    };
+    teams_decline_my_invitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_accept_my_invitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedTeam"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8529,6 +9099,68 @@ export interface operations {
             };
         };
     };
+    teams_get_project_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTeam"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_set_project_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectTeamBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTeam"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     transfer_project: {
         parameters: {
             query?: never;
@@ -8940,6 +9572,497 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_preview_invitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamInvitationPreview"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_accept_invitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinedTeam"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_list_teams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamSummary"][];
+                };
+            };
+        };
+    };
+    teams_create_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTeam"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamSummary"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_get_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_update_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTeam"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_export_audit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_team_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCheckoutBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_team_portal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamInviteBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamInvitationView"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_cancel_invitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                invitation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_remove_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_change_role: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamRoleBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_list_team_projects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamProjects"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_list_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamTemplate"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    teams_get_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamUsage"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

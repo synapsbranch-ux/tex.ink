@@ -17,6 +17,7 @@ pub mod preferences;
 pub mod print;
 pub mod projects;
 pub mod sharing;
+pub mod teams;
 pub mod tex_packages;
 pub mod tokens;
 pub mod users;
@@ -175,6 +176,10 @@ impl Db {
 
     pub fn projects(&self) -> projects::Projects<'_> {
         projects::Projects { pool: &self.pool }
+    }
+
+    pub fn teams(&self) -> teams::Teams<'_> {
+        teams::Teams { pool: &self.pool }
     }
 
     pub fn workspaces(&self) -> projects::Workspaces<'_> {

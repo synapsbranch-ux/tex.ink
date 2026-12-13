@@ -87,14 +87,16 @@ impl Users<'_> {
         let mut tx = self.pool.begin().await?;
         let user = sqlx::query_as!(
             User,
-            r#"INSERT INTO users (id, subject, email, email_verified, display_name, avatar_url)
-               VALUES ($1, $2, $3, $4, $5, $6)
+            r#"INSERT INTO users (id, subject, email, email_verified, display_name, avatar_url,
+                                  last_seen_at)
+               VALUES ($1, $2, $3, $4, $5, $6, now())
                ON CONFLICT (subject) DO UPDATE
                  SET email = EXCLUDED.email,
                      email_verified = EXCLUDED.email_verified,
                      display_name = EXCLUDED.display_name,
                      avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),
-                     updated_at = now()
+                     updated_at = now(),
+                     last_seen_at = now()
                RETURNING id, subject, email, email_verified, display_name, avatar_url,
                          banned_at, ban_reason, created_at"#,
             new_id(),

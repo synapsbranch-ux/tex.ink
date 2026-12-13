@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM project_members m USING projects p\n             WHERE p.id = m.project_id AND p.workspace_id = $1 AND m.user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5d3d5e81a793c56c3b1c619515c203fe5b312ecbadd02ee87c7a4c27fa764ac4"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE workspaces SET zitadel_org_id = $2 WHERE id = $1 AND kind = 'team'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a21a2d95bde3cb240e0f0aff5350b26e3d418ec9317b9217e25b4ba2e5e69318"
+}

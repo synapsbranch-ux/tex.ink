@@ -332,6 +332,7 @@ pub async fn create_project(
                 .into(),
         })
         .await?;
+    super::teams::project_placed(&ctx, id, workspace_id).await;
     if let Some(template) = template {
         return create_from_template(&ctx, id, me, template).await;
     }
@@ -733,6 +734,7 @@ pub async fn move_project(
         .projects()
         .move_to_workspace(id, body.workspace_id)
         .await?;
+    super::teams::project_placed(&ctx, id, body.workspace_id).await;
     Ok(Json(member_project(&ctx, id, me).await?.into()))
 }
 

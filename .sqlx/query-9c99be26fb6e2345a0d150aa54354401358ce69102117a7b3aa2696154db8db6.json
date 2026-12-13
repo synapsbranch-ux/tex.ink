@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM project_members m USING projects p\n               WHERE p.id = m.project_id AND m.via_team\n                 AND ($1::uuid IS NULL OR p.id = $1)\n                 AND ($2::uuid IS NULL OR p.workspace_id = $2)\n                 AND (p.team_access IS NULL\n                      OR NOT EXISTS (SELECT 1 FROM workspace_members w\n                                     WHERE w.workspace_id = p.workspace_id\n                                       AND w.user_id = m.user_id))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9c99be26fb6e2345a0d150aa54354401358ce69102117a7b3aa2696154db8db6"
+}

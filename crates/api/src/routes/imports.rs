@@ -374,9 +374,14 @@ pub async fn download_zip(
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CopyProject {
     pub name: String,
+    /// Where the copy goes: a team the caller belongs to. Defaults to the
+    /// caller's personal workspace.
+    #[serde(default)]
+    pub workspace_id: Option<Uuid>,
 }
 
-/// Copies a project the caller can read into their personal workspace.
+/// Copies a project the caller can read into their personal workspace or
+/// one of their teams (how members start from a team template).
 #[utoipa::path(post, path = "/api/v1/projects/{id}/copy", tag = "projects", security(("bearer" = [])),
     params(("id" = Uuid, Path)), request_body = CopyProject,
     responses((status = 201, body = Project), (status = 402, body = texink_contracts::ErrorBody)))]
@@ -390,7 +395,15 @@ pub async fn copy_project(
     let me = principal.user_id();
     member_project(&ctx, id, me).await?;
     let name = validate_name(&body.name)?;
-    let workspace_id = ctx.db.users().personal_workspace(me).await?;
+    let workspace_id = match body.workspace_id {
+        Some(w) => {
+            if !ctx.db.workspaces().is_member(w, me).await? {
+                return Err(ApiError::not_found("workspace"));
+            }
+            w
+        }
+        None => ctx.db.users().personal_workspace(me).await?,
+    };
     let entitlements = texink_entitlements::resolve_for_workspace(&ctx.db, workspace_id).await?;
     let size: i64 = ctx.db.files().list(id).await?.iter().map(|e| e.size).sum();
     let used = ctx.db.files().workspace_usage(workspace_id).await?;
@@ -410,6 +423,7 @@ pub async fn copy_project(
             |ids| Some(texink_collab::text::copy_texts(&source_doc, ids)),
         )
         .await?;
+    super::teams::project_placed(&ctx, copy, workspace_id).await;
     crate::history::first_version(&ctx.db, copy, me).await;
     Ok((
         StatusCode::CREATED,

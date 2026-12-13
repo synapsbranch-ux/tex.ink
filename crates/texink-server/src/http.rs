@@ -34,6 +34,7 @@ pub fn api_context(state: &AppState) -> texink_api::ApiContext {
         zotero: state.zotero().cloned(),
         print: state.print().cloned(),
         billing: state.billing().cloned(),
+        zitadel: zitadel(&state.config().auth),
         mailer: state.mailer().clone(),
         user_events: state.user_events().clone(),
         public_url: state
@@ -43,6 +44,22 @@ pub fn api_context(state: &AppState) -> texink_api::ApiContext {
             .trim_end_matches('/')
             .to_owned(),
     }
+}
+
+fn zitadel(auth: &texink_config::AuthConfig) -> Option<texink_integrations::zitadel::Zitadel> {
+    if auth.management_token.trim().is_empty() || auth.issuer.is_empty() {
+        return None;
+    }
+    texink_integrations::zitadel::Zitadel::new(texink_integrations::zitadel::ZitadelSettings {
+        api_url: if auth.management_url.is_empty() {
+            auth.issuer.clone()
+        } else {
+            auth.management_url.clone()
+        },
+        token: auth.management_token.clone(),
+    })
+    .inspect_err(|error| tracing::warn!(%error, "Zitadel management is off"))
+    .ok()
 }
 
 /// Builds the full router: API under `/api/v1`, health and metrics, and the

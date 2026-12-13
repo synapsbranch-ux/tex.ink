@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO users (id, subject, email, email_verified, display_name, avatar_url)\n               VALUES ($1, $2, $3, $4, $5, $6)\n               ON CONFLICT (subject) DO UPDATE\n                 SET email = EXCLUDED.email,\n                     email_verified = EXCLUDED.email_verified,\n                     display_name = EXCLUDED.display_name,\n                     avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),\n                     updated_at = now()\n               RETURNING id, subject, email, email_verified, display_name, avatar_url,\n                         banned_at, ban_reason, created_at",
+  "query": "INSERT INTO users (id, subject, email, email_verified, display_name, avatar_url,\n                                  last_seen_at)\n               VALUES ($1, $2, $3, $4, $5, $6, now())\n               ON CONFLICT (subject) DO UPDATE\n                 SET email = EXCLUDED.email,\n                     email_verified = EXCLUDED.email_verified,\n                     display_name = EXCLUDED.display_name,\n                     avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),\n                     updated_at = now(),\n                     last_seen_at = now()\n               RETURNING id, subject, email, email_verified, display_name, avatar_url,\n                         banned_at, ban_reason, created_at",
   "describe": {
     "columns": [
       {
@@ -125,5 +125,5 @@
       false
     ]
   },
-  "hash": "669497cf3554cba8b77fc94403a62856f5a891c0d955422989e66ea29d97caac"
+  "hash": "9cf1a2f9b9b17d24f631c80f63576fb7c7433e8714a2506d5f2f03d786bb6e99"
 }

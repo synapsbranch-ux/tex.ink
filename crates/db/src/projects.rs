@@ -278,7 +278,7 @@ impl Projects<'_> {
         }
         let result = sqlx::query!(
             "INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3)
-             ON CONFLICT (project_id, user_id) DO UPDATE SET role = EXCLUDED.role
+             ON CONFLICT (project_id, user_id) DO UPDATE SET role = EXCLUDED.role, via_team = false
              WHERE project_members.role <> 'owner'",
             project_id,
             user_id,

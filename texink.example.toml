@@ -35,6 +35,10 @@ issuer = "http://localhost:8081"
 audiences = []
 web_client_id = ""
 jwks_cache_secs = 600
+# Zitadel service user token that may create organizations (one per team).
+management_token = ""
+# Zitadel API address for those calls, when it differs from the issuer.
+management_url = ""
 
 [compile]
 worker_key = ""

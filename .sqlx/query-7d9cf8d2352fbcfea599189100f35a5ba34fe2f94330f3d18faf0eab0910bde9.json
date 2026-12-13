@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3)\n           ON CONFLICT (project_id, user_id)\n           DO UPDATE SET role = GREATEST(project_members.role, EXCLUDED.role)\n           RETURNING role AS \"role: DbRole\"",
+  "query": "INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3)\n           ON CONFLICT (project_id, user_id)\n           DO UPDATE SET role = GREATEST(project_members.role, EXCLUDED.role), via_team = false\n           RETURNING role AS \"role: DbRole\"",
   "describe": {
     "columns": [
       {
@@ -50,5 +50,5 @@
       false
     ]
   },
-  "hash": "5fe4f9b5796fe718dbd2ca166d1b09d16840b14b95d08ff361aa94173a4017ba"
+  "hash": "7d9cf8d2352fbcfea599189100f35a5ba34fe2f94330f3d18faf0eab0910bde9"
 }
