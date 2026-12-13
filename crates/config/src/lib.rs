@@ -32,6 +32,7 @@ pub struct Config {
     pub billing: BillingConfig,
     pub github: GitHubConfig,
     pub zotero: ZoteroConfig,
+    pub print: PrintConfig,
     pub mail: MailConfig,
     pub security: SecurityConfig,
     pub telemetry: TelemetryConfig,
@@ -287,11 +288,56 @@ pub fn default_models() -> Vec<ModelChoice> {
     ]
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BillingConfig {
     pub stripe_secret_key: String,
     pub stripe_webhook_secret: String,
+    /// Stripe API base. Change only for tests.
+    pub stripe_api_url: String,
+}
+
+impl Default for BillingConfig {
+    fn default() -> Self {
+        Self {
+            stripe_secret_key: String::new(),
+            stripe_webhook_secret: String::new(),
+            stripe_api_url: "https://api.stripe.com".into(),
+        }
+    }
+}
+
+/// Printed copies through Lulu's Print API. Empty `client_key` turns
+/// printing off.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PrintConfig {
+    pub client_key: String,
+    pub client_secret: String,
+    /// `https://api.lulu.com`, or `https://api.sandbox.lulu.com` to test.
+    pub api_url: String,
+    /// Percent added to Lulu's price (printing, shipping and tax).
+    pub markup_percent: u32,
+    /// Currency of Lulu's prices for this account, and of the charge.
+    pub currency: String,
+}
+
+impl PrintConfig {
+    pub fn enabled(&self) -> bool {
+        !self.client_key.trim().is_empty()
+    }
+}
+
+impl Default for PrintConfig {
+    fn default() -> Self {
+        Self {
+            client_key: String::new(),
+            client_secret: String::new(),
+            api_url: "https://api.lulu.com".into(),
+            markup_percent: 20,
+            currency: "usd".into(),
+        }
+    }
 }
 
 /// The TexInk GitHub App. Empty `client_id` turns GitHub sync off.
@@ -443,6 +489,7 @@ impl Default for Config {
             billing: BillingConfig::default(),
             github: GitHubConfig::default(),
             zotero: ZoteroConfig::default(),
+            print: PrintConfig::default(),
             mail: MailConfig::default(),
             security: SecurityConfig::default(),
             telemetry: TelemetryConfig::default(),
@@ -620,6 +667,9 @@ impl Config {
                         missing.push(key);
                     }
                 }
+            }
+            if self.print.enabled() && self.print.client_secret.trim().is_empty() {
+                missing.push("print.client_secret");
             }
             if self.zotero.enabled() && self.zotero.client_secret.trim().is_empty() {
                 missing.push("zotero.client_secret");

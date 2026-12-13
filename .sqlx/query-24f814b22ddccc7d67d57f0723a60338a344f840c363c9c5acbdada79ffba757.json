@@ -1,0 +1,368 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, user_id, project_id, title, options, pod_package_id, page_count,\n                quantity, shipping_level, address, currency, cost_cents, price_cents,\n                interior_sha256, cover_sha256, status AS \"status: OrderStatus\",\n                stripe_session_id, payment_intent, lulu_job_id, lulu_status, status_message,\n                tracking_urls, carrier, arrival_min, arrival_max, paid_at, created_at,\n                updated_at\n               FROM print_orders WHERE lulu_job_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "project_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "project_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "options",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "options"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "pod_package_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "pod_package_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "page_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "page_count"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "shipping_level",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "shipping_level"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "address",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "address"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "cost_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "interior_sha256",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "interior_sha256"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "cover_sha256",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "cover_sha256"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "status: OrderStatus",
+        "type_info": {
+          "Custom": {
+            "name": "print_order_status",
+            "kind": {
+              "Enum": [
+                "pending_payment",
+                "paid",
+                "submitted",
+                "in_production",
+                "shipped",
+                "canceled",
+                "refunded",
+                "failed"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "stripe_session_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "stripe_session_id"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "payment_intent",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "payment_intent"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "lulu_job_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "lulu_job_id"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "lulu_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "lulu_status"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "status_message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "status_message"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "tracking_urls",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "tracking_urls"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "carrier",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "carrier"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "arrival_min",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "arrival_min"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "arrival_max",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "arrival_max"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "paid_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "paid_at"
+          }
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 27,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "24f814b22ddccc7d67d57f0723a60338a344f840c363c9c5acbdada79ffba757"
+}

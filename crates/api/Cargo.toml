@@ -8,6 +8,7 @@ publish = false
 workspace = true
 
 [dependencies]
+flate2.workspace = true
 similar.workspace = true
 sha2.workspace = true
 hex.workspace = true
@@ -22,6 +23,7 @@ texink-db.workspace = true
 texink-entitlements.workspace = true
 texink-storage.workspace = true
 texink-ingest.workspace = true
+texink-billing.workspace = true
 texink-integrations.workspace = true
 getrandom.workspace = true
 lettre.workspace = true

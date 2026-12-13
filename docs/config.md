@@ -34,6 +34,12 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `ai.image_model` | see example | | Model for generated images |
 | `billing.stripe_secret_key` | empty | yes | Stripe secret key |
 | `billing.stripe_webhook_secret` | empty | yes | Stripe webhook signing secret |
+| `billing.stripe_api_url` | `https://api.stripe.com` | | Stripe API base (tests) |
+| `print.client_key` | empty | | Lulu Print API client key; empty turns printing off (Stripe is needed too) |
+| `print.client_secret` | empty | when printing is on | Lulu client secret; also verifies Lulu's webhooks |
+| `print.api_url` | `https://api.lulu.com` | | Lulu API base (`https://api.sandbox.lulu.com` for the sandbox; tests) |
+| `print.markup_percent` | `20` | | Added to Lulu's price (printing, shipping and tax) |
+| `print.currency` | `usd` | | Currency of Lulu's prices and of the Stripe payment |
 | `github.app_slug` | empty | when GitHub is on | URL name of the TexInk GitHub App |
 | `github.client_id` | empty | | OAuth client id of the App; empty turns GitHub sync off |
 | `github.client_secret` | empty | when GitHub is on | OAuth client secret of the App |

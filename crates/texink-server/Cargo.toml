@@ -16,6 +16,7 @@ metrics-exporter-prometheus.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 texink-api.workspace = true
+texink-billing.workspace = true
 texink-mcp.workspace = true
 texink-ai.workspace = true
 texink-collab.workspace = true

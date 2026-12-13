@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE print_orders SET status = $3, status_message = COALESCE($4, status_message),\n                 updated_at = now()\n             WHERE id = $1 AND status = ANY($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "print_order_status[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "print_order_status",
+                  "kind": {
+                    "Enum": [
+                      "pending_payment",
+                      "paid",
+                      "submitted",
+                      "in_production",
+                      "shipped",
+                      "canceled",
+                      "refunded",
+                      "failed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "print_order_status",
+            "kind": {
+              "Enum": [
+                "pending_payment",
+                "paid",
+                "submitted",
+                "in_production",
+                "shipped",
+                "canceled",
+                "refunded",
+                "failed"
+              ]
+            }
+          }
+        },
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "565a74eaada5d98e014979fbf2d8e6257937614d9079d36bda935e6398980cea"
+}

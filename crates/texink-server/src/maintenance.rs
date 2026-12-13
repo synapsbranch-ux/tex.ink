@@ -32,6 +32,11 @@ const DIGEST_INTERVAL: Duration = Duration::from_secs(60);
 pub const ZOTERO_KIND: &str = "zotero.sync";
 const ZOTERO_INTERVAL: Duration = Duration::from_secs(60);
 const ZOTERO_BATCH: i64 = 20;
+/// Job kind of print orders: retries and printer status checks.
+pub const PRINT_KIND: &str = "print.poll";
+const PRINT_INTERVAL: Duration = Duration::from_secs(300);
+/// Ask the printer about orders with no news for this long.
+const PRINT_QUIET_SECS: i64 = 1800;
 
 /// Starts the background job runner with every job this server handles.
 pub fn spawn(state: AppState) {
@@ -110,6 +115,25 @@ pub fn spawn(state: AppState) {
         ZOTERO_KIND,
         serde_json::json!({}),
         ZOTERO_INTERVAL,
+    )
+    .handle(PRINT_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                texink_api::print::poll(&ctx, PRINT_QUIET_SECS)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        PRINT_KIND,
+        PRINT_KIND,
+        serde_json::json!({}),
+        PRINT_INTERVAL,
     )
     .build();
     let shutdown = state.shutdown_token();

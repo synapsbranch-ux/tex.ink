@@ -360,6 +360,9 @@ impl Files<'_> {
             "SELECT sha256 FROM blobs
              WHERE refcount = 0 AND orphaned_at < now() - make_interval(secs => $1)
                AND NOT EXISTS (SELECT 1 FROM uploads u WHERE u.sha256 = blobs.sha256)
+               AND NOT EXISTS (SELECT 1 FROM print_orders p
+                               WHERE p.interior_sha256 = blobs.sha256
+                                  OR p.cover_sha256 = blobs.sha256)
              ORDER BY orphaned_at LIMIT $2",
             grace_secs as f64,
             limit
@@ -372,7 +375,9 @@ impl Files<'_> {
     /// caller should delete the object from storage.
     pub async fn forget_blob(&self, sha256: &str) -> DbResult<bool> {
         Ok(sqlx::query!(
-            "DELETE FROM blobs WHERE sha256 = $1 AND refcount = 0",
+            "DELETE FROM blobs WHERE sha256 = $1 AND refcount = 0
+               AND NOT EXISTS (SELECT 1 FROM print_orders p
+                               WHERE p.interior_sha256 = $1 OR p.cover_sha256 = $1)",
             sha256
         )
         .execute(self.pool)

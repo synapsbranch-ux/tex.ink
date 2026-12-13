@@ -1,0 +1,233 @@
+import type { Schema } from '@texink/api-client';
+
+import { message, session } from '#lib/session.svelte.ts';
+
+export type PrintCatalog = Schema<'PrintCatalog'>;
+export type PrintOptions = Schema<'PrintOptions'>;
+export type ShippingAddress = Schema<'ShippingAddress'>;
+export type PrintQuote = Schema<'PrintQuote'>;
+export type PrintOrder = Schema<'PrintOrder'>;
+export type CoverPreview = Schema<'CoverPreview'>;
+export type OrderStatus = Schema<'OrderStatus'>;
+
+export type PrintStep = 'book' | 'cover' | 'delivery';
+
+const ADDRESS_KEY = 'texink-print-address';
+
+/** Money in the order's currency, from cents. */
+export function money(cents: number, currency: string) {
+	try {
+		return new Intl.NumberFormat(undefined, {
+			style: 'currency',
+			currency: currency.toUpperCase()
+		}).format(cents / 100);
+	} catch {
+		return `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
+	}
+}
+
+export const STATUS_LABELS: Record<OrderStatus, string> = {
+	pending_payment: 'Waiting for payment',
+	paid: 'Paid',
+	submitted: 'With the printer',
+	in_production: 'Printing',
+	shipped: 'Shipped',
+	canceled: 'Canceled',
+	refunded: 'Refunded',
+	failed: 'Waiting for the printer'
+};
+
+function emptyAddress(): ShippingAddress {
+	return {
+		name: '',
+		street1: '',
+		street2: '',
+		city: '',
+		state_code: '',
+		country_code: '',
+		postcode: '',
+		phone_number: '',
+		email: ''
+	};
+}
+
+function savedAddress(): ShippingAddress {
+	try {
+		const raw = localStorage.getItem(ADDRESS_KEY);
+		if (raw) return { ...emptyAddress(), ...(JSON.parse(raw) as Partial<ShippingAddress>) };
+	} catch {
+		/* a broken saved address is ignored */
+	}
+	return emptyAddress();
+}
+
+/**
+ * Ordering printed copies of a project: the format, a cover drawn from a
+ * theme, the delivery address, a live price, then Stripe Checkout.
+ */
+export class PrintOrderDraft {
+	open = $state(false);
+	step = $state<PrintStep>('book');
+	catalog = $state.raw<PrintCatalog | null>(null);
+	options = $state<PrintOptions>({
+		binding: 'paperback',
+		trim: 'a4',
+		ink: 'bw',
+		paper: 'uncoated',
+		finish: 'matte',
+		quantity: 1,
+		shipping: 'MAIL',
+		cover: { theme: 'midnight', title: '', subtitle: '', author: '' }
+	});
+	address = $state<ShippingAddress>(emptyAddress());
+	quote = $state.raw<PrintQuote | null>(null);
+	quoteError = $state<string | null>(null);
+	quoting = $state(false);
+	cover = $state.raw<CoverPreview | null>(null);
+	coverError = $state<string | null>(null);
+	drawing = $state(false);
+	ordering = $state(false);
+	error = $state<string | null>(null);
+	private quoteSeq = 0;
+	private coverSeq = 0;
+	private timer: ReturnType<typeof setTimeout> | null = null;
+
+	constructor(
+		private readonly projectId: string,
+		private readonly defaults: () => { title: string; author: string; email: string }
+	) {}
+
+	async show() {
+		this.error = null;
+		this.step = 'book';
+		const d = this.defaults();
+		if (!this.options.cover.title) this.options.cover.title = d.title;
+		if (!this.options.cover.author) this.options.cover.author = d.author;
+		const address = savedAddress();
+		if (!address.email) address.email = d.email;
+		if (!address.name) address.name = d.author;
+		this.address = address;
+		this.open = true;
+		if (!this.catalog) {
+			try {
+				const { data } = await session.api.GET('/api/v1/print/catalog');
+				this.catalog = data ?? null;
+			} catch (e) {
+				this.error = message(e);
+			}
+		}
+		this.requote();
+	}
+
+	get binding() {
+		return this.catalog?.bindings.find((b) => b.id === this.options.binding) ?? null;
+	}
+
+	/** Everything the printer needs to know where to send it. */
+	get addressReady() {
+		const a = this.address;
+		return !!(
+			a.name.trim() &&
+			a.street1.trim() &&
+			a.city.trim() &&
+			/^[A-Za-z]{2}$/.test(a.country_code.trim()) &&
+			a.postcode.trim() &&
+			a.phone_number.trim() &&
+			/.+@.+\..+/.test(a.email.trim())
+		);
+	}
+
+	private body() {
+		const a = this.address;
+		const blank = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
+		return {
+			options: $state.snapshot(this.options),
+			address: {
+				name: a.name.trim(),
+				street1: a.street1.trim(),
+				street2: blank(a.street2),
+				city: a.city.trim(),
+				state_code: blank(a.state_code),
+				country_code: a.country_code.trim().toUpperCase(),
+				postcode: a.postcode.trim(),
+				phone_number: a.phone_number.trim(),
+				email: a.email.trim()
+			}
+		};
+	}
+
+	/** Prices again shortly after a change (needs an address). */
+	requote() {
+		if (this.timer) clearTimeout(this.timer);
+		if (!this.addressReady) {
+			this.quote = null;
+			this.quoteError = null;
+			return;
+		}
+		this.timer = setTimeout(() => void this.fetchQuote(), 350);
+	}
+
+	private async fetchQuote() {
+		const seq = ++this.quoteSeq;
+		this.quoting = true;
+		this.quoteError = null;
+		try {
+			const { data } = await session.api.POST('/api/v1/projects/{id}/print/quote', {
+				params: { path: { id: this.projectId } },
+				body: this.body()
+			});
+			if (seq === this.quoteSeq) this.quote = data ?? null;
+		} catch (e) {
+			if (seq === this.quoteSeq) {
+				this.quote = null;
+				this.quoteError = message(e);
+			}
+		} finally {
+			if (seq === this.quoteSeq) this.quoting = false;
+		}
+	}
+
+	/** Draws the cover for the current choices. */
+	async drawCover() {
+		const seq = ++this.coverSeq;
+		this.drawing = true;
+		this.coverError = null;
+		try {
+			const { data } = await session.api.POST('/api/v1/projects/{id}/print/cover', {
+				params: { path: { id: this.projectId } },
+				body: { options: $state.snapshot(this.options) }
+			});
+			if (seq === this.coverSeq) this.cover = data ?? null;
+		} catch (e) {
+			if (seq === this.coverSeq) this.coverError = message(e);
+		} finally {
+			if (seq === this.coverSeq) this.drawing = false;
+		}
+	}
+
+	/** Creates the order and goes to Stripe to pay. */
+	async pay() {
+		if (!this.addressReady) {
+			this.error = 'Fill in the delivery address first.';
+			return;
+		}
+		this.ordering = true;
+		this.error = null;
+		try {
+			const body = this.body();
+			localStorage.setItem(ADDRESS_KEY, JSON.stringify(body.address));
+			const { data } = await session.api.POST('/api/v1/projects/{id}/print/orders', {
+				params: { path: { id: this.projectId } },
+				body
+			});
+			if (data?.checkout_url) {
+				window.location.assign(data.checkout_url);
+				return;
+			}
+			this.error = 'Payment could not be started; try again.';
+		} catch (e) {
+			this.error = message(e);
+		}
+		this.ordering = false;
+	}
+}

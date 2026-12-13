@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT status AS \"status: OrderStatus\" FROM print_orders WHERE id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status: OrderStatus",
+        "type_info": {
+          "Custom": {
+            "name": "print_order_status",
+            "kind": {
+              "Enum": [
+                "pending_payment",
+                "paid",
+                "submitted",
+                "in_production",
+                "shipped",
+                "canceled",
+                "refunded",
+                "failed"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f3a23cbe9d273e7bfd829adbb98887b53e03aeecb6b8af238cbc75c1af92c6ef"
+}

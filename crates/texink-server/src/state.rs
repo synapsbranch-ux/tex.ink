@@ -30,6 +30,7 @@ struct Inner {
     ai: texink_ai::AiService,
     github: Option<texink_api::github::GitHubService>,
     zotero: Option<texink_api::zotero::ZoteroService>,
+    print: Option<texink_api::print::PrintService>,
     mailer: texink_api::mail::Mailer,
     user_events: texink_api::notify::UserEvents,
     roles: BTreeSet<Role>,
@@ -91,12 +92,14 @@ impl AppState {
             texink_ai::AiService::new(db.clone(), &config.ai, &config.server.public_url, ai_keys);
         let github = github_service(&config, secret);
         let zotero = zotero_service(&config, secret);
+        let print = print_service(&config);
         let mailer = texink_api::mail::Mailer::new(&config.mail);
         Self {
             inner: Arc::new(Inner {
                 ai,
                 github,
                 zotero,
+                print,
                 mailer,
                 user_events: texink_api::notify::UserEvents::new(),
                 config,
@@ -169,6 +172,10 @@ impl AppState {
 
     pub fn zotero(&self) -> Option<&texink_api::zotero::ZoteroService> {
         self.inner.zotero.as_ref()
+    }
+
+    pub fn print(&self) -> Option<&texink_api::print::PrintService> {
+        self.inner.print.as_ref()
     }
 
     pub fn synctex(&self) -> &texink_api::routes::synctex::SynctexCache {
@@ -295,5 +302,39 @@ fn zotero_service(config: &Config, secret: &[u8]) -> Option<texink_api::zotero::
         callback_url: format!("{public_url}/api/v1/integrations/zotero/callback"),
         public_url,
         refresh_secs: z.refresh_secs.clamp(300, 7 * 86_400) as i64,
+    })
+}
+
+/// Printed copies when Lulu (`print.client_key`) and Stripe are set up.
+fn print_service(config: &Config) -> Option<texink_api::print::PrintService> {
+    use texink_integrations::lulu::{Lulu, LuluSettings};
+    let p = &config.print;
+    if !p.enabled() {
+        return None;
+    }
+    if config.billing.stripe_secret_key.trim().is_empty() {
+        tracing::warn!("printing is off: Stripe is not set up");
+        return None;
+    }
+    let lulu = Lulu::new(LuluSettings {
+        client_key: p.client_key.clone(),
+        client_secret: p.client_secret.clone(),
+        api_url: p.api_url.clone(),
+    })
+    .inspect_err(|error| tracing::error!(%error, "printing is off"))
+    .ok()?;
+    let stripe = texink_billing::Stripe::new(
+        &config.billing.stripe_secret_key,
+        &config.billing.stripe_api_url,
+    )
+    .inspect_err(|error| tracing::error!(%error, "printing is off"))
+    .ok()?;
+    Some(texink_api::print::PrintService {
+        lulu: std::sync::Arc::new(lulu),
+        stripe,
+        webhook_secret: config.billing.stripe_webhook_secret.clone(),
+        markup_percent: p.markup_percent.min(300),
+        currency: p.currency.to_ascii_lowercase(),
+        public_url: config.server.public_url.trim_end_matches('/').to_owned(),
     })
 }

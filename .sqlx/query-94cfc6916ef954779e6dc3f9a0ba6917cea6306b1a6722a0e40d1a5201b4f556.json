@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE print_orders SET lulu_status = $2, status = $3,\n                 status_message = COALESCE($4, status_message),\n                 tracking_urls = CASE WHEN cardinality($5::text[]) > 0 THEN $5 ELSE tracking_urls END,\n                 carrier = COALESCE($6, carrier), arrival_min = COALESCE($7, arrival_min),\n                 arrival_max = COALESCE($8, arrival_max), updated_at = now()\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "print_order_status",
+            "kind": {
+              "Enum": [
+                "pending_payment",
+                "paid",
+                "submitted",
+                "in_production",
+                "shipped",
+                "canceled",
+                "refunded",
+                "failed"
+              ]
+            }
+          }
+        },
+        "Text",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "94cfc6916ef954779e6dc3f9a0ba6917cea6306b1a6722a0e40d1a5201b4f556"
+}

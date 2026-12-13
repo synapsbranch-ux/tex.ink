@@ -14,6 +14,7 @@ pub mod jobs;
 pub mod notifications;
 pub mod plans;
 pub mod preferences;
+pub mod print;
 pub mod projects;
 pub mod sharing;
 pub mod tex_packages;
@@ -130,6 +131,10 @@ impl Db {
 
     pub fn github(&self) -> github::GitHubRepo<'_> {
         github::GitHubRepo { pool: &self.pool }
+    }
+
+    pub fn print_orders(&self) -> print::PrintOrders<'_> {
+        print::PrintOrders { pool: &self.pool }
     }
 
     pub fn zotero(&self) -> zotero::ZoteroRepo<'_> {

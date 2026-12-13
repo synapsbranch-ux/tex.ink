@@ -225,6 +225,32 @@
         }
       }
     },
+    "/api/v1/integrations/lulu/webhook": {
+      "post": {
+        "tags": [
+          "print"
+        ],
+        "summary": "Lulu's webhook: print job status changes (signed, processed once).",
+        "operationId": "lulu_webhook",
+        "responses": {
+          "200": {},
+          "400": {}
+        }
+      }
+    },
+    "/api/v1/integrations/stripe/webhook": {
+      "post": {
+        "tags": [
+          "print"
+        ],
+        "summary": "Stripe's webhook: payments of print orders (signed, processed once).",
+        "operationId": "stripe_webhook",
+        "responses": {
+          "200": {},
+          "400": {}
+        }
+      }
+    },
     "/api/v1/integrations/zotero/callback": {
       "get": {
         "tags": [
@@ -1547,6 +1573,124 @@
         ]
       }
     },
+    "/api/v1/me/print/orders": {
+      "get": {
+        "tags": [
+          "print"
+        ],
+        "summary": "The person's print orders, newest first.",
+        "operationId": "print_orders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrintOrder"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/print/orders/{order}": {
+      "get": {
+        "tags": [
+          "print"
+        ],
+        "summary": "One of the person's print orders.",
+        "operationId": "print_order_get",
+        "parameters": [
+          {
+            "name": "order",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintOrder"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/print/orders/{order}/cancel": {
+      "post": {
+        "tags": [
+          "print"
+        ],
+        "summary": "Cancels an order: before payment, or before production (refunded).",
+        "operationId": "print_cancel",
+        "parameters": [
+          {
+            "name": "order",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintOrder"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/tokens": {
       "get": {
         "tags": [
@@ -1895,6 +2039,31 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/print/catalog": {
+      "get": {
+        "tags": [
+          "print"
+        ],
+        "summary": "What can be printed.",
+        "operationId": "print_catalog",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintCatalog"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/v1/projects": {
@@ -6063,6 +6232,162 @@
         ]
       }
     },
+    "/api/v1/projects/{id}/print/cover": {
+      "post": {
+        "tags": [
+          "print"
+        ],
+        "summary": "A preview of the cover for these options.",
+        "operationId": "print_cover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverPreview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/print/orders": {
+      "post": {
+        "tags": [
+          "print"
+        ],
+        "summary": "Places an order and opens Stripe Checkout to pay for it.",
+        "operationId": "print_order",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutStarted"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/print/quote": {
+      "post": {
+        "tags": [
+          "print"
+        ],
+        "summary": "Prices printing and delivering the project's latest PDF.",
+        "operationId": "print_quote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintQuote"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects/{id}/sharing": {
       "get": {
         "tags": [
@@ -7536,6 +7861,37 @@
           }
         }
       },
+      "Binding": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "note",
+          "min_pages",
+          "max_pages"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "max_pages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "min_pages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
       "Change": {
         "type": "object",
         "required": [
@@ -7714,6 +8070,22 @@
             "type": "integer",
             "format": "int64",
             "description": "Messages from others after `last_read_seq`, at most 100."
+          }
+        }
+      },
+      "CheckoutStarted": {
+        "type": "object",
+        "required": [
+          "order",
+          "checkout_url"
+        ],
+        "properties": {
+          "checkout_url": {
+            "type": "string",
+            "description": "Stripe's payment page."
+          },
+          "order": {
+            "$ref": "#/components/schemas/PrintOrder"
           }
         }
       },
@@ -8181,6 +8553,97 @@
         ],
         "properties": {
           "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CoverBody": {
+        "type": "object",
+        "required": [
+          "options"
+        ],
+        "properties": {
+          "options": {
+            "$ref": "#/components/schemas/PrintOptions"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CoverDesign": {
+        "type": "object",
+        "required": [
+          "theme",
+          "title"
+        ],
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "theme": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CoverPreview": {
+        "type": "object",
+        "required": [
+          "pdf_url",
+          "width",
+          "height",
+          "pages"
+        ],
+        "properties": {
+          "height": {
+            "type": "number",
+            "format": "double"
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "pdf_url": {
+            "type": "string",
+            "description": "The cover PDF (back, spine, front), short-lived."
+          },
+          "width": {
+            "type": "number",
+            "format": "double",
+            "description": "Sheet size in points."
+          }
+        }
+      },
+      "CoverTheme": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "background",
+          "text",
+          "accent"
+        ],
+        "properties": {
+          "accent": {
+            "type": "string"
+          },
+          "background": {
+            "type": "string",
+            "description": "Background and text colours, `#rrggbb`."
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "text": {
             "type": "string"
           }
         }
@@ -9583,7 +10046,8 @@
           "suggestion",
           "transfer",
           "role",
-          "billing"
+          "billing",
+          "print"
         ]
       },
       "NotificationPage": {
@@ -9631,6 +10095,19 @@
         "enum": [
           "asc",
           "desc"
+        ]
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "pending_payment",
+          "paid",
+          "submitted",
+          "in_production",
+          "shipped",
+          "canceled",
+          "refunded",
+          "failed"
         ]
       },
       "OwnKey": {
@@ -10081,6 +10558,322 @@
           }
         }
       },
+      "PrintCatalog": {
+        "type": "object",
+        "required": [
+          "available",
+          "currency",
+          "bindings",
+          "trims",
+          "inks",
+          "papers",
+          "finishes",
+          "shipping",
+          "themes",
+          "max_quantity"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "bindings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Binding"
+            }
+          },
+          "currency": {
+            "type": "string"
+          },
+          "finishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintChoice"
+            }
+          },
+          "inks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintChoice"
+            }
+          },
+          "max_quantity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintChoice"
+            }
+          },
+          "shipping": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintChoice"
+            }
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverTheme"
+            }
+          },
+          "trims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Trim"
+            }
+          }
+        }
+      },
+      "PrintChoice": {
+        "type": "object",
+        "description": "One choice of a catalog list.",
+        "required": [
+          "id",
+          "label",
+          "note"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "PrintOptions": {
+        "type": "object",
+        "description": "What a customer chose.",
+        "required": [
+          "binding",
+          "trim",
+          "ink",
+          "paper",
+          "finish",
+          "quantity",
+          "shipping",
+          "cover"
+        ],
+        "properties": {
+          "binding": {
+            "type": "string"
+          },
+          "cover": {
+            "$ref": "#/components/schemas/CoverDesign"
+          },
+          "finish": {
+            "type": "string"
+          },
+          "ink": {
+            "type": "string"
+          },
+          "paper": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "shipping": {
+            "type": "string"
+          },
+          "trim": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PrintOrder": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "options",
+          "page_count",
+          "quantity",
+          "shipping_level",
+          "address",
+          "currency",
+          "price",
+          "status",
+          "tracking_urls",
+          "can_cancel",
+          "created_at"
+        ],
+        "properties": {
+          "address": {},
+          "arrival_max": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "arrival_min": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "description": "The order can still be canceled (and refunded when paid)."
+          },
+          "carrier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cover_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cover as printed, short-lived."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "options": {},
+          "page_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Charged, in cents."
+          },
+          "printer_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The printer's own status word."
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shipping_level": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "status_message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "tracking_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PrintQuote": {
+        "type": "object",
+        "required": [
+          "pages",
+          "page_width",
+          "page_height",
+          "pod_package_id",
+          "currency",
+          "printing",
+          "shipping",
+          "tax",
+          "service",
+          "total"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "page_height": {
+            "type": "number",
+            "format": "double"
+          },
+          "page_width": {
+            "type": "number",
+            "format": "double",
+            "description": "Size of its first page, in points."
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Pages of the compiled PDF.",
+            "minimum": 0
+          },
+          "pdf_trim": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The catalog size that matches the PDF's pages, if any."
+          },
+          "pod_package_id": {
+            "type": "string"
+          },
+          "printing": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In cents: printing and binding, shipping, tax, TexInk's service,\nand the total charged."
+          },
+          "service": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shipping": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tax": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Project": {
         "type": "object",
         "required": [
@@ -10513,6 +11306,22 @@
         },
         "additionalProperties": false
       },
+      "QuoteBody": {
+        "type": "object",
+        "required": [
+          "options",
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/ShippingAddress"
+          },
+          "options": {
+            "$ref": "#/components/schemas/PrintOptions"
+          }
+        },
+        "additionalProperties": false
+      },
       "ReceivedInvitation": {
         "type": "object",
         "required": [
@@ -10812,6 +11621,56 @@
             }
           }
         }
+      },
+      "ShippingAddress": {
+        "type": "object",
+        "description": "Where an order goes.",
+        "required": [
+          "name",
+          "street1",
+          "city",
+          "country_code",
+          "postcode",
+          "phone_number",
+          "email"
+        ],
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone_number": {
+            "type": "string"
+          },
+          "postcode": {
+            "type": "string"
+          },
+          "state_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "street1": {
+            "type": "string"
+          },
+          "street2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "Sort": {
         "type": "string",
@@ -11173,6 +12032,32 @@
             "type": "string",
             "format": "uuid",
             "description": "An existing member who becomes the owner."
+          }
+        }
+      },
+      "Trim": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "height": {
+            "type": "number",
+            "format": "double"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "width": {
+            "type": "number",
+            "format": "double",
+            "description": "Width and height in points."
           }
         }
       },

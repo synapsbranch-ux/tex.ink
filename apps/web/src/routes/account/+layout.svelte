@@ -3,6 +3,7 @@
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+	import PackageIcon from '@lucide/svelte/icons/package';
 	import PlugIcon from '@lucide/svelte/icons/plug';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
@@ -20,6 +21,7 @@
 		{ href: '/account/preferences', label: 'Preferences', icon: SlidersHorizontalIcon },
 		{ href: '/account/notifications', label: 'Notifications', icon: BellIcon },
 		{ href: '/account/plan', label: 'Plan and usage', icon: CreditCardIcon },
+		{ href: '/account/orders', label: 'Orders', icon: PackageIcon },
 		{ href: '/account/ai', label: 'AI', icon: NibIcon },
 		{ href: '/account/tokens', label: 'Access tokens', icon: KeyRoundIcon },
 		{ href: '/account/integrations', label: 'Integrations', icon: PlugIcon },

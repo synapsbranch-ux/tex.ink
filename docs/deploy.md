@@ -97,3 +97,22 @@ callback URL `<public_url>/api/v1/integrations/zotero/callback`, then set
 read-only access to their library and groups; the API key Zotero returns
 is stored encrypted like GitHub tokens. The server must be able to reach
 `www.zotero.org` and `api.zotero.org`.
+
+### Printed copies (Lulu and Stripe)
+
+Printing uses Lulu's Print API and Stripe. Create an API client at
+<https://developers.lulu.com> (start with the sandbox at
+<https://developers.sandbox.lulu.com> and `print.api_url =
+"https://api.sandbox.lulu.com"`), add a payment method to the Lulu account
+(Lulu charges it for each print job), and set `print.client_key` and
+`print.client_secret`. In Lulu's developer portal subscribe a webhook for
+`PRINT_JOB_STATUS_CHANGED` to `<public_url>/api/v1/integrations/lulu/webhook`.
+Without the webhook the `print.poll` job still asks Lulu every 5 minutes.
+
+In Stripe set `billing.stripe_secret_key`, then add a webhook endpoint
+`<public_url>/api/v1/integrations/stripe/webhook` for
+`checkout.session.completed`, `checkout.session.async_payment_succeeded` and
+`checkout.session.expired`, and put its signing secret in
+`billing.stripe_webhook_secret`. Customers pay Lulu's price plus
+`print.markup_percent` (20% by default). The print partner fetches the PDFs
+from signed storage URLs, so storage must be reachable from the internet.

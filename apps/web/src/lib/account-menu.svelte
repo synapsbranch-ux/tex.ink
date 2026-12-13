@@ -3,6 +3,7 @@
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import MoonIcon from '@lucide/svelte/icons/moon';
+	import PackageIcon from '@lucide/svelte/icons/package';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import UserIcon from '@lucide/svelte/icons/user';
 	import {
@@ -69,6 +70,9 @@
 		</DropdownMenuItem>
 		<DropdownMenuItem onSelect={() => (window.location.href = '/account/plan')}>
 			<CreditCardIcon /> Plan and usage
+		</DropdownMenuItem>
+		<DropdownMenuItem onSelect={() => (window.location.href = '/account/orders')}>
+			<PackageIcon /> Print orders
 		</DropdownMenuItem>
 		<DropdownMenuSeparator />
 		{#if theme}

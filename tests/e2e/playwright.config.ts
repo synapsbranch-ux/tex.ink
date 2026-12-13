@@ -6,6 +6,8 @@ const oidcPort = 4455;
 const openrouterPort = 4466;
 const githubPort = 4477;
 const zoteroPort = 4488;
+const stripePort = 4499;
+const luluPort = 4500;
 const github = {
 	clientId: 'Iv1.texink-e2e',
 	clientSecret: 'e2e-github-client-secret',
@@ -66,6 +68,28 @@ export default defineConfig({
 			reuseExistingServer: !process.env.CI
 		},
 		{
+			command: 'node fake-stripe.mjs',
+			wait: { stdout: /fake Stripe on/ },
+			env: {
+				FAKE_STRIPE_PORT: String(stripePort),
+				FAKE_STRIPE_SECRET_KEY: 'sk_test_e2e',
+				FAKE_STRIPE_WEBHOOK_SECRET: 'whsec_e2e',
+				FAKE_STRIPE_WEBHOOK_URL: `http://127.0.0.1:${serverPort}/api/v1/integrations/stripe/webhook`
+			},
+			reuseExistingServer: !process.env.CI
+		},
+		{
+			command: 'node fake-lulu.mjs',
+			wait: { stdout: /fake Lulu on/ },
+			env: {
+				FAKE_LULU_PORT: String(luluPort),
+				FAKE_LULU_CLIENT_KEY: 'e2e-lulu-key',
+				FAKE_LULU_CLIENT_SECRET: 'e2e-lulu-secret',
+				FAKE_LULU_WEBHOOK_URL: `http://127.0.0.1:${serverPort}/api/v1/integrations/lulu/webhook`
+			},
+			reuseExistingServer: !process.env.CI
+		},
+		{
 			// The server serves the built web app (apps/web/build) and the API.
 			command: process.env.E2E_SERVER_BIN
 				? `${process.env.E2E_SERVER_BIN} --migrate`
@@ -101,6 +125,12 @@ export default defineConfig({
 				TEXINK_ZOTERO__CLIENT_SECRET: 'e2e-zotero-secret',
 				TEXINK_ZOTERO__API_URL: `http://127.0.0.1:${zoteroPort}`,
 				TEXINK_ZOTERO__WEB_URL: `http://127.0.0.1:${zoteroPort}`,
+				TEXINK_BILLING__STRIPE_SECRET_KEY: 'sk_test_e2e',
+				TEXINK_BILLING__STRIPE_WEBHOOK_SECRET: 'whsec_e2e',
+				TEXINK_BILLING__STRIPE_API_URL: `http://127.0.0.1:${stripePort}`,
+				TEXINK_PRINT__CLIENT_KEY: 'e2e-lulu-key',
+				TEXINK_PRINT__CLIENT_SECRET: 'e2e-lulu-secret',
+				TEXINK_PRINT__API_URL: `http://127.0.0.1:${luluPort}`,
 				TEXINK_MAIL__FILE_DIR: '/tmp/texink-e2e-mail',
 				SQLX_OFFLINE: 'true',
 				NO_PROXY: '127.0.0.1,localhost'

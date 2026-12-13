@@ -116,6 +116,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/lulu/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lulu's webhook: print job status changes (signed, processed once). */
+        post: operations["lulu_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/stripe/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stripe's webhook: payments of print orders (signed, processed once). */
+        post: operations["stripe_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/zotero/callback": {
         parameters: {
             query?: never;
@@ -558,6 +592,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/print/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person's print orders, newest first. */
+        get: operations["print_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/print/orders/{order}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the person's print orders. */
+        get: operations["print_order_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/print/orders/{order}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancels an order: before payment, or before production (refunded). */
+        post: operations["print_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/tokens": {
         parameters: {
             query?: never;
@@ -693,6 +778,23 @@ export interface paths {
         };
         /** Public plans in price order. No sign-in needed: the pricing pages read it. */
         get: operations["list_plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/print/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What can be printed. */
+        get: operations["print_catalog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1622,6 +1724,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/print/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A preview of the cover for these options. */
+        post: operations["print_cover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/print/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Places an order and opens Stripe Checkout to pay for it. */
+        post: operations["print_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/print/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prices printing and delivering the project's latest PDF. */
+        post: operations["print_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/sharing": {
         parameters: {
             query?: never;
@@ -2107,6 +2260,15 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
         };
+        Binding: {
+            id: string;
+            label: string;
+            /** Format: int32 */
+            max_pages: number;
+            /** Format: int32 */
+            min_pages: number;
+            note: string;
+        };
         Change: {
             direction: components["schemas"]["Direction"];
             local?: components["schemas"]["ChangeKind"] | null;
@@ -2166,6 +2328,11 @@ export interface components {
              * @description Messages from others after `last_read_seq`, at most 100.
              */
             unread: number;
+        };
+        CheckoutStarted: {
+            /** @description Stripe's payment page. */
+            checkout_url: string;
+            order: components["schemas"]["PrintOrder"];
         };
         /**
          * @description What a browser app needs before sign-in. Holds no secrets: the web app is
@@ -2329,6 +2496,36 @@ export interface components {
         };
         CopyProject: {
             name: string;
+        };
+        CoverBody: {
+            options: components["schemas"]["PrintOptions"];
+        };
+        CoverDesign: {
+            author?: string;
+            subtitle?: string;
+            theme: string;
+            title: string;
+        };
+        CoverPreview: {
+            /** Format: double */
+            height: number;
+            /** Format: int32 */
+            pages: number;
+            /** @description The cover PDF (back, spine, front), short-lived. */
+            pdf_url: string;
+            /**
+             * Format: double
+             * @description Sheet size in points.
+             */
+            width: number;
+        };
+        CoverTheme: {
+            accent: string;
+            /** @description Background and text colours, `#rrggbb`. */
+            background: string;
+            id: string;
+            label: string;
+            text: string;
         };
         CreateEntry: {
             /** @description Initial text of a document. */
@@ -2797,7 +2994,7 @@ export interface components {
          * @description What a notification is about.
          * @enum {string}
          */
-        NotificationKind: "invitation" | "mention" | "assigned" | "suggestion" | "transfer" | "role" | "billing";
+        NotificationKind: "invitation" | "mention" | "assigned" | "suggestion" | "transfer" | "role" | "billing" | "print";
         NotificationPage: {
             /** @description Newest first. */
             items: components["schemas"]["Notification"][];
@@ -2814,6 +3011,8 @@ export interface components {
         };
         /** @enum {string} */
         Order: "asc" | "desc";
+        /** @enum {string} */
+        OrderStatus: "pending_payment" | "paid" | "submitted" | "in_production" | "shipped" | "canceled" | "refunded" | "failed";
         /** @description A member's own key, as their account page shows it (never the key itself). */
         OwnKey: {
             /** Format: date-time */
@@ -2978,6 +3177,105 @@ export interface components {
             method: string;
             url: string;
         };
+        PrintCatalog: {
+            available: boolean;
+            bindings: components["schemas"]["Binding"][];
+            currency: string;
+            finishes: components["schemas"]["PrintChoice"][];
+            inks: components["schemas"]["PrintChoice"][];
+            /** Format: int32 */
+            max_quantity: number;
+            papers: components["schemas"]["PrintChoice"][];
+            shipping: components["schemas"]["PrintChoice"][];
+            themes: components["schemas"]["CoverTheme"][];
+            trims: components["schemas"]["Trim"][];
+        };
+        /** @description One choice of a catalog list. */
+        PrintChoice: {
+            id: string;
+            label: string;
+            note: string;
+        };
+        /** @description What a customer chose. */
+        PrintOptions: {
+            binding: string;
+            cover: components["schemas"]["CoverDesign"];
+            finish: string;
+            ink: string;
+            paper: string;
+            /** Format: int32 */
+            quantity: number;
+            shipping: string;
+            trim: string;
+        };
+        PrintOrder: {
+            address: unknown;
+            arrival_max?: string | null;
+            arrival_min?: string | null;
+            /** @description The order can still be canceled (and refunded when paid). */
+            can_cancel: boolean;
+            carrier?: string | null;
+            /** @description The cover as printed, short-lived. */
+            cover_url?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            /** Format: uuid */
+            id: string;
+            options: unknown;
+            /** Format: int32 */
+            page_count: number;
+            /** Format: date-time */
+            paid_at?: string | null;
+            /**
+             * Format: int64
+             * @description Charged, in cents.
+             */
+            price: number;
+            /** @description The printer's own status word. */
+            printer_status?: string | null;
+            /** Format: uuid */
+            project_id?: string | null;
+            /** Format: int32 */
+            quantity: number;
+            shipping_level: string;
+            status: components["schemas"]["OrderStatus"];
+            status_message?: string | null;
+            title: string;
+            tracking_urls: string[];
+        };
+        PrintQuote: {
+            currency: string;
+            /** Format: double */
+            page_height: number;
+            /**
+             * Format: double
+             * @description Size of its first page, in points.
+             */
+            page_width: number;
+            /**
+             * Format: int32
+             * @description Pages of the compiled PDF.
+             */
+            pages: number;
+            /** @description The catalog size that matches the PDF's pages, if any. */
+            pdf_trim?: string | null;
+            pod_package_id: string;
+            /**
+             * Format: int64
+             * @description In cents: printing and binding, shipping, tax, TexInk's service,
+             *     and the total charged.
+             */
+            printing: number;
+            /** Format: int64 */
+            service: number;
+            /** Format: int64 */
+            shipping: number;
+            /** Format: int64 */
+            tax: number;
+            /** Format: int64 */
+            total: number;
+        };
         Project: {
             /** @description Archived by the caller. */
             archived: boolean;
@@ -3119,6 +3417,10 @@ export interface components {
             /** @description The selected text (for the error actions: the lines around the error). */
             selection?: string;
         };
+        QuoteBody: {
+            address: components["schemas"]["ShippingAddress"];
+            options: components["schemas"]["PrintOptions"];
+        };
         ReceivedInvitation: {
             /** Format: uuid */
             id: string;
@@ -3217,6 +3519,19 @@ export interface components {
             /** @description The links that are on. Empty unless the caller owns the project. */
             links: components["schemas"]["ShareLink"][];
             members: components["schemas"]["Member"][];
+        };
+        /** @description Where an order goes. */
+        ShippingAddress: {
+            city: string;
+            /** @description ISO 3166-1 alpha-2. */
+            country_code: string;
+            email: string;
+            name: string;
+            phone_number: string;
+            postcode: string;
+            state_code?: string | null;
+            street1: string;
+            street2?: string | null;
         };
         /** @enum {string} */
         Sort: "last_activity" | "name" | "created" | "owner";
@@ -3353,6 +3668,17 @@ export interface components {
              * @description An existing member who becomes the owner.
              */
             user_id: string;
+        };
+        Trim: {
+            /** Format: double */
+            height: number;
+            id: string;
+            label: string;
+            /**
+             * Format: double
+             * @description Width and height in points.
+             */
+            width: number;
         };
         /**
          * @description Why AI cannot be used right now.
@@ -3710,6 +4036,52 @@ export interface operations {
                 content?: never;
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lulu_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    stripe_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4704,6 +5076,83 @@ export interface operations {
             };
         };
     };
+    print_orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintOrder"][];
+                };
+            };
+        };
+    };
+    print_order_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintOrder"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    print_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintOrder"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_tokens: {
         parameters: {
             query?: never;
@@ -4956,6 +5405,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanInfo"][];
+                };
+            };
+        };
+    };
+    print_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintCatalog"];
                 };
             };
         };
@@ -7532,6 +8000,97 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    print_cover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverPreview"];
+                };
+            };
+        };
+    };
+    print_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutStarted"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    print_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintQuote"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -28,7 +28,8 @@
 		},
 		role: { label: 'Role changes', hint: 'The owner changes what you can do in a project.' },
 		transfer: { label: 'Project transfers', hint: 'Someone makes you the owner of a project.' },
-		billing: { label: 'Billing', hint: 'Payments, renewals and plan changes.' }
+		billing: { label: 'Billing', hint: 'Payments, renewals and plan changes.' },
+		print: { label: 'Print orders', hint: 'Your printed copies are paid, shipped or refunded.' }
 	};
 
 	let prefs = $state<Pref[]>([]);

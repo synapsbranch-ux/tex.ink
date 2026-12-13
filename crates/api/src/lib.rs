@@ -6,6 +6,7 @@ pub mod github;
 pub mod history;
 pub mod mail;
 pub mod notify;
+pub mod print;
 pub mod ratelimit;
 pub mod routes;
 pub mod zotero;
@@ -34,6 +35,8 @@ pub struct ApiContext {
     pub github: Option<github::GitHubService>,
     /// Zotero, when this installation registered an application.
     pub zotero: Option<zotero::ZoteroService>,
+    /// Printed copies, when Lulu and Stripe are set up.
+    pub print: Option<print::PrintService>,
     pub mailer: mail::Mailer,
     /// Live events for members' open tabs (`/me/events`).
     pub user_events: notify::UserEvents,
@@ -89,6 +92,7 @@ where
         .merge(routes::history::router())
         .merge(routes::github::router())
         .merge(routes::zotero::router())
+        .merge(routes::print::router())
         .merge(routes::sharing::router())
         .with_state(ctx)
 }
@@ -218,6 +222,15 @@ where
         routes::zotero::zotero_sync,
         routes::zotero::zotero_search,
         routes::zotero::zotero_cite,
+        routes::print::print_catalog,
+        routes::print::print_quote,
+        routes::print::print_cover,
+        routes::print::print_order,
+        routes::print::print_orders,
+        routes::print::print_order_get,
+        routes::print::print_cancel,
+        routes::print::stripe_webhook,
+        routes::print::lulu_webhook,
         routes::sharing::get_sharing,
         routes::sharing::list_sharing_events,
         routes::sharing::invite,
@@ -379,6 +392,21 @@ where
         routes::zotero::ZoteroCiteBody,
         routes::zotero::ZoteroCited,
         zotero::SyncResult,
+        print::PrintCatalog,
+        print::PrintChoice,
+        print::Binding,
+        print::Trim,
+        print::CoverTheme,
+        print::PrintOptions,
+        print::CoverDesign,
+        routes::print::QuoteBody,
+        routes::print::PrintQuote,
+        routes::print::CoverBody,
+        routes::print::CoverPreview,
+        routes::print::CheckoutStarted,
+        routes::print::PrintOrder,
+        texink_db::print::OrderStatus,
+        texink_integrations::lulu::Address,
         routes::sharing::LinkKind,
         routes::sharing::Member,
         routes::sharing::PendingInvitation,

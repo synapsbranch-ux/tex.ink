@@ -19,7 +19,7 @@ test('choose AI models', async ({ page }) => {
 	await page.getByRole('button', { name: 'Account menu' }).click();
 	await page.getByRole('menuitem', { name: 'AI models and key' }).click();
 	await expect(page).toHaveURL(/\/account\/ai$/);
-	await expect(page.getByRole('navigation', { name: 'Account' }).locator('svg')).toHaveCount(9);
+	await expect(page.getByRole('navigation', { name: 'Account' }).locator('svg')).toHaveCount(10);
 
 	const models = page.getByTestId('ai-models');
 	await expect(models).toContainText('Assistant and agent');

@@ -204,3 +204,31 @@ export function emailedLink(to: string, path: string): string {
 	if (!match) throw new Error(`no email to ${to} with a ${path} link`);
 	return match[0];
 }
+
+export const fakeStripe = 'http://127.0.0.1:4499';
+export const fakeLulu = 'http://127.0.0.1:4500';
+
+/** A US-letter document of a few dozen pages. */
+export async function bookProject(page: Page, name: string) {
+	await newProject(page, name);
+	await expect(editor(page)).toHaveAttribute('aria-readonly', 'false');
+	await cursorOnLine(page, '\\begin{document}');
+	await page.keyboard.insertText('\\usepackage[letterpaper]{geometry}\n');
+	await cursorOnLine(page, '\\end{document}');
+	await page.keyboard.insertText(
+		'\\newcount\\pp \\loop Page \\the\\pp\\newpage\\advance\\pp by 1 \\ifnum\\pp<36\\repeat\n'
+	);
+	await page.getByRole('button', { name: 'Compile', exact: true }).click();
+	await expect(page.getByTestId('compile-status')).toHaveText('Compiled', { timeout: 60_000 });
+}
+
+/** Fills the delivery step. */
+export async function fillAddress(page: Page) {
+	const dialog = page.getByTestId('print-dialog');
+	await dialog.getByLabel('Address', { exact: true }).fill('8 rue des Lilas');
+	await dialog.getByLabel('City').fill('Lyon');
+	await dialog.getByLabel('Postcode').fill('69003');
+	await dialog.getByLabel('Country code').fill('fr');
+	await dialog.getByLabel('Phone').fill('+33 4 72 00 00 00');
+	await dialog.getByLabel('Phone').blur();
+}

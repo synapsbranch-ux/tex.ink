@@ -13,6 +13,7 @@
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 	import PanelLeftIcon from '@lucide/svelte/icons/panel-left';
 	import PlayIcon from '@lucide/svelte/icons/play';
+	import PrinterIcon from '@lucide/svelte/icons/printer';
 	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
@@ -69,6 +70,8 @@
 	import Toolbar from '#lib/editor/toolbar.svelte';
 	import { Workspace } from '#lib/editor/workspace.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import PrintDialog from '#lib/print/print-dialog.svelte';
+	import { PrintOrderDraft } from '#lib/print/print.svelte.ts';
 
 	// The editor screen: files and outline, the source editor, and the PDF with its log.
 	// Wide screens show resizable, collapsible columns next to an activity bar; phones and
@@ -123,6 +126,25 @@
 			screen = screen === 'assistant' ? 'source' : 'assistant';
 		} else assistantOpen = !assistantOpen;
 	}
+
+	// Printed copies; back from a canceled payment (?print=1) it opens again.
+	const printDraft = $derived(
+		new PrintOrderDraft(id, () => ({
+			title: workspace?.project?.name ?? '',
+			author: session.me?.display_name ?? '',
+			email: session.me?.email ?? ''
+		}))
+	);
+	function openPrint() {
+		void printDraft.show();
+	}
+	let printFromUrl = page.url.searchParams.get('print') === '1';
+	$effect(() => {
+		if (printFromUrl && workspace?.project) {
+			printFromUrl = false;
+			untrack(() => openPrint());
+		}
+	});
 
 	$effect(() => {
 		const ws = new Workspace(id);
@@ -287,7 +309,8 @@
 			run: () => (citeOpen = true)
 		},
 		{ id: 'screen.settings', label: 'Project settings', run: () => (settingsOpen = true) },
-		{ id: 'screen.share', label: 'Share the project', run: () => (shareOpen = true) }
+		{ id: 'screen.share', label: 'Share the project', run: () => (shareOpen = true) },
+		{ id: 'screen.print', label: 'Order printed copies', run: openPrint }
 	]);
 </script>
 
@@ -514,6 +537,15 @@
 						<UserPlusIcon class="size-4" /> Share
 					</Button>
 					<Button
+						variant="ghost"
+						size="sm"
+						onclick={openPrint}
+						disabled={!ws.project}
+						title="Order printed copies"
+					>
+						<PrinterIcon class="size-4" /> Print
+					</Button>
+					<Button
 						variant={assistantOpen ? 'secondary' : 'ghost'}
 						size="sm"
 						aria-pressed={assistantOpen}
@@ -554,6 +586,9 @@
 						<DropdownMenuContent align="end" class="w-52">
 							<DropdownMenuItem onSelect={() => (shareOpen = true)}>
 								<UserPlusIcon /> Share
+							</DropdownMenuItem>
+							<DropdownMenuItem onSelect={openPrint}>
+								<PrinterIcon /> Order printed copies
 							</DropdownMenuItem>
 							<DropdownMenuItem onSelect={() => (paletteOpen = true)}>
 								<CommandIcon /> Command palette
@@ -728,6 +763,7 @@
 	<CiteDialog bind:open={citeOpen} {view} workspace={ws} />
 	<AiDialog workspace={ws} />
 	<FigureDialog workspace={ws} />
+	<PrintDialog draft={printDraft} pages={ws.compile?.pages ?? null} />
 	<CommandPalette bind:open={paletteOpen} {view} extra={screenCommands} />
 	<SettingsDialog bind:open={settingsOpen} workspace={ws} />
 	{#if ws.project}

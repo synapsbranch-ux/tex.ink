@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE print_orders SET status = 'paid', payment_intent = $2, paid_at = now(),\n                 updated_at = now()\n             WHERE stripe_session_id = $1 AND status IN ('pending_payment', 'canceled')\n               AND payment_intent IS NULL\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "print_orders",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "493d66516080388f887582553012cbcdb62ed46e022b67cdbca899912205df80"
+}

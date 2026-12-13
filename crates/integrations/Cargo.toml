@@ -23,6 +23,7 @@ subtle.workspace = true
 thiserror.workspace = true
 time.workspace = true
 tracing.workspace = true
+utoipa.workspace = true
 
 [dev-dependencies]
 tokio.workspace = true

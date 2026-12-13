@@ -29,10 +29,12 @@ pub enum Kind {
     Transfer,
     Role,
     Billing,
+    /// Printed-copy orders: paid, shipped, refunded.
+    Print,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 7] = [
+    pub const ALL: [Kind; 8] = [
         Kind::Invitation,
         Kind::Mention,
         Kind::Assigned,
@@ -40,6 +42,7 @@ impl Kind {
         Kind::Transfer,
         Kind::Role,
         Kind::Billing,
+        Kind::Print,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -51,6 +54,7 @@ impl Kind {
             Kind::Transfer => "transfer",
             Kind::Role => "role",
             Kind::Billing => "billing",
+            Kind::Print => "print",
         }
     }
 
@@ -61,7 +65,9 @@ impl Kind {
     /// (in app, email) when the member has not chosen.
     pub fn defaults(self) -> (bool, bool) {
         match self {
-            Kind::Mention | Kind::Assigned | Kind::Transfer | Kind::Billing => (true, true),
+            Kind::Mention | Kind::Assigned | Kind::Transfer | Kind::Billing | Kind::Print => {
+                (true, true)
+            }
             Kind::Invitation | Kind::Suggestion | Kind::Role => (true, false),
         }
     }

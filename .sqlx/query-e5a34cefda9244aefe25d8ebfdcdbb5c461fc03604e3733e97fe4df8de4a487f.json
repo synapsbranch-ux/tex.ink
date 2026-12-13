@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT sha256 FROM blobs\n             WHERE refcount = 0 AND orphaned_at < now() - make_interval(secs => $1)\n               AND NOT EXISTS (SELECT 1 FROM uploads u WHERE u.sha256 = blobs.sha256)\n               AND NOT EXISTS (SELECT 1 FROM print_orders p\n                               WHERE p.interior_sha256 = blobs.sha256\n                                  OR p.cover_sha256 = blobs.sha256)\n             ORDER BY orphaned_at LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sha256",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "blobs",
+            "name": "sha256"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e5a34cefda9244aefe25d8ebfdcdbb5c461fc03604e3733e97fe4df8de4a487f"
+}

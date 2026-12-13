@@ -261,7 +261,11 @@ async fn draw(
 }
 
 /// Waits for a compile to finish.
-async fn wait(ctx: &ApiContext, project: Uuid, compile: Compile) -> Result<Compile, ApiError> {
+pub(crate) async fn wait(
+    ctx: &ApiContext,
+    project: Uuid,
+    compile: Compile,
+) -> Result<Compile, ApiError> {
     let deadline = tokio::time::Instant::now()
         + Duration::from_secs(u64::try_from(compile.timeout_secs).unwrap_or(240) + 120);
     let mut delay = Duration::from_millis(250);

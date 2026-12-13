@@ -13,6 +13,7 @@ pub mod imports;
 pub mod me;
 pub mod notifications;
 pub mod plans;
+pub mod print;
 pub mod projects;
 pub mod sharing;
 pub mod synctex;
