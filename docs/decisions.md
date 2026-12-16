@@ -307,3 +307,9 @@ One line per decision not fixed by the build prompt, with its reason. Newest las
 - Admin route operation ids are prefixed `admin_`; a unit test in `texink-server` fails on any duplicate operation id, because the TypeScript client keys operations by id.
 - Stripe subscription changes on a team are written to the team audit trail as `subscription_changed` with no actor. Team admins see the latest 50 entries in Settings (`GET /teams/{id}/audit`).
 - `cargo audit`: no vulnerabilities; three unmaintained crates (chrono, humantime, smallstr) without replacements, reviewed and accepted. `pnpm audit --prod`: clean.
+
+## Brand (2026-12-16)
+
+- The logo is the SynapsBranch tile (blue gradient, white branching "S"). Sources: `packages/ui/brand/logo.svg` (colour tile) and `logo-white.svg` (white mark on transparent). `node scripts/build-brand-icons.mjs` renders favicon.ico, apple-touch-icon, 192/512 and maskable PNGs plus `site.webmanifest`, and copies them into the three apps' `static/`. The product name stays TexInk.
+- The seven gradient stops are tokens `--brand-1..7` (Tailwind `brand-1..7`, utility `bg-brand-gradient`). Primary is `--brand-5` #4346B9 in light (7.5:1 with white) and `--brand-2` #799BDB in dark (6.9:1 on the background); focus ring `--brand-3`. Neutrals keep a faint tint of the brand hue (oklch hue 275). Code editor themes are left as they are.
+- Landing product shots (`apps/landing/static/shots`, `og.png`) are retaken after a visual change: `screens/landing.spec.ts` (LANDING_SHOTS) and `screens/print.spec.ts` (2b-cover-picture), resized to 1600x1000 WebP with ImageMagick. Before/after brand screens: `screens/brand.spec.ts` with BRAND_TAG.

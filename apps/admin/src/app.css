@@ -1,10 +1,10 @@
 @import '@texink/ui/theme.css';
 
-/* Chart colours: one series hue per mode, checked for contrast on the card
-   surface (dataviz reference palette, slot 1). */
+/* Chart colours: one series hue per mode, from the logo gradient, checked
+   for contrast on the card surface (7.5:1 light, 6.4:1 dark). */
 :root {
-	--chart-1: #257de0;
+	--chart-1: var(--brand-5);
 }
 .dark {
-	--chart-1: #338ced;
+	--chart-1: var(--brand-2);
 }

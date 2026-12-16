@@ -48,6 +48,7 @@
 <main class="flex min-h-screen items-center justify-center px-4">
 	<Card class="w-full max-w-sm">
 		<CardHeader>
+			<img src="/favicon.svg" alt="" class="mb-2 size-10" />
 			<CardTitle><h1>Sign in to TexInk</h1></CardTitle>
 			<CardDescription>Write, compile and review LaTeX with your co-authors.</CardDescription>
 		</CardHeader>
