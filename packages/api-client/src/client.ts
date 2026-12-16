@@ -9,6 +9,16 @@ export interface TokenSource {
 	token(): Promise<string | null>;
 	/** Gets a new token; resolves to `null` when the session is over. */
 	refresh(): Promise<string | null>;
+	/** The session's ID token, sent as `x-id-token` (profile and `amr`). */
+	idToken?(): string | null;
+}
+
+/** Sets the bearer token and, when the source has one, the ID token. */
+export function setAuthHeaders(headers: Headers, token: string | null, auth?: TokenSource): void {
+	if (!token) return;
+	headers.set('authorization', `Bearer ${token}`);
+	const idToken = auth?.idToken?.();
+	if (idToken) headers.set('x-id-token', idToken);
 }
 
 export interface ApiClientOptions {
@@ -55,7 +65,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 			const token = await auth?.refresh();
 			if (token) {
 				const headers = new Headers(retryCopy.headers);
-				headers.set('authorization', `Bearer ${token}`);
+				setAuthHeaders(headers, token, auth);
 				return send(new Request(retryCopy, { headers }));
 			}
 		}
@@ -70,8 +80,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 	const middleware: Middleware = {
 		async onRequest({ request }) {
 			if (auth) {
-				const token = await auth.token();
-				if (token) request.headers.set('authorization', `Bearer ${token}`);
+				setAuthHeaders(request.headers, await auth.token(), auth);
 			}
 			return request;
 		},

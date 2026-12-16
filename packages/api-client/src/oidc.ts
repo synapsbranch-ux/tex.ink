@@ -239,6 +239,15 @@ export class OidcSession implements TokenSource {
 		return pending.returnTo;
 	}
 
+	/**
+	 * The ID token of the session. The server reads the profile and how the
+	 * user signed in (second factor) from it: Zitadel's access tokens carry
+	 * neither. Sent as `x-id-token` beside the access token.
+	 */
+	idToken(): string | null {
+		return this.tokens?.idToken ?? null;
+	}
+
 	async token(): Promise<string | null> {
 		const tokens = this.tokens;
 		if (!tokens) return null;

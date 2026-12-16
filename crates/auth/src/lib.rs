@@ -16,7 +16,7 @@ use texink_db::tokens::TokenScope;
 use texink_db::users::User;
 use uuid::Uuid;
 
-pub use jwt::{JwtVerifier, SessionClaims, VerifyError};
+pub use jwt::{IdTokenClaims, JwtVerifier, SessionClaims, VerifyError};
 
 /// Who is making a request, and how they proved it.
 #[derive(Debug, Clone)]
@@ -120,10 +120,21 @@ impl Authenticator {
     /// carries the TexInk prefix, otherwise a Zitadel JWT. Banned users are
     /// refused here, so every route and socket refuses them.
     pub async fn authenticate(&self, bearer: &str) -> Result<Principal, ApiError> {
+        self.authenticate_with_id_token(bearer, None).await
+    }
+
+    /// Like [`Authenticator::authenticate`], with the ID token the browser
+    /// holds for the same session. Zitadel puts the profile and `amr` in ID
+    /// tokens only; an invalid or foreign ID token is ignored.
+    pub async fn authenticate_with_id_token(
+        &self,
+        bearer: &str,
+        id_token: Option<&str>,
+    ) -> Result<Principal, ApiError> {
         let principal = if pat::looks_like_token(bearer) {
             self.authenticate_token(bearer).await?
         } else {
-            self.authenticate_session(bearer).await?
+            self.authenticate_session(bearer, id_token).await?
         };
         if principal.user.is_banned() {
             return Err(ApiError::new(
@@ -134,8 +145,12 @@ impl Authenticator {
         Ok(principal)
     }
 
-    async fn authenticate_session(&self, jwt: &str) -> Result<Principal, ApiError> {
-        let claims = self
+    async fn authenticate_session(
+        &self,
+        jwt: &str,
+        id_token: Option<&str>,
+    ) -> Result<Principal, ApiError> {
+        let mut claims = self
             .inner
             .jwt
             .verify(jwt)
@@ -147,6 +162,12 @@ impl Authenticator {
                     ApiError::unauthenticated()
                 }
             })?;
+        if let Some(id_token) = id_token.map(str::trim).filter(|t| !t.is_empty()) {
+            match self.inner.jwt.verify_id_token(id_token).await {
+                Ok(id) => claims.merge_id_token(id),
+                Err(error) => tracing::debug!(error = %error, "ignored ID token"),
+            }
+        }
         let identity = claims.identity();
         // A token issued before its account was deleted must not bring the
         // account back. One without `iat` is refused too while a tombstone

@@ -25,8 +25,12 @@ where
             .get(AUTHORIZATION)
             .and_then(|v| v.to_str().ok());
         let token = bearer(header).ok_or_else(ApiError::unauthenticated)?;
+        let id_token = parts
+            .headers
+            .get("x-id-token")
+            .and_then(|v| v.to_str().ok());
         let auth = Authenticator::from_ref(state);
-        let principal = auth.authenticate(token).await?;
+        let principal = auth.authenticate_with_id_token(token, id_token).await?;
         if let texink_auth::AuthMethod::Token { id, .. } = principal.via {
             RateLimiter::from_ref(state).check(Bucket::TokenRequests, &id.to_string())?;
         }

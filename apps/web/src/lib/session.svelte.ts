@@ -3,6 +3,7 @@ import {
 	createApiClient,
 	OidcSession,
 	postEventStream,
+	setAuthHeaders,
 	type ApiClient,
 	type Schema,
 	type SseEvent
@@ -47,7 +48,7 @@ class AppSession {
 	async authedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
 		const send = (token: string | null) => {
 			const headers = new Headers(init?.headers);
-			if (token) headers.set('authorization', `Bearer ${token}`);
+			setAuthHeaders(headers, token, this.oidc ?? undefined);
 			return fetch(input, { ...init, headers });
 		};
 		let response = await send((await this.oidc?.token()) ?? null);

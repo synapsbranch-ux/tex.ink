@@ -30,9 +30,9 @@ pub enum VerifyError {
     Keys(String),
 }
 
-/// Claims TexInk reads from a Zitadel access token. Profile claims are
-/// present when the Zitadel application has "user info inside access token"
-/// enabled (see docs/deploy.md).
+/// Claims TexInk reads from a Zitadel access token. Zitadel's JWT access
+/// tokens carry no profile and no `amr`; those come from the ID token the
+/// browser sends next to it (see [`IdTokenClaims`] and docs/deploy.md).
 #[derive(Debug, Clone, Deserialize)]
 pub struct SessionClaims {
     pub sub: String,
@@ -56,7 +56,47 @@ pub struct SessionClaims {
     pub roles: HashMap<String, serde_json::Value>,
 }
 
+/// Claims read from the ID token a browser sends in `x-id-token` beside its
+/// access token: the profile and how the user signed in (`amr`). Zitadel
+/// puts both in the ID token only.
+#[derive(Debug, Clone, Deserialize)]
+pub struct IdTokenClaims {
+    pub sub: String,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
+    pub email_verified: Option<bool>,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub preferred_username: Option<String>,
+    #[serde(default)]
+    pub picture: Option<String>,
+    #[serde(default)]
+    pub amr: Vec<String>,
+}
+
 impl SessionClaims {
+    /// Fills what the access token lacks from an ID token of the same user.
+    /// Values the access token carries win.
+    pub fn merge_id_token(&mut self, id: IdTokenClaims) {
+        if id.sub != self.sub {
+            return;
+        }
+        if self.email.as_deref().is_none_or(str::is_empty) {
+            self.email = id.email;
+            self.email_verified = id.email_verified;
+        }
+        self.name = self.name.take().or(id.name);
+        self.preferred_username = self.preferred_username.take().or(id.preferred_username);
+        self.picture = self.picture.take().or(id.picture);
+        for method in id.amr {
+            if !self.amr.contains(&method) {
+                self.amr.push(method);
+            }
+        }
+    }
+
     pub fn is_admin(&self) -> bool {
         self.roles.contains_key(ADMIN_ROLE)
     }
@@ -98,6 +138,8 @@ pub struct JwtVerifier {
 struct Inner {
     issuer: String,
     audiences: Vec<String>,
+    /// The web client id: the audience of ID tokens.
+    client_id: String,
     ttl: Duration,
     min_refresh: Duration,
     source: KeySource,
@@ -155,6 +197,7 @@ impl JwtVerifier {
             inner: Arc::new(Inner {
                 issuer: config.issuer.trim_end_matches('/').to_owned(),
                 audiences: config.audiences.clone(),
+                client_id: config.web_client_id.trim().to_owned(),
                 ttl: Duration::from_secs(config.jwks_cache_secs),
                 min_refresh: MIN_REFRESH_INTERVAL,
                 source,
@@ -164,6 +207,26 @@ impl JwtVerifier {
     }
 
     pub async fn verify(&self, token: &str) -> Result<SessionClaims, VerifyError> {
+        let audiences = self.inner.audiences.clone();
+        self.decode(token, &audiences).await
+    }
+
+    /// Verifies an ID token issued to the web client: same issuer and keys
+    /// as access tokens, audience the web client id. Refused when no web
+    /// client id is configured.
+    pub async fn verify_id_token(&self, token: &str) -> Result<IdTokenClaims, VerifyError> {
+        if self.inner.client_id.is_empty() {
+            return Err(VerifyError::Invalid("no web client id configured".into()));
+        }
+        let audiences = [self.inner.client_id.clone()];
+        self.decode(token, &audiences).await
+    }
+
+    async fn decode<T: serde::de::DeserializeOwned>(
+        &self,
+        token: &str,
+        audiences: &[String],
+    ) -> Result<T, VerifyError> {
         let header = decode_header(token).map_err(|e| VerifyError::Malformed(e.to_string()))?;
         let kid = header
             .kid
@@ -181,14 +244,14 @@ impl JwtVerifier {
 
         let mut validation = Validation::new(header.alg);
         validation.set_issuer(&[&self.inner.issuer]);
-        if self.inner.audiences.is_empty() {
+        if audiences.is_empty() {
             validation.validate_aud = false;
         } else {
-            validation.set_audience(&self.inner.audiences);
+            validation.set_audience(audiences);
         }
         validation.set_required_spec_claims(&["exp", "iss", "sub"]);
         validation.leeway = 30;
-        decode::<SessionClaims>(token, &key, &validation)
+        decode::<T>(token, &key, &validation)
             .map(|data| data.claims)
             .map_err(|e| VerifyError::Invalid(e.to_string()))
     }

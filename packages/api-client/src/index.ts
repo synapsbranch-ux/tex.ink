@@ -1,4 +1,10 @@
-export { createApiClient, type ApiClient, type ApiClientOptions, type TokenSource } from './client';
+export {
+	createApiClient,
+	setAuthHeaders,
+	type ApiClient,
+	type ApiClientOptions,
+	type TokenSource
+} from './client';
 export { ApiError, type ErrorCode } from './errors';
 export { OidcSession, type OidcConfig, type SessionStore } from './oidc';
 export type { components, paths } from './schema';

@@ -17,6 +17,8 @@ on:
       - crates/**
       - apps/web/**
       - apps/admin/**
+      - apps/landing/**
+      - templates/**
       - packages/**
       - pnpm-lock.yaml
       - crates/texink-contracts/**
@@ -47,6 +49,7 @@ env:
   TEXLIVE_IMAGE: ghcr.io/${{ github.repository }}/texlive:2026
   COMPILER_IMAGE: ghcr.io/${{ github.repository }}/compiler
   SERVER_IMAGE: ghcr.io/${{ github.repository }}/server
+  LANDING_IMAGE: ghcr.io/${{ github.repository }}/landing
 
 jobs:
   images:
@@ -189,3 +192,27 @@ jobs:
           docker tag "$SERVER_IMAGE:${{ github.sha }}" "$SERVER_IMAGE:latest"
           docker push -q "$SERVER_IMAGE:${{ github.sha }}"
           docker push -q "$SERVER_IMAGE:latest"
+
+  landing:
+    # The public site, prerendered and served by Caddy. Checks that the
+    # home page and an extensionless path answer.
+    name: Landing image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: DOCKER_BUILDKIT=1 docker build -f images/landing.Dockerfile -t "$LANDING_IMAGE:${{ github.sha }}" .
+      - name: Serves the pages
+        run: |
+          docker run -d --name landing -p 8088:80 "$LANDING_IMAGE:${{ github.sha }}"
+          for i in $(seq 1 15); do curl -fsS http://127.0.0.1:8088/ > /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8088/ | grep -q '<html'
+          curl -fsS http://127.0.0.1:8088/pricing | grep -q '<html'
+      - name: Push
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$LANDING_IMAGE:${{ github.sha }}" "$LANDING_IMAGE:latest"
+          docker push -q "$LANDING_IMAGE:${{ github.sha }}"
+          docker push -q "$LANDING_IMAGE:latest"

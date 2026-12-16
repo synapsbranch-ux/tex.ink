@@ -14,6 +14,7 @@ use texink_db::tokens::{NewAccessToken, TokenScope};
 
 const ISSUER: &str = "https://auth.texink.test";
 const AUDIENCE: &str = "texink-project";
+const WEB_CLIENT: &str = "texink-web";
 
 struct Issuer {
     key: EncodingKey,
@@ -57,7 +58,7 @@ fn config() -> AuthConfig {
     AuthConfig {
         issuer: ISSUER.into(),
         audiences: vec![AUDIENCE.into()],
-        web_client_id: String::new(),
+        web_client_id: WEB_CLIENT.into(),
         jwks_cache_secs: 600,
         management_token: String::new(),
         management_url: String::new(),
@@ -268,4 +269,60 @@ async fn discovers_keys_and_follows_rotation(pool: PgPool) {
     // The issuer rotates to a new key: an unknown kid triggers a refresh.
     served.lock().unwrap().keys = vec![second_jwk];
     auth.authenticate(&second.sign(token_claims)).await.unwrap();
+}
+
+/// Zitadel's access tokens carry no profile and no `amr`: the browser sends
+/// its ID token beside them, and the server reads both from it.
+#[sqlx::test(migrator = "texink_db::MIGRATOR")]
+async fn id_token_fills_profile_and_second_factor(pool: PgPool) {
+    let (auth, issuer, _) = setup(pool);
+    let access = |sub: &str| {
+        issuer.sign(json!({
+            "iss": ISSUER, "aud": [AUDIENCE, WEB_CLIENT], "sub": sub, "exp": now() + 300,
+            "iat": now(), "client_id": WEB_CLIENT,
+            "urn:zitadel:iam:org:project:roles": {"admin": {"org": "texink"}},
+        }))
+    };
+    let id_token = |sub: &str, aud: &str| {
+        issuer.sign(json!({
+            "iss": ISSUER, "aud": [aud], "sub": sub, "exp": now() + 300, "iat": now(),
+            "email": "grace@example.com", "email_verified": true, "name": "Grace Hopper",
+            "amr": ["pwd", "otp", "mfa"],
+        }))
+    };
+
+    // Without an ID token: no profile yet, no second factor.
+    let bare = auth.authenticate(&access("zitadel-7")).await.unwrap();
+    assert_eq!(bare.user.email, "");
+    assert!(bare.require_admin().is_err());
+
+    let full = auth
+        .authenticate_with_id_token(
+            &access("zitadel-7"),
+            Some(&id_token("zitadel-7", WEB_CLIENT)),
+        )
+        .await
+        .unwrap();
+    assert_eq!(full.user.email, "grace@example.com");
+    assert!(full.user.email_verified);
+    assert_eq!(full.user.display_name, "Grace Hopper");
+    full.require_admin().unwrap();
+
+    // A later request without it (a socket) keeps the stored profile.
+    let later = auth.authenticate(&access("zitadel-7")).await.unwrap();
+    assert_eq!(later.user.email, "grace@example.com");
+    assert_eq!(later.user.display_name, "Grace Hopper");
+
+    // Another user's ID token, or one issued to another client, is ignored.
+    for foreign in [
+        id_token("someone-else", WEB_CLIENT),
+        id_token("zitadel-8", "other-client"),
+    ] {
+        let p = auth
+            .authenticate_with_id_token(&access("zitadel-8"), Some(&foreign))
+            .await
+            .unwrap();
+        assert_eq!(p.user.email, "");
+        assert!(p.require_admin().is_err());
+    }
 }

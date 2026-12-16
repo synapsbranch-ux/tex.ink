@@ -1,5 +1,5 @@
 import { ApiError } from './errors';
-import type { TokenSource } from './client';
+import { setAuthHeaders, type TokenSource } from './client';
 
 /** One server-sent event. */
 export interface SseEvent {
@@ -63,7 +63,7 @@ export async function postEventStream(
 			'content-type': 'application/json',
 			accept: 'text/event-stream'
 		});
-		if (token) headers.set('authorization', `Bearer ${token}`);
+		setAuthHeaders(headers, token, options.auth);
 		const started = new AbortController();
 		const timer = setTimeout(() => started.abort(), options.connectTimeoutMs ?? 30_000);
 		const signal = options.signal

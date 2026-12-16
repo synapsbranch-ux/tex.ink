@@ -91,9 +91,12 @@ impl Users<'_> {
                                   last_seen_at)
                VALUES ($1, $2, $3, $4, $5, $6, now())
                ON CONFLICT (subject) DO UPDATE
-                 SET email = EXCLUDED.email,
-                     email_verified = EXCLUDED.email_verified,
-                     display_name = EXCLUDED.display_name,
+                 -- A token without a profile (no email) keeps the stored one.
+                 SET email = CASE WHEN EXCLUDED.email = '' THEN users.email ELSE EXCLUDED.email END,
+                     email_verified = CASE WHEN EXCLUDED.email = '' THEN users.email_verified
+                                           ELSE EXCLUDED.email_verified END,
+                     display_name = CASE WHEN EXCLUDED.email = '' THEN users.display_name
+                                         ELSE EXCLUDED.display_name END,
                      avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),
                      updated_at = now(),
                      last_seen_at = now()

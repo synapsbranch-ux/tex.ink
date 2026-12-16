@@ -3,6 +3,7 @@ import {
 	ApiError,
 	createApiClient,
 	OidcSession,
+	setAuthHeaders,
 	type ApiClient,
 	type Schema,
 	type SessionStore
@@ -39,8 +40,9 @@ class AdminSession {
 
 	/** `fetch` with the operator's token, for downloads such as CSV. */
 	async authedFetch(url: string): Promise<Response> {
-		const token = await this.oidc?.token();
-		return fetch(url, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+		const headers = new Headers();
+		setAuthHeaders(headers, (await this.oidc?.token()) ?? null, this.oidc ?? undefined);
+		return fetch(url, { headers });
 	}
 
 	start(): Promise<void> {
