@@ -367,7 +367,7 @@
 			{:else}
 				{#if status.must_pull}
 					<p
-						class="m-3 mb-1 flex items-start gap-2 rounded-md bg-sky-500/10 p-2 text-xs text-sky-900 dark:text-sky-200"
+						class="m-3 mb-1 flex items-start gap-2 rounded-md bg-primary/10 text-primary p-2 text-xs"
 						data-testid="git-behind"
 					>
 						<ArrowDownToLineIcon class="mt-px size-3.5 shrink-0" />

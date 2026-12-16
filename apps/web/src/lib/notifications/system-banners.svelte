@@ -14,7 +14,7 @@
 		role={b.level === 'info' ? 'status' : 'alert'}
 		class={cn(
 			'flex items-center gap-2 border-b px-3 py-1.5 text-sm',
-			b.level === 'info' && 'bg-sky-50 text-sky-950 dark:bg-sky-950/40 dark:text-sky-100',
+			b.level === 'info' && 'bg-accent text-accent-foreground',
 			b.level === 'warning' &&
 				'bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100',
 			b.level === 'critical' && 'bg-red-600 text-white'
