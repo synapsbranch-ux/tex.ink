@@ -129,7 +129,7 @@ export const SCENES = [
 		'A public link lets anyone read the source and the PDF.'
 	]),
 	app('phone', 'On your phone', 'Responsive', ['And it all works on your phone, too.']),
-	app('dark', 'Dark mode', 'Preferences', ['Light or dark, as you like.']),
+	{ ...app('dark', 'Dark mode', 'Preferences', ['Light or dark, as you like.']), camera: 'free' },
 	{
 		id: 'outro',
 		kind: 'hero',
