@@ -266,7 +266,26 @@ pub fn messages(request: &QuickRequest, marker: &str) -> Vec<Message> {
             if let Some(context) = error.context.as_deref().filter(|c| !c.trim().is_empty()) {
                 facts.push_str(&format!("\nLog lines around it:\n{}", tag("log", context)));
             }
-            if !request.selection.trim().is_empty() {
+            if request.action == QuickAction::FixError {
+                if !before.trim().is_empty() {
+                    facts.push_str(&format!(
+                        "\nLines just before (context, do not repeat them):\n{}",
+                        tag("before", tail(before, 1_000))
+                    ));
+                }
+                if !request.selection.trim().is_empty() {
+                    facts.push_str(&format!(
+                        "\nThe source line{file} to rewrite:\n{}",
+                        tag("source", &request.selection)
+                    ));
+                }
+                if !after.trim().is_empty() {
+                    facts.push_str(&format!(
+                        "\nLines just after (context, do not repeat them):\n{}",
+                        tag("after", head(after, 1_000))
+                    ));
+                }
+            } else if !request.selection.trim().is_empty() {
                 facts.push_str(&format!(
                     "\nThe source lines around the error{file}:\n{}",
                     tag("source", &request.selection)
@@ -286,8 +305,9 @@ pub fn messages(request: &QuickRequest, marker: &str) -> Vec<Message> {
                      command, say so in a LaTeX comment instead of adding \\usepackage here.",
                 );
                 format!(
-                    "Rewrite the source lines so the error goes away. Answer with the \
-                     complete replacement for exactly those lines.\n{facts}"
+                    "Rewrite the source line so the error goes away. Answer with the \
+                     complete replacement for exactly the text in the source tag, \
+                     nothing from the lines before or after it.\n{facts}"
                 )
             }
         }
@@ -378,6 +398,24 @@ mod tests {
         assert!(r.validate().is_ok());
         r.selection = "x".repeat(MAX_SELECTION + 1);
         assert!(r.validate().is_err());
+    }
+
+    #[test]
+    fn a_fix_rewrites_the_error_line_with_its_neighbours_as_context() {
+        let mut r = request(QuickAction::FixError);
+        r.selection = "The error falls to \\percent{9}.".into();
+        r.before = "\\section{Results}".into();
+        r.after = "\\end{document}".into();
+        r.error = Some(LogError {
+            message: "Undefined control sequence".into(),
+            ..LogError::default()
+        });
+        let task = &messages(&r, "m1")[1].content;
+        let text = format!("{task:?}");
+        assert!(text.contains("source line"));
+        assert!(text.contains("do not repeat them"));
+        assert!(text.contains("Results"));
+        assert!(text.contains("end{document}"));
     }
 
     #[test]

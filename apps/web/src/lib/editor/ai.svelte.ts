@@ -258,16 +258,26 @@ export class AiAssist {
 			context: entry.context ?? null
 		};
 		let selection = '';
+		let before = '';
+		let after = '';
 		let target: AiTarget | null = null;
 		const file = entry.file ? this.ws.entryAt(entry.file) : null;
 		if (file && entry.line != null && this.ws.provider) {
-			// The error's line with three lines either side.
 			const doc = this.ws.provider.text(file.id).toString();
 			const lines = doc.split('\n');
-			const first = Math.max(0, entry.line - 4);
-			const last = Math.min(lines.length, entry.line + 3);
+			// Explaining reads the error's line with three lines either side. A fix
+			// replaces the error's line only, with those lines as context: models
+			// tend to answer with just the corrected line, which must not erase
+			// its neighbours.
+			const around = action === 'explain_error' ? 3 : 0;
+			const first = Math.min(lines.length - 1, Math.max(0, entry.line - 1 - around));
+			const last = Math.min(lines.length, entry.line + around);
 			const from = lines.slice(0, first).reduce((n, l) => n + l.length + 1, 0);
 			selection = lines.slice(first, last).join('\n');
+			if (action === 'fix_error') {
+				before = lines.slice(Math.max(0, first - 3), first).join('\n');
+				after = lines.slice(last, last + 3).join('\n');
+			}
 			target = {
 				fileId: file.id,
 				from,
@@ -282,8 +292,8 @@ export class AiAssist {
 			{
 				action,
 				selection,
-				before: '',
-				after: '',
+				before,
+				after,
 				file: file ? this.ws.pathOf(file.id) : (entry.file ?? null),
 				error,
 				question: null,
