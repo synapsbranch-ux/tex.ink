@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { chromium, OUT } from './rec.mjs';
-import { SCENES } from './script.mjs';
+import { SCENES as ALL, SHORT_SCENES } from './script.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -18,9 +18,12 @@ const opt = (name, dflt) => {
 	return i >= 0 ? args[i + 1] : dflt;
 };
 const ONLY = opt('only', '')?.split(',').filter(Boolean) ?? [];
+// --short: a vertical ad (~40 s), the app big and zoomed on the action.
+const SHORT = args.includes('--short');
+const SCENES = SHORT ? SHORT_SCENES : ALL;
 const FILE = opt(
 	'out',
-	`${OUT}texink-demo${process.argv.includes('--landscape') ? '-16x9' : ''}.mp4`
+	`${OUT}texink-demo${args.includes('--landscape') ? '-16x9' : SHORT ? '-short' : ''}.mp4`
 );
 const WORKERS = Number(opt('workers', '3'));
 const MUSIC = opt('music', process.env.DEMO_MUSIC ?? '');
@@ -112,10 +115,11 @@ const LEAD = 0.5; // before the first line of a scene
 const TAIL = 0.7; // after the last line
 const XFADE = 0.45;
 
-function warp(take, target) {
+function warp(take, target, window = null) {
 	// Output time -> recording time. Segments between fast() and normal() play faster.
-	const end = take.marks.find((m) => m.kind === 'end')?.t ?? take.frames.at(-1)?.t ?? 1;
-	const begin = take.marks.find((m) => m.kind === 'begin')?.t ?? 0;
+	const end =
+		window?.[1] ?? take.marks.find((m) => m.kind === 'end')?.t ?? take.frames.at(-1)?.t ?? 1;
+	const begin = window?.[0] ?? take.marks.find((m) => m.kind === 'begin')?.t ?? 0;
 	const segs = [];
 	let t = begin;
 	let f = 1;
@@ -131,7 +135,7 @@ function warp(take, target) {
 	if (t < end) segs.push({ a: t, b: end, f });
 	const natural = segs.reduce((s, g) => s + (g.b - g.a) / g.f, 0);
 	let speed = natural / target;
-	speed = Math.min(2.2, Math.max(0.9, speed));
+	speed = Math.min(SHORT ? 3.5 : 2.2, Math.max(0.9, speed));
 	const length = Math.max(target, natural / speed);
 	return {
 		length,
@@ -174,11 +178,35 @@ for (const [i, s] of scenes.entries()) {
 		if (!existsSync(path)) throw new Error(`no take for ${s.id}: record it first`);
 		take = JSON.parse(readFileSync(path, 'utf8'));
 		take.dir = `${OUT}${s.take}/`;
-		take.warp = warp(take, length);
+		take.warp = warp(take, length, s.window);
 		length = take.warp.length;
-		take.focus = take.marks
-			.filter((m) => m.kind === 'focus' || m.kind === 'wide')
-			.map((m) => ({ t: take.warp.inverse(m.t), rect: m.rect ?? null }));
+		if (s.cams || SHORT) {
+			// Scripted camera moves, then the take's close-ups after them, starting close.
+			const last = s.cams?.at(-1)?.t ?? -1;
+			const cams = [
+				...(s.cams ?? []),
+				...take.marks.filter((m) => m.kind === 'focus' && m.t > last)
+			];
+			take.focus = cams.map((m) => ({
+				t: Math.max(0, take.warp.inverse(m.t)),
+				rect: m.rect
+			}));
+			if (take.focus[0]) take.focus[0].t = -10;
+		} else if (s.camera === 'free') {
+			take.focus = take.marks
+				.filter((m) => m.kind === 'focus' || m.kind === 'wide')
+				.map((m) => ({ t: take.warp.inverse(m.t), rect: m.rect ?? null }));
+		} else {
+			// Tight camera: open on the first close-up unless it comes late, and once
+			// close, stay close (a pull-back holds the last close-up instead).
+			const marks = take.marks.filter((m) => m.kind === 'focus' || m.kind === 'wide');
+			const first = marks.findIndex((m) => m.kind === 'focus');
+			take.focus = marks
+				.filter((m, j) => m.kind === 'focus' || j < first)
+				.map((m) => ({ t: take.warp.inverse(m.t), rect: m.rect ?? null }));
+			if (first >= 0 && marks[first].t - (s.window?.[0] ?? 0) < 3.5)
+				take.focus = take.focus.filter((m) => m.rect).map((m, j) => (j ? m : { ...m, t: -10 }));
+		}
 	}
 	timeline.push({ ...s, index: i, start: clock, length, lines, take });
 	clock += length;
@@ -195,9 +223,12 @@ writeFileSync(
 );
 
 // ------------------------------------------------------------------ camera
-const CARD_W = LAND ? 1100 : 920;
-const CARD_MIN_H = LAND ? 520 : 520;
-const CARD_MAX_H = LAND ? 650 : 840;
+const CARD_W = LAND ? 1180 : 1000;
+const CARD_MIN_H = SHORT ? 1200 : LAND ? 560 : 600;
+const CARD_MAX_H = LAND ? 700 : SHORT ? 1200 : 1000;
+// Crop widths in page pixels: the short never shows more than MAX_CROP (zoom >= 1.15).
+const MIN_CROP = SHORT ? 520 : 380;
+const MAX_CROP = SHORT ? 870 : LAND ? 940 : 780;
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const lerp = (a, b, k) => a + (b - a) * k;
 const lerpRect = (r, s, k) => ({
@@ -211,9 +242,9 @@ const lerpRect = (r, s, k) => ({
 function frameFor(rect, FULL) {
 	if (!rect) return FULL;
 	let { x, y, width, height } = rect;
-	width = Math.max(width, 380);
+	width = Math.max(width, MIN_CROP);
 	height = Math.max(height, 240);
-	const cx = x + width / 2;
+	let cx = x + width / 2;
 	const cy = y + height / 2;
 	// Card height follows the shape, within limits.
 	let aspect = width / height;
@@ -222,6 +253,12 @@ function frameFor(rect, FULL) {
 	aspect = Math.min(maxA, Math.max(minA, aspect));
 	if (width / height < aspect) width = height * aspect;
 	else height = width / aspect;
+	if (width > MAX_CROP) {
+		// Too wide to read: keep its left part, where text starts.
+		width = MAX_CROP;
+		height = width / aspect;
+		cx = Math.min(cx, rect.x - 20 + width / 2);
+	}
 	if (width > FULL.width) {
 		width = FULL.width;
 		height = width / aspect;
@@ -320,21 +357,21 @@ body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:var(--bg);co
 #head{position:absolute;left:80px;right:80px;top:110px;height:58px;display:flex;align-items:center;justify-content:space-between}
 #head .brand{display:flex;align-items:center;gap:20px}
 #head img{width:58px;height:58px}
-#title{position:absolute;left:76px;right:60px;top:212px;font-family:Pixel;font-size:132px;line-height:.92;letter-spacing:.02em;text-transform:uppercase;transform-origin:left top;transform:scaleX(1.18)}
-#caption{position:absolute;left:80px;right:80px;top:470px;font-family:Jakarta;font-weight:600;font-size:54px;line-height:1.18;letter-spacing:-.02em}
+#title{position:absolute;left:76px;right:60px;top:196px;font-family:Pixel;font-size:120px;line-height:.92;letter-spacing:.02em;text-transform:uppercase;transform-origin:left top;transform:scaleX(1.18)}
+#caption{position:absolute;left:80px;right:80px;top:410px;font-family:Jakarta;font-weight:600;font-size:50px;line-height:1.18;letter-spacing:-.02em}
 #caption span{color:var(--soft);transition:none}
 #caption span.on{color:var(--ink);background:linear-gradient(to top,var(--soft) 0,var(--soft) 26%,transparent 26%)}
 #caption span.done{color:var(--ink)}
-#stage{position:absolute;left:80px;top:700px;width:${CARD_W}px;height:${CARD_MAX_H}px}
+#stage{position:absolute;left:40px;top:630px;width:${CARD_W}px;height:${CARD_MAX_H}px}
 .card{position:absolute;left:0;width:${CARD_W}px;border:5px solid var(--ink);border-radius:24px;overflow:hidden;background:#fff}
 .card img{position:absolute;left:0;top:0;transform-origin:0 0;width:1440px;height:900px}
-#below{position:absolute;left:80px;right:80px;top:1580px;display:flex;justify-content:space-between;align-items:flex-start}
+#below{position:absolute;left:80px;right:80px;top:1680px;display:flex;justify-content:space-between;align-items:flex-start}
 #step{font-family:Pixel;font-size:120px;line-height:.8;transform-origin:left top;transform:scaleX(1.18)}
 #bars{display:flex;gap:6px;margin-top:18px}
 #bars i{display:block;width:16px;height:16px;border-radius:4px;background:var(--soft)}
 #bars i.done{background:var(--ink)}
 #right{text-align:right;line-height:1.7;white-space:nowrap;font-size:20px}
-#foot{position:absolute;left:80px;right:80px;bottom:90px;display:flex;justify-content:space-between;font-size:19px;line-height:1.45}
+#foot{position:absolute;left:80px;right:80px;bottom:56px;display:none;justify-content:space-between;font-size:19px;line-height:1.45}
 #foot div:last-child{text-align:right}
 .live::before{content:'';display:inline-block;width:14px;height:14px;border-radius:50%;background:#e5484d;margin-right:12px;vertical-align:1px}
 #hero{position:absolute;inset:0;display:none}
@@ -351,27 +388,42 @@ ${
 		? `
 #head{top:56px}
 #title{top:132px;font-size:112px}
-#caption{left:80px;right:auto;width:600px;top:330px;font-size:46px}
-#stage{left:740px;top:290px}
+#caption{left:80px;right:auto;width:560px;top:330px;font-size:44px}
+#stage{left:700px;top:260px}
 #below{left:80px;right:auto;width:600px;top:640px;flex-direction:column;gap:18px}
 #right{text-align:left}
-#foot{bottom:34px;font-size:16px}
-#hero .big{left:740px;top:520px;font-size:240px}
+#foot{display:flex;bottom:34px;font-size:16px;right:auto;width:560px;flex-direction:column;gap:10px}
+#foot div:last-child{text-align:left}
+#hero .big{left:700px;top:520px;font-size:240px}
 #end img{top:250px;width:200px;height:200px;margin-left:-100px}
 #end .name{top:490px}
 #end .tag{top:640px}
 #end .url{top:790px}
 `
 		: ''
+}${
+	SHORT
+		? `
+#head{top:64px;left:48px;right:48px}
+#title{left:46px;top:150px;font-size:104px}
+#stage{left:40px;top:290px}
+.card{border-width:4px;border-radius:28px;box-shadow:0 18px 50px rgba(42,27,171,.16)}
+#caption{left:56px;right:56px;top:1530px;font-size:60px;line-height:1.16}
+#below,#foot{display:none}
+#cta{position:absolute;left:0;right:0;bottom:84px;text-align:center;font-size:30px;color:var(--ink)}
+#hero .big{left:46px;top:760px}
+`
+		: '#cta{display:none}'
 }
 </style></head><body>
 <div id="main">
-<div id="head"><div class="brand"><img src="${logo}"><span class="mono" style="color:var(--ink);font-size:24px">SynapsBranch</span></div><span class="mono" style="color:var(--ink);font-size:24px">TexInk · A to Z</span></div>
+<div id="head"><div class="brand"><img src="${logo}"><span class="mono" style="color:var(--ink);font-size:24px">SynapsBranch</span></div><span class="mono" style="color:var(--ink);font-size:24px">${SHORT ? 'TexInk' : 'TexInk · A to Z'}</span></div>
 <div id="title"></div>
 <div id="caption"></div>
 <div id="stage"><div class="card" id="cardB"><img id="imgB"></div><div class="card" id="cardA"><img id="imgA"></div></div>
 <div id="hero"><div class="big"></div></div>
 <div id="below"><div><div id="step"></div><div id="bars">${'<i></i>'.repeat(STEPS)}</div></div><div id="right" class="mono"><div class="live">Live · app.tex.ink</div><div id="label"></div></div></div>
+<div id="cta" class="mono">Start free · tex.ink</div>
 <div id="foot" class="mono"><div>Real screen recordings<br>demo accounts · Dec 2026</div><div>Music: SynapsBranch library<br>Voice: ElevenLabs via OpenRouter</div></div>
 </div>
 <div id="end"><img src="${logoWhite}"><div class="name">TEXINK</div><div class="tag">LaTeX, written together.<br>Start free, nothing to install.</div><div class="url">TEX.INK</div></div>

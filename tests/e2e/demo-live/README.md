@@ -14,7 +14,10 @@ style: pixel titles, captions lit word by word, a narrator, music.
    `demo-output/live/voice/`), times each take to its narration, draws the
    frames in Chromium and mixes the voice over the ducked music. Output:
    `demo-output/live/texink-demo.mp4` (vertical 1080×1920). Add `--landscape`
-   for the 1920×1080 YouTube cut (`texink-demo-16x9.mp4`).
+   for the 1920×1080 YouTube cut (`texink-demo-16x9.mp4`), or `--short` for the
+   ~35 s vertical ad (`SHORT_SCENES` in `script.mjs`: take windows and camera
+   moves; `texink-demo-short.mp4`). A scene's `cams` script the camera; by
+   default it stays on the take's close-ups (`camera: 'free'` restores pull-backs).
 
 Accounts come from `DEMO_USERS` (default
 `/mnt/project-files/deploy/demo-users.json`: login, password, TOTP secret per

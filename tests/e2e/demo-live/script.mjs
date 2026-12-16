@@ -16,16 +16,15 @@ export const SCENES = [
 		kind: 'hero',
 		title: 'TexInk',
 		label: 'A to Z',
-		lines: [
-			'This is TexInk.',
-			'LaTeX, written together, with an assistant that writes alongside you.',
-			'Here is the whole app, from A to Z, recorded live.'
-		]
+		lines: ['This is TexInk, the whole app from A to Z.']
 	},
-	app('landing', 'The website', 'tex.ink', [
-		'It all starts at tex dot ink.',
-		'No installation, no credit card. Just your browser.'
-	]),
+	{
+		...app('landing', 'The website', 'tex.ink', [
+			'It all starts at tex dot ink.',
+			'No installation, no credit card. Just your browser.'
+		]),
+		camera: 'free'
+	},
 	app('signin', 'Sign in', 'auth.tex.ink', [
 		'Sign in with your account, protected by two-step verification.'
 	]),
@@ -43,15 +42,21 @@ export const SCENES = [
 		'Every TeX Live package is available.',
 		'Describe what you need in plain words, and add the package in one click.'
 	]),
-	app('compile', 'Compile', 'Sandboxed builds', [
-		'Compile, and the PDF appears in seconds. Each build runs in its own sandbox.',
-		'Control-click a line to find it in the PDF.'
-	]),
-	app('errors', 'Errors', 'Explain and fix', [
-		'Made a mistake? The log points straight to it.',
-		'Ask the AI to explain the error in plain language,',
-		'or let it fix the line for you, and compile again.'
-	]),
+	{
+		...app('compile', 'Compile', 'Sandboxed builds', [
+			'Compile, and the PDF appears in seconds. Each build runs in its own sandbox.',
+			'Control-click a line to find it in the PDF.'
+		]),
+		cams: [{ t: 0, rect: { x: 820, y: 0, width: 620, height: 700 } }]
+	},
+	{
+		...app('errors', 'Errors', 'Explain and fix', [
+			'Made a mistake? The log points straight to it.',
+			'Ask the AI to explain the error in plain language,',
+			'or let it fix the line for you, and compile again.'
+		]),
+		cams: [{ t: 0, rect: { x: 140, y: 300, width: 700, height: 260 } }]
+	},
 	app('agent', 'The agent', 'AI assistant', [
 		'Now, the assistant.',
 		'Ask for a whole introduction.',
@@ -105,9 +110,15 @@ export const SCENES = [
 	app('models', 'Your models', 'Models and your own key', [
 		'Pick the model for each job, or bring your own OpenRouter key.'
 	]),
-	app('teams', 'Teams', 'Workspaces for a lab', [
-		'Teams share projects, templates, and one plan for the whole lab.'
-	]),
+	{
+		...app('teams', 'Teams', 'Workspaces for a lab', [
+			'Teams share projects, templates, and one plan for the whole lab.'
+		]),
+		cams: [
+			{ t: 0, rect: { x: 130, y: 20, width: 1060, height: 520 } },
+			{ t: 3.5, rect: { x: 470, y: 320, width: 500, height: 270 } }
+		]
+	},
 	app('plans', 'Plans', 'Free, Pro and more', [
 		'Start free, and upgrade monthly or yearly when you need more.'
 	]),
@@ -131,4 +142,69 @@ export const SCENES = [
 		lines: ['TexInk. LaTeX, written together.', 'Start free, at tex dot ink.']
 	},
 	{ id: 'end', kind: 'end', title: '', lines: [], min: 3.5 }
+];
+
+// The vertical ad (build.mjs --short): six moments, the camera close on the action.
+// window = the part of the take to play, cams = camera moves (take time, page pixels).
+export const SHORT_SCENES = [
+	{
+		id: 's-agent',
+		take: 'agent',
+		title: 'TexInk',
+		window: [10, 30],
+		cams: [
+			{ t: 10, rect: { x: 1000, y: 30, width: 440, height: 530 } },
+			{ t: 19, rect: { x: 110, y: 250, width: 640, height: 650 } }
+		],
+		lines: ['An AI agent that writes your LaTeX paper, live, while you watch.']
+	},
+	{
+		id: 's-errors',
+		take: 'errors',
+		title: 'Fix errors',
+		window: [8, 26],
+		cams: [
+			{ t: 8, rect: { x: 860, y: 590, width: 580, height: 300 } },
+			{ t: 13.4, rect: { x: 380, y: 230, width: 680, height: 440 } },
+			{ t: 19, rect: { x: 380, y: 290, width: 680, height: 320 } },
+			{ t: 23.6, rect: { x: 140, y: 300, width: 700, height: 260 } }
+		],
+		lines: ['A compile error? It explains it, and fixes it in one click.']
+	},
+	{
+		id: 's-figure',
+		take: 'figure',
+		title: 'Figures',
+		window: [36, 57.5],
+		cams: [{ t: 36, rect: { x: 380, y: 85, width: 680, height: 725 } }],
+		lines: ['Describe a chart in plain words. It draws it in TikZ.']
+	},
+	{
+		id: 's-collab',
+		take: 'collab',
+		title: 'Together',
+		window: [1, 9.5],
+		lines: ['Write with your co-authors, in real time.']
+	},
+	{
+		id: 's-compile',
+		take: 'compile',
+		title: 'Compile',
+		window: [6.5, 13.5],
+		cams: [{ t: 6.5, rect: { x: 912, y: 92, width: 528, height: 551 } }],
+		lines: ['Your PDF, in seconds.']
+	},
+	{
+		id: 's-phone',
+		take: 'phone',
+		title: 'Anywhere',
+		lines: ['Even on your phone.']
+	},
+	{
+		id: 's-end',
+		kind: 'end',
+		title: '',
+		lines: ['TexInk. Start free, at tex dot ink.'],
+		min: 3
+	}
 ];
