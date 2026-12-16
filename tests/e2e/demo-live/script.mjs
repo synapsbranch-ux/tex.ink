@@ -130,10 +130,6 @@ export const SCENES = [
 	]),
 	app('phone', 'On your phone', 'Responsive', ['And it all works on your phone, too.']),
 	app('dark', 'Dark mode', 'Preferences', ['Light or dark, as you like.']),
-	app('admin', 'Admin', 'Admin console', [
-		'Behind the scenes, an admin console',
-		'shows users, compile workers, AI usage, plans and the audit trail.'
-	]),
 	{
 		id: 'outro',
 		kind: 'hero',
@@ -175,8 +171,8 @@ export const SHORT_SCENES = [
 		id: 's-figure',
 		take: 'figure',
 		title: 'Figures',
-		window: [36, 57.5],
-		cams: [{ t: 36, rect: { x: 380, y: 85, width: 680, height: 725 } }],
+		window: [41.5, 57.5],
+		cams: [{ t: 41.5, rect: { x: 380, y: 85, width: 680, height: 725 } }],
 		lines: ['Describe a chart in plain words. It draws it in TikZ.']
 	},
 	{

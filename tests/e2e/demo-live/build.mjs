@@ -34,7 +34,7 @@ const W = LAND ? 1920 : 1080;
 const H = LAND ? 1080 : 1920;
 const VOICE = { model: 'elevenlabs/eleven-v3', voice: 'jessica' };
 const ASSETS = new URL('./assets/', import.meta.url).pathname;
-const WORK = `${OUT}build/`;
+const WORK = `${OUT}build${LAND ? '-16x9' : SHORT ? '-short' : ''}/`;
 mkdirSync(WORK, { recursive: true });
 mkdirSync(`${OUT}voice`, { recursive: true });
 
