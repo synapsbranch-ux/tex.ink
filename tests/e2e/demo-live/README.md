@@ -13,7 +13,8 @@ style: pixel titles, captions lit word by word, a narrator, music.
    OpenRouter text-to-speech (ElevenLabs v3, voice "jessica", cached in
    `demo-output/live/voice/`), times each take to its narration, draws the
    frames in Chromium and mixes the voice over the ducked music. Output:
-   `demo-output/live/texink-demo.mp4`.
+   `demo-output/live/texink-demo.mp4` (vertical 1080×1920). Add `--landscape`
+   for the 1920×1080 YouTube cut (`texink-demo-16x9.mp4`).
 
 Accounts come from `DEMO_USERS` (default
 `/mnt/project-files/deploy/demo-users.json`: login, password, TOTP secret per

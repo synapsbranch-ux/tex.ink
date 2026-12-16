@@ -18,12 +18,17 @@ const opt = (name, dflt) => {
 	return i >= 0 ? args[i + 1] : dflt;
 };
 const ONLY = opt('only', '')?.split(',').filter(Boolean) ?? [];
-const FILE = opt('out', `${OUT}texink-demo.mp4`);
+const FILE = opt(
+	'out',
+	`${OUT}texink-demo${process.argv.includes('--landscape') ? '-16x9' : ''}.mp4`
+);
 const WORKERS = Number(opt('workers', '3'));
 const MUSIC = opt('music', process.env.DEMO_MUSIC ?? '');
 const FPS = 30;
-const W = 1080;
-const H = 1920;
+// --landscape: 1920x1080 for YouTube, the caption beside the app.
+const LAND = args.includes('--landscape');
+const W = LAND ? 1920 : 1080;
+const H = LAND ? 1080 : 1920;
 const VOICE = { model: 'elevenlabs/eleven-v3', voice: 'jessica' };
 const ASSETS = new URL('./assets/', import.meta.url).pathname;
 const WORK = `${OUT}build/`;
@@ -190,9 +195,9 @@ writeFileSync(
 );
 
 // ------------------------------------------------------------------ camera
-const CARD_W = 920;
-const CARD_MIN_H = 520;
-const CARD_MAX_H = 840;
+const CARD_W = LAND ? 1100 : 920;
+const CARD_MIN_H = LAND ? 520 : 520;
+const CARD_MAX_H = LAND ? 650 : 840;
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const lerp = (a, b, k) => a + (b - a) * k;
 const lerpRect = (r, s, k) => ({
@@ -341,6 +346,24 @@ body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:var(--bg);co
 #end .name{position:absolute;left:0;right:0;top:980px;font-family:Pixel;font-size:120px;letter-spacing:.04em}
 #end .tag{position:absolute;left:0;right:0;top:1140px;font-family:Jakarta;font-weight:500;font-size:40px;line-height:1.4;color:#fff}
 #end .url{position:absolute;left:0;right:0;top:1300px;font-family:Mono;font-size:30px;letter-spacing:.2em;color:#dfe6ff}
+${
+	LAND
+		? `
+#head{top:56px}
+#title{top:132px;font-size:112px}
+#caption{left:80px;right:auto;width:600px;top:330px;font-size:46px}
+#stage{left:740px;top:290px}
+#below{left:80px;right:auto;width:600px;top:640px;flex-direction:column;gap:18px}
+#right{text-align:left}
+#foot{bottom:34px;font-size:16px}
+#hero .big{left:740px;top:520px;font-size:240px}
+#end img{top:250px;width:200px;height:200px;margin-left:-100px}
+#end .name{top:490px}
+#end .tag{top:640px}
+#end .url{top:790px}
+`
+		: ''
+}
 </style></head><body>
 <div id="main">
 <div id="head"><div class="brand"><img src="${logo}"><span class="mono" style="color:var(--ink);font-size:24px">SynapsBranch</span></div><span class="mono" style="color:var(--ink);font-size:24px">TexInk · A to Z</span></div>
