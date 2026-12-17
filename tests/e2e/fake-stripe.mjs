@@ -437,7 +437,9 @@ async function seedHistory({ months = 9, workspaces = [], seed = 7 } = {}) {
 			quantity: seats,
 			metadata: {
 				texink_plan: p.plan,
-				...(person.workspace ? { texink_workspace: person.workspace.id } : {})
+				...(person.workspace
+					? { texink_kind: 'subscription', texink_workspace: person.workspace.id }
+					: {})
 			},
 			trialDays: trial,
 			country: pick(SEED_COUNTRIES),

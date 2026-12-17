@@ -277,6 +277,7 @@ fn invoice_in(o: &Value, failed: bool) -> Option<InvoiceIn> {
         created_at: ts(&o["created"]).unwrap_or_else(OffsetDateTime::now_utc),
         paid_at: ts(&o["status_transitions"]["paid_at"]),
         failed,
+        failed_at: None,
     })
 }
 
@@ -562,6 +563,11 @@ pub async fn backfill(ctx: &ApiContext, b: &BillingService) -> Result<usize, Syn
         let known = f.has_subscription(&sub.id).await?;
         touch(ctx, &sub.customer_id, sub.workspace_id).await?;
         f.upsert_subscription(&sub).await?;
+        // Stripe is the source of truth: a plan whose webhook was missed is
+        // put right on the workspace too.
+        if let Some(state) = texink_billing::SubscriptionState::from_object(&o) {
+            crate::billing::sync_subscription_state(ctx, b, &state).await?;
+        }
         if known {
             let paid = sub.status == "trialing" && f.has_paid(&sub.id).await?;
             history.push((now, sub.id.clone(), contribution_with(&sub, paid)));
@@ -592,7 +598,12 @@ pub async fn backfill(ctx: &ApiContext, b: &BillingService) -> Result<usize, Syn
     }
 
     for o in list("/v1/invoices", vec![]).await? {
-        if let Some(i) = invoice_in(&o, false) {
+        // An open invoice that Stripe already tried to charge has failed.
+        let failed = o["status"] == "open"
+            && (o["attempted"] == true || o["attempt_count"].as_i64().unwrap_or(0) > 0);
+        if let Some(mut i) = invoice_in(&o, failed) {
+            // The import does not know when it failed: about when it was due.
+            i.failed_at = failed.then_some(i.created_at);
             touch(ctx, &i.customer_id, None).await?;
             f.upsert_invoice(&i).await?;
             count += 1;

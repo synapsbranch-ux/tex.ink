@@ -77,6 +77,8 @@ pub struct InvoiceIn {
     pub paid_at: Option<OffsetDateTime>,
     /// The event reports a failed attempt.
     pub failed: bool,
+    /// When it failed, if not now (an import).
+    pub failed_at: Option<OffsetDateTime>,
 }
 
 #[derive(Debug, Clone)]
@@ -644,7 +646,7 @@ impl Finance<'_> {
                  created_at, paid_at, first_failed_at)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
                      $17, $18, $19, $20, $21,
-                     CASE WHEN $22 THEN now() END)
+                     CASE WHEN $22 THEN COALESCE($23, now()) END)
              ON CONFLICT (id) DO UPDATE SET
                 customer_id = EXCLUDED.customer_id,
                 subscription_id = COALESCE(EXCLUDED.subscription_id, stripe_invoices.subscription_id),
@@ -682,7 +684,8 @@ impl Finance<'_> {
             i.period_end,
             i.created_at,
             i.paid_at,
-            i.failed
+            i.failed,
+            i.failed_at
         )
         .execute(self.pool)
         .await?;
@@ -1110,7 +1113,7 @@ impl Finance<'_> {
     /// One subscription with the workspace paying for it.
     pub async fn subscription(&self, id: &str) -> DbResult<Option<(String, Option<Uuid>)>> {
         Ok(sqlx::query!(
-            "SELECT s.customer_id, COALESCE(s.workspace_id, c.workspace_id) AS workspace_id
+            "SELECT s.customer_id AS \"customer_id!\", COALESCE(s.workspace_id, c.workspace_id) AS workspace_id
              FROM stripe_subscriptions s LEFT JOIN stripe_customers c ON c.id = s.customer_id
              WHERE s.id = $1",
             id
@@ -1264,7 +1267,7 @@ impl Finance<'_> {
     /// A charge: (amount, already refunded, currency, workspace).
     pub async fn charge(&self, id: &str) -> DbResult<Option<(i64, i64, String, Option<Uuid>)>> {
         Ok(sqlx::query!(
-            "SELECT ch.amount, ch.amount_refunded, ch.currency, c.workspace_id AS \"workspace_id?\"
+            "SELECT ch.amount AS \"amount!\", ch.amount_refunded AS \"amount_refunded!\", ch.currency AS \"currency!\", c.workspace_id AS \"workspace_id?\"
              FROM stripe_charges ch LEFT JOIN stripe_customers c ON c.id = ch.customer_id
              WHERE ch.id = $1",
             id

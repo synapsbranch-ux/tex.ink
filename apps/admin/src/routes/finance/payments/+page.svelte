@@ -7,7 +7,7 @@
 
 	import BackLink from '#lib/back-link.svelte';
 	import { formatDate, formatDateTime, formatNumber, formatRelative } from '#lib/format.ts';
-	import { formatMoney, statusLabel, statusTone } from '#lib/money.ts';
+	import { formatMoney, planLabel, statusLabel, statusTone } from '#lib/money.ts';
 	import PageHeader from '#lib/page-header.svelte';
 	import Pager from '#lib/pager.svelte';
 	import PayerLink from '#lib/payer-link.svelte';
@@ -387,7 +387,7 @@
 				<tr>
 					<td><PayerLink payer={s.payer} /></td>
 					<td>
-						{s.plan ?? '–'}
+						{planLabel(s.plan, '–')}
 						<span class="text-muted-foreground text-xs">
 							· {s.interval === 'year' ? 'yearly' : 'monthly'}{s.quantity > 1
 								? ` · ${s.quantity} seats`

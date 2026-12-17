@@ -336,7 +336,7 @@
 			empty="No paying customers."
 			rows={data.by_plan.map((s) => ({
 				key: s.key,
-				label: s.key,
+				label: s.key.charAt(0).toUpperCase() + s.key.slice(1),
 				value: s.mrr,
 				detail: `${formatNumber(s.customers)} paying`
 			}))}

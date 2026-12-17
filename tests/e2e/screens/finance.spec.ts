@@ -41,7 +41,7 @@ test('admin finance screenshots', async ({ page, browser, request }) => {
 	// A clean finance mirror, then nine months of history in the fake Stripe.
 	sql(`TRUNCATE stripe_mrr_movements, stripe_refunds, stripe_disputes, stripe_charges,
 	     stripe_invoices, stripe_subscriptions, stripe_customers, stripe_payouts;
-	     UPDATE stripe_sync_state SET backfilled_at = NULL, events_until = NULL, running_until = NULL`);
+	     UPDATE stripe_sync_state SET backfilled_at = NULL, running_until = NULL`);
 	await request.post(`${stripe}/_test/reset`);
 	const seeded = await request.post(`${stripe}/_test/seed`, {
 		data: {
@@ -67,11 +67,11 @@ test('admin finance screenshots', async ({ page, browser, request }) => {
 	await page.getByRole('link', { name: 'Payments' }).first().click();
 	await page.waitForTimeout(1000);
 	await page.screenshot({ path: `${dir}/3-failed-payments.png` });
-	await page.getByRole('tab', { name: 'Payments' }).click();
+	await page.getByRole('tab', { name: 'Payments', exact: true }).click();
 	await page.waitForTimeout(800);
 	await page.screenshot({ path: `${dir}/4-payments.png` });
 	await page.getByRole('button', { name: 'Refund' }).first().click();
-	await page.getByLabel('Reason', { exact: true }).fill('Charged twice, support ticket 5120');
+	await page.getByLabel('Reason, for the audit log').fill('Charged twice, support ticket 5120');
 	await page.waitForTimeout(300);
 	await page.screenshot({ path: `${dir}/5-refund.png` });
 	await page.keyboard.press('Escape');

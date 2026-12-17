@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT ch.amount, ch.amount_refunded, ch.currency, c.workspace_id AS \"workspace_id?\"\n             FROM stripe_charges ch LEFT JOIN stripe_customers c ON c.id = ch.customer_id\n             WHERE ch.id = $1",
+  "query": "SELECT ch.amount AS \"amount!\", ch.amount_refunded AS \"amount_refunded!\", ch.currency AS \"currency!\", c.workspace_id AS \"workspace_id?\"\n             FROM stripe_charges ch LEFT JOIN stripe_customers c ON c.id = ch.customer_id\n             WHERE ch.id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "amount",
+        "name": "amount!",
         "type_info": "Int8",
         "origin": {
           "Table": {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "amount_refunded",
+        "name": "amount_refunded!",
         "type_info": "Int8",
         "origin": {
           "Table": {
@@ -27,7 +27,7 @@
       },
       {
         "ordinal": 2,
-        "name": "currency",
+        "name": "currency!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -54,11 +54,11 @@
       ]
     },
     "nullable": [
-      false,
-      false,
-      false,
+      true,
+      true,
+      true,
       true
     ]
   },
-  "hash": "d984c223b6ec407fdd68d4552ebfea129aa02b836f27e1ef57a11a802b593459"
+  "hash": "b23442c3adbd62d3dca012c31732b3530a2b14d8cad202853471a9f082541e5c"
 }

@@ -80,3 +80,9 @@ export function statusTone(status: string): 'default' | 'secondary' | 'destructi
 		return 'destructive';
 	return 'outline';
 }
+
+/** A plan id as people read it: `pro` → `Pro`. */
+export function planLabel(plan: string | null | undefined, fallback = 'Plan'): string {
+	if (!plan) return fallback;
+	return plan.charAt(0).toUpperCase() + plan.slice(1);
+}

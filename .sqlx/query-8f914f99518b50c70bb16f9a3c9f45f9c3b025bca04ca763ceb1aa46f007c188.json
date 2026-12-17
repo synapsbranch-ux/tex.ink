@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.customer_id, COALESCE(s.workspace_id, c.workspace_id) AS workspace_id\n             FROM stripe_subscriptions s LEFT JOIN stripe_customers c ON c.id = s.customer_id\n             WHERE s.id = $1",
+  "query": "SELECT s.customer_id AS \"customer_id!\", COALESCE(s.workspace_id, c.workspace_id) AS workspace_id\n             FROM stripe_subscriptions s LEFT JOIN stripe_customers c ON c.id = s.customer_id\n             WHERE s.id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "customer_id",
+        "name": "customer_id!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -27,9 +27,9 @@
       ]
     },
     "nullable": [
-      false,
+      true,
       null
     ]
   },
-  "hash": "3473cc40e1df2c8b417410392514cf8968c4a24848926ca77d91aacb23e36099"
+  "hash": "8f914f99518b50c70bb16f9a3c9f45f9c3b025bca04ca763ceb1aa46f007c188"
 }

@@ -4,7 +4,7 @@
 	import { Alert, AlertDescription, Badge, Button, Skeleton } from '@texink/ui';
 
 	import { formatDate, formatDateTime } from './format.ts';
-	import { formatMoney, statusLabel, statusTone } from './money.ts';
+	import { formatMoney, planLabel, statusLabel, statusTone } from './money.ts';
 	import RefundButton from './refund-button.svelte';
 	import RetryButton from './retry-button.svelte';
 	import { message, session } from './session.svelte.ts';
@@ -149,7 +149,7 @@
 			Earlier: {past
 				.map(
 					(s) =>
-						`${s.plan ?? 'plan'} ${formatDate(s.started_at)} – ${s.ended_at ? formatDate(s.ended_at) : '?'}${s.cancellation_feedback ? ` (${statusLabel(s.cancellation_feedback)})` : ''}`
+						`${planLabel(s.plan)} ${formatDate(s.started_at)} – ${s.ended_at ? formatDate(s.ended_at) : '?'}${s.cancellation_feedback ? ` (${statusLabel(s.cancellation_feedback)})` : ''}`
 				)
 				.join(' · ')}
 		</p>

@@ -14,7 +14,7 @@
 		formatRelative,
 		formatUsd
 	} from '#lib/format.ts';
-	import { formatChange, formatMoney, statusLabel } from '#lib/money.ts';
+	import { formatChange, formatMoney, planLabel, statusLabel } from '#lib/money.ts';
 	import PageHeader from '#lib/page-header.svelte';
 	import PayerLink from '#lib/payer-link.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
@@ -219,7 +219,7 @@
 					<div class="min-w-0">
 						<PayerLink payer={s.payer} />
 						<div class="text-muted-foreground text-xs">
-							{s.plan ?? 'plan'}{s.cancellation_feedback
+							{planLabel(s.plan)}{s.cancellation_feedback
 								? ` · ${statusLabel(s.cancellation_feedback)}`
 								: ''}
 						</div>
@@ -247,7 +247,7 @@
 				<div class="flex items-start justify-between gap-3 border-b py-2 text-sm last:border-0">
 					<div class="min-w-0">
 						<PayerLink payer={s.payer} />
-						<div class="text-muted-foreground text-xs">{s.plan ?? 'plan'}</div>
+						<div class="text-muted-foreground text-xs">{planLabel(s.plan)}</div>
 					</div>
 					<div class="text-muted-foreground shrink-0 text-right text-xs">
 						{s.trial_end ? `trial ends ${formatRelative(s.trial_end)}` : ''}

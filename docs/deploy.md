@@ -239,6 +239,31 @@ plans table and plan switches happen by cancelling and upgrading again.
 payment. In Stripe's subscription settings, set failed payments to cancel the
 subscription once retries are exhausted.
 
+### Finance in the admin console
+
+The admin console's Finance, Payments and customer Billing pages read a local
+copy of Stripe (customers, subscriptions, invoices, payments, refunds,
+disputes, payouts) kept by the same webhook endpoint. Add these events to it
+as well, or simply choose "all events": `customer.created`,
+`customer.updated`, `customer.deleted`, `customer.subscription.paused`,
+`customer.subscription.resumed`, `invoice.created`, `invoice.finalized`,
+`invoice.updated`, `invoice.voided`, `invoice.marked_uncollectible`,
+`charge.succeeded`, `charge.failed`, `charge.refunded`, `charge.updated`,
+`charge.captured`, `charge.refund.updated`, `refund.created`,
+`refund.updated`, `refund.failed`, `charge.dispute.created`,
+`charge.dispute.updated`, `charge.dispute.closed`, `payout.created`,
+`payout.updated`, `payout.paid` and `payout.failed` (the full list is
+`EVENT_TYPES` in `crates/api/src/finance.rs`).
+
+The first `finance.sync` job (every 15 minutes, or "Sync with Stripe" on the
+Finance page) imports the whole Stripe history and rebuilds the MRR history
+from it; later runs replay events from Stripe's events API (kept 30 days), so
+a missed webhook is caught up. Fees come from each payment's balance
+transaction. The secret key needs read access to these objects and write
+access to subscriptions, invoices and refunds for the operator actions
+(change plan, cancel, refund, retry a payment); every action is written to
+the admin audit log with its reason.
+
 ## Landing site
 
 `apps/landing` builds to static files in `apps/landing/build` (`pnpm --filter @texink/landing build`); serve them from any static host or CDN at the public domain, with `.html` files answered for paths without an extension (most hosts do this; with nginx use `try_files $uri $uri.html $uri/ =404`). Set these when building:
