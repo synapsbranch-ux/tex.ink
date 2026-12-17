@@ -608,6 +608,7 @@ pub async fn invite(
     texink_entitlements::resolve_for_workspace(&ctx.db, id)
         .await?
         .require(Feature::TeamFeatures)?;
+    super::lifetime::check_team_seats(&ctx, id, true).await?;
     let email = Mailer::parse_address(&body.email)
         .map_err(|_| ApiError::new(ErrorCode::BadRequest, "enter one valid email address"))?;
     if ctx
@@ -799,6 +800,7 @@ async fn join(
     invitation: TeamInvitation,
 ) -> Result<Json<JoinedTeam>, ApiError> {
     let me = principal.user_id();
+    super::lifetime::check_team_seats(ctx, invitation.workspace_id, false).await?;
     ctx.db.teams().accept_invitation(&invitation, me).await?;
     if let Err(error) = ctx
         .db

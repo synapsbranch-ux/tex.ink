@@ -376,6 +376,95 @@
         ]
       }
     },
+    "/api/v1/admin/lifetime": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lifetime deal sales and every licence.",
+        "operationId": "admin_lifetime_report",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLifetimeReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/lifetime/{id}/revoke": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Ends a licence now (fraud, abuse, support), optionally paying part or\nall of it back on Stripe.",
+        "operationId": "admin_revoke_lifetime",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeLifetimeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlements"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "tags": [
@@ -1014,6 +1103,51 @@
         ]
       }
     },
+    "/api/v1/admin/users/{id}/lifetime": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "A user's lifetime licences and the workspaces one can be granted to.",
+        "operationId": "admin_user_lifetime",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserLifetime"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/workers": {
       "get": {
         "tags": [
@@ -1196,6 +1330,70 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workspaces/{id}/lifetime": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Gives a workspace a lifetime licence for free. Solo goes to a personal\naccount, Duo and Team to a team; seats stack up to 10.",
+        "operationId": "admin_grant_lifetime",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantLifetimeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlements"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1574,6 +1772,26 @@
             "bearer": []
           }
         ]
+      }
+    },
+    "/api/v1/lifetime/offer": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "The lifetime offer: tiers, prices and how many licences are left. Public.",
+        "operationId": "get_offer",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifetimeOffer"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/links/{token}": {
@@ -2638,6 +2856,147 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/lifetime": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "The lifetime licences the caller bought or that cover their workspaces.",
+        "operationId": "my_licenses",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLifetime"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/lifetime/checkout": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Starts Stripe Checkout for a lifetime licence (one payment).",
+        "operationId": "lifetime_checkout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifetimeCheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectUrl"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/lifetime/{id}/refund": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Refunds a licence the caller bought, in full, within the refund window.",
+        "operationId": "refund_license",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLifetime"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -10659,6 +11018,176 @@
         },
         "additionalProperties": false
       },
+      "AdminLifetimeReport": {
+        "type": "object",
+        "required": [
+          "sold",
+          "cap",
+          "remaining",
+          "granted",
+          "active",
+          "refunded",
+          "revenue_cents",
+          "refunded_cents",
+          "currency",
+          "licenses"
+        ],
+        "properties": {
+          "active": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cap": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "granted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Licences given by hand and still active."
+          },
+          "licenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLifetimeRow"
+            },
+            "description": "The 500 most recent licences."
+          },
+          "refunded": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refunded_cents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revenue_cents": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Money taken, before refunds, in cents."
+          },
+          "sold": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Licences bought and not refunded (counted against the cap)."
+          }
+        }
+      },
+      "AdminLifetimeRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "tier",
+          "status",
+          "source",
+          "seats",
+          "workspace_id",
+          "workspace_name",
+          "personal",
+          "amount_cents",
+          "credit_cents",
+          "refunded_cents",
+          "currency",
+          "created_at"
+        ],
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "buyer_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buyer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "credit_cents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "end_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "personal": {
+            "type": "boolean"
+          },
+          "refundable_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "End of the buyer's full-refund window."
+          },
+          "refunded_cents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "source": {
+            "type": "string",
+            "description": "`stripe` (bought) or `admin` (granted)."
+          },
+          "status": {
+            "type": "string",
+            "description": "`active`, `upgraded`, `refunded` or `revoked`."
+          },
+          "tier": {
+            "$ref": "#/components/schemas/LifetimeTier"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_name": {
+            "type": "string"
+          }
+        }
+      },
       "AdminProjectDetail": {
         "type": "object",
         "required": [
@@ -10846,6 +11375,28 @@
             "type": "string",
             "format": "uuid",
             "description": "The personal workspace, target of plan and credit grants."
+          }
+        }
+      },
+      "AdminUserLifetime": {
+        "type": "object",
+        "required": [
+          "targets",
+          "licenses"
+        ],
+        "properties": {
+          "licenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLifetimeRow"
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifetimeTarget"
+            },
+            "description": "Where a licence can go: the personal account, then the teams the\nuser runs."
           }
         }
       },
@@ -13387,6 +13938,31 @@
         },
         "additionalProperties": false
       },
+      "GrantLifetimeBody": {
+        "type": "object",
+        "required": [
+          "tier",
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit log (partner deal, giveaway, support...)."
+          },
+          "tier": {
+            "$ref": "#/components/schemas/LifetimeTier"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The person the licence is for (shown as its holder)."
+          }
+        },
+        "additionalProperties": false
+      },
       "GrantRow": {
         "type": "object",
         "description": "A manual plan grant, revoked ones included.",
@@ -13652,6 +14228,269 @@
           "warning",
           "typesetting"
         ]
+      },
+      "LifetimeCheckoutRequest": {
+        "type": "object",
+        "required": [
+          "tier"
+        ],
+        "properties": {
+          "team_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The team the licence is for (Duo and Team). Solo always goes to the\ncaller's personal account."
+          },
+          "tier": {
+            "$ref": "#/components/schemas/LifetimeTier"
+          },
+          "upgrade_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "An active licence to upgrade: only the difference is paid, and the\nold licence ends when the new one starts."
+          }
+        },
+        "additionalProperties": false
+      },
+      "LifetimeLicenseView": {
+        "type": "object",
+        "required": [
+          "id",
+          "tier",
+          "tier_name",
+          "status",
+          "source",
+          "seats",
+          "workspace_id",
+          "workspace_name",
+          "personal",
+          "amount_cents",
+          "total_paid_cents",
+          "refunded_cents",
+          "currency",
+          "created_at",
+          "can_refund",
+          "upgrades"
+        ],
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Paid for this licence, in cents (after an upgrade's credit)."
+          },
+          "can_refund": {
+            "type": "boolean",
+            "description": "The caller bought it and the refund window is open."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personal": {
+            "type": "boolean"
+          },
+          "refundable_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Last day of the full refund."
+          },
+          "refunded_cents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "source": {
+            "type": "string",
+            "description": "`stripe` (bought) or `admin` (given by TexInk)."
+          },
+          "status": {
+            "type": "string",
+            "description": "`active`, `upgraded`, `refunded` or `revoked`."
+          },
+          "tier": {
+            "$ref": "#/components/schemas/LifetimeTier"
+          },
+          "tier_name": {
+            "type": "string"
+          },
+          "total_paid_cents": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Paid in total for this licence and the ones it replaced."
+          },
+          "upgrades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifetimeTier"
+            },
+            "description": "Higher tiers the caller can upgrade it to."
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_name": {
+            "type": "string"
+          }
+        }
+      },
+      "LifetimeOffer": {
+        "type": "object",
+        "required": [
+          "available",
+          "currency",
+          "cap",
+          "remaining",
+          "refund_days",
+          "max_seats",
+          "tiers"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Licences can be bought now (payments set up, offer open, not sold out)."
+          },
+          "cap": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Most licences sold; 0 when the offer is closed."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "max_seats": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Most seats one workspace can stack."
+          },
+          "refund_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Days a licence can be refunded in full.",
+            "minimum": 0
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifetimeTierInfo"
+            }
+          }
+        }
+      },
+      "LifetimeTarget": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "personal"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "personal": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LifetimeTier": {
+        "type": "string",
+        "description": "The lifetime deal tiers. Each is a one-time payment for a plan that\nlasts the life of the product; tiers stack on one workspace.",
+        "enum": [
+          "solo",
+          "duo",
+          "team"
+        ]
+      },
+      "LifetimeTierInfo": {
+        "type": "object",
+        "description": "One lifetime tier as shown on pricing pages.",
+        "required": [
+          "tier",
+          "name",
+          "price_cents",
+          "seats",
+          "storage_bytes",
+          "ai_credits_monthly",
+          "images_monthly",
+          "compile_timeout_secs",
+          "team_features",
+          "priority_support",
+          "for_teams"
+        ],
+        "properties": {
+          "ai_credits_monthly": {
+            "type": "integer",
+            "format": "int32",
+            "description": "AI credits each month, per seat."
+          },
+          "compile_timeout_secs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "for_teams": {
+            "type": "boolean",
+            "description": "Bought for a team workspace (Duo, Team) rather than a personal one."
+          },
+          "images_monthly": {
+            "type": "integer",
+            "format": "int32",
+            "description": "AI images each month, per seat."
+          },
+          "name": {
+            "type": "string"
+          },
+          "price_cents": {
+            "type": "integer",
+            "format": "int32",
+            "description": "One-time price in cents."
+          },
+          "priority_support": {
+            "type": "boolean"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32",
+            "description": "People the licence covers."
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Storage for the workspace."
+          },
+          "team_features": {
+            "type": "boolean"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/LifetimeTier"
+          }
+        }
       },
       "LinkBody": {
         "type": "object",
@@ -14096,6 +14935,20 @@
           "workspace_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "MyLifetime": {
+        "type": "object",
+        "required": [
+          "licenses"
+        ],
+        "properties": {
+          "licenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifetimeLicenseView"
+            }
           }
         }
       },
@@ -15086,6 +15939,32 @@
               },
               "reason": {
                 "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "One or more lifetime licences, stacked.",
+            "required": [
+              "tier",
+              "licenses",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lifetime"
+                ]
+              },
+              "licenses": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Active licences on the workspace."
+              },
+              "tier": {
+                "type": "string",
+                "description": "The highest tier held: `solo`, `duo` or `team`."
               }
             }
           }
@@ -16342,6 +17221,26 @@
             "description": "Paths that changed."
           }
         }
+      },
+      "RevokeLifetimeBody": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "refund_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Cents to pay back on Stripe (e.g. prorated); nothing when absent."
+          }
+        },
+        "additionalProperties": false
       },
       "RoleBody": {
         "type": "object",

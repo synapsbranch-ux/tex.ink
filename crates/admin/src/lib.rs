@@ -4,6 +4,8 @@
 //! signed in with a second factor ([`texink_auth::Principal::require_admin`]).
 //! Every change is written to the admin audit log.
 
+pub mod lifetime;
+
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};

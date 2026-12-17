@@ -103,6 +103,7 @@ where
         .merge(routes::zotero::router())
         .merge(routes::print::router())
         .merge(routes::billing::router())
+        .merge(routes::lifetime::router())
         .merge(routes::teams::router())
         .merge(routes::institutions::router())
         .merge(routes::sharing::router())
@@ -249,6 +250,10 @@ where
         routes::billing::get_billing,
         routes::billing::start_checkout,
         routes::billing::open_portal,
+        routes::lifetime::get_offer,
+        routes::lifetime::my_licenses,
+        routes::lifetime::lifetime_checkout,
+        routes::lifetime::refund_license,
         routes::institutions::list_domains,
         routes::institutions::add_domain,
         routes::institutions::verify_domain,
@@ -454,6 +459,12 @@ where
         routes::billing::SubscriptionView,
         routes::billing::CheckoutRequest,
         routes::billing::RedirectUrl,
+        routes::lifetime::LifetimeOffer,
+        routes::lifetime::LifetimeTierInfo,
+        routes::lifetime::LifetimeLicenseView,
+        routes::lifetime::MyLifetime,
+        routes::lifetime::LifetimeCheckoutRequest,
+        texink_entitlements::LifetimeTier,
         routes::institutions::JoinPolicy,
         routes::institutions::DomainView,
         routes::institutions::AddDomain,

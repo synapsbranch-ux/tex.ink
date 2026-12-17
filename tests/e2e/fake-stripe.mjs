@@ -271,7 +271,7 @@ const server = createServer(async (req, res) => {
 					id: id('re'),
 					idempotency: key,
 					payment_intent: f.payment_intent,
-					amount: paid.amount_total,
+					amount: f.amount ? Number(f.amount) : paid.amount_total,
 					status: 'succeeded'
 				};
 				refunds.push(refund);

@@ -69,6 +69,7 @@ pub fn build_router(state: AppState) -> Router {
     let api_context = api_context(&state);
     let api = texink_api::router(api_context.clone())
         .merge(texink_admin::router().with_state(api_context.clone()))
+        .merge(texink_admin::lifetime::router().with_state(api_context.clone()))
         .route(
             "/openapi.json",
             get(|| async { Json(crate::openapi::document()) }),

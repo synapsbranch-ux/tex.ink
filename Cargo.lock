@@ -3991,6 +3991,7 @@ dependencies = [
  "texink-config",
  "texink-contracts",
  "texink-db",
+ "texink-entitlements",
  "texink-integrations",
  "texink-jobs",
  "texink-mcp",

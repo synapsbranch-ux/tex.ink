@@ -46,6 +46,7 @@ uuid.workspace = true
 regex.workspace = true
 rmcp = { version = "3.13", default-features = false, features = ["client", "transport-streamable-http-client-reqwest"] }
 texink-compiler.workspace = true
+texink-entitlements.workspace = true
 texink-texlive.workspace = true
 reqwest.workspace = true
 tempfile.workspace = true

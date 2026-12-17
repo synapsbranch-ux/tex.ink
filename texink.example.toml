@@ -86,6 +86,8 @@ stripe_webhook_secret = ""
 # stripe_api_url = "https://api.stripe.com"
 # Days a plan holds after a failed payment, before it falls back to Free.
 # grace_days = 7
+# lifetime_cap = 600
+# lifetime_refund_days = 60
 # Currency of plan prices that have no Stripe price id below.
 # currency = "usd"
 

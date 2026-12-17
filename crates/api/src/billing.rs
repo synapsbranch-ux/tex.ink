@@ -21,6 +21,10 @@ pub struct BillingService {
     pub prices: BTreeMap<String, String>,
     pub currency: String,
     pub grace_days: u32,
+    /// Most lifetime licences sold; 0 closes the offer.
+    pub lifetime_cap: i64,
+    /// Days during which a lifetime licence can be refunded in full.
+    pub lifetime_refund_days: u32,
 }
 
 impl std::fmt::Debug for BillingService {

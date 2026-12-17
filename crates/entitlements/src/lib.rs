@@ -6,6 +6,7 @@
 use serde::Serialize;
 use texink_contracts::{ApiError, ErrorCode};
 use texink_db::billing::{PlanGrant, Subscription, SubscriptionStatus};
+use texink_db::lifetime::LifetimeLicense;
 use texink_db::plans::PlanLimits;
 use texink_db::{Db, DbResult};
 use time::OffsetDateTime;
@@ -13,6 +14,76 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 pub const FREE_PLAN: &str = "free";
+
+/// Most seats lifetime licences give one workspace, stacked.
+pub const LIFETIME_MAX_SEATS: i32 = 10;
+
+/// The lifetime deal tiers. Each is a one-time payment for a plan that
+/// lasts the life of the product; tiers stack on one workspace.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, serde::Deserialize, ToSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum LifetimeTier {
+    Solo,
+    Duo,
+    Team,
+}
+
+impl LifetimeTier {
+    pub const ALL: [Self; 3] = [Self::Solo, Self::Duo, Self::Team];
+
+    pub fn parse(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|t| t.code() == code)
+    }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Solo => "solo",
+            Self::Duo => "duo",
+            Self::Team => "team",
+        }
+    }
+
+    /// The `plan_limits` row the tier resolves to.
+    pub fn plan(self) -> &'static str {
+        match self {
+            Self::Solo => "lifetime_solo",
+            Self::Duo => "lifetime_duo",
+            Self::Team => "lifetime_team",
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Solo => "Solo",
+            Self::Duo => "Duo",
+            Self::Team => "Team",
+        }
+    }
+
+    pub fn seats(self) -> i32 {
+        match self {
+            Self::Solo => 1,
+            Self::Duo => 3,
+            Self::Team => 10,
+        }
+    }
+
+    /// The one-time price, in US cents.
+    pub fn price_cents(self) -> i32 {
+        match self {
+            Self::Solo => 6_900,
+            Self::Duo => 13_900,
+            Self::Team => 24_900,
+        }
+    }
+
+    /// Duo and Team are for a team workspace; Solo for a personal one.
+    pub fn for_teams(self) -> bool {
+        self != Self::Solo
+    }
+}
 
 /// Where the effective plan comes from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -39,6 +110,13 @@ pub enum PlanSource {
         #[serde(with = "time::serde::rfc3339::option")]
         #[schema(value_type = Option<String>, format = DateTime)]
         ends_at: Option<OffsetDateTime>,
+    },
+    /// One or more lifetime licences, stacked.
+    Lifetime {
+        /// The highest tier held: `solo`, `duo` or `team`.
+        tier: String,
+        /// Active licences on the workspace.
+        licenses: i32,
     },
 }
 
@@ -154,6 +232,53 @@ pub fn resolve(
     grants: &[PlanGrant],
     now: OffsetDateTime,
 ) -> Option<Entitlements> {
+    resolve_with_lifetime(plans, subscriptions, grants, &[], now)
+}
+
+/// What a workspace's active lifetime licences add up to: the highest tier,
+/// the stacked seats (at most [`LIFETIME_MAX_SEATS`]) and storage.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LifetimeStack {
+    pub tier: LifetimeTier,
+    pub seats: i32,
+    pub storage_bytes: i64,
+    pub licenses: i32,
+}
+
+pub fn lifetime_stack(plans: &[PlanLimits], licenses: &[LifetimeLicense]) -> Option<LifetimeStack> {
+    let tiers: Vec<LifetimeTier> = licenses
+        .iter()
+        .filter(|l| l.status == "active")
+        .filter_map(|l| LifetimeTier::parse(&l.tier))
+        .collect();
+    let tier = tiers.iter().copied().max()?;
+    let storage = |t: LifetimeTier| {
+        plans
+            .iter()
+            .find(|p| p.plan == t.plan())
+            .map_or(0, |p| p.storage_bytes)
+    };
+    Some(LifetimeStack {
+        tier,
+        seats: tiers
+            .iter()
+            .map(|t| t.seats())
+            .sum::<i32>()
+            .min(LIFETIME_MAX_SEATS),
+        storage_bytes: tiers.iter().map(|t| storage(*t)).sum(),
+        licenses: i32::try_from(tiers.len()).unwrap_or(i32::MAX),
+    })
+}
+
+/// [`resolve`], with the workspace's lifetime licences as one more
+/// candidate.
+pub fn resolve_with_lifetime(
+    plans: &[PlanLimits],
+    subscriptions: &[Subscription],
+    grants: &[PlanGrant],
+    lifetimes: &[LifetimeLicense],
+    now: OffsetDateTime,
+) -> Option<Entitlements> {
     let find = |name: &str| plans.iter().find(|p| p.plan == name);
     // (plan, seats, tie-break, source); a higher tie-break wins on equal rank.
     let mut candidates: Vec<(&PlanLimits, i32, u8, PlanSource)> = Vec::new();
@@ -194,6 +319,20 @@ pub fn resolve(
             ));
         }
     }
+    let stack = lifetime_stack(plans, lifetimes);
+    if let Some(stack) = &stack
+        && let Some(plan) = find(stack.tier.plan())
+    {
+        candidates.push((
+            plan,
+            stack.seats,
+            1,
+            PlanSource::Lifetime {
+                tier: stack.tier.code().to_owned(),
+                licenses: stack.licenses,
+            },
+        ));
+    }
     if let Some(free) = find(FREE_PLAN) {
         candidates.push((free, 1, 0, PlanSource::Default));
     }
@@ -204,7 +343,15 @@ pub fn resolve(
     candidates
         .into_iter()
         .max_by_key(|(plan, seats, tie, _)| (rank(plan, *seats), *tie))
-        .map(|(plan, seats, _, source)| apply(plan, seats, source))
+        .map(|(plan, seats, _, source)| {
+            let lifetime = matches!(source, PlanSource::Lifetime { .. });
+            let mut e = apply(plan, seats, source);
+            if lifetime && let Some(stack) = &stack {
+                // Stacked licences add their storage up.
+                e.storage_bytes = e.storage_bytes.max(stack.storage_bytes);
+            }
+            e
+        })
 }
 
 fn apply(plan: &PlanLimits, seats: i32, source: PlanSource) -> Entitlements {
@@ -241,8 +388,15 @@ fn apply(plan: &PlanLimits, seats: i32, source: PlanSource) -> Entitlements {
 /// Resolves the entitlements of a workspace from the database.
 pub async fn resolve_for_workspace(db: &Db, workspace_id: Uuid) -> Result<Entitlements, ApiError> {
     let (plans, subscriptions, grants) = load(db, workspace_id).await?;
-    resolve(&plans, &subscriptions, &grants, OffsetDateTime::now_utc())
-        .ok_or_else(|| ApiError::internal("plan_limits has no free plan"))
+    let lifetimes = db.lifetime().active_for(workspace_id).await?;
+    resolve_with_lifetime(
+        &plans,
+        &subscriptions,
+        &grants,
+        &lifetimes,
+        OffsetDateTime::now_utc(),
+    )
+    .ok_or_else(|| ApiError::internal("plan_limits has no free plan"))
 }
 
 /// Resolves the entitlements of a user's personal workspace.
@@ -417,6 +571,89 @@ mod tests {
             resolve(&plans(), &[], &[expired], NOW).unwrap().plan,
             "free"
         );
+    }
+
+    fn lifetime(tier: &str, status: &str) -> LifetimeLicense {
+        LifetimeLicense {
+            id: Uuid::nil(),
+            workspace_id: Uuid::nil(),
+            buyer_id: None,
+            tier: tier.into(),
+            source: "stripe".into(),
+            status: status.into(),
+            amount_cents: 0,
+            credit_cents: 0,
+            refunded_cents: 0,
+            currency: "usd".into(),
+            upgraded_from: None,
+            stripe_session_id: None,
+            stripe_payment_intent: None,
+            note: None,
+            granted_by: None,
+            activated_at: None,
+            ended_at: None,
+            end_reason: None,
+            created_at: NOW,
+        }
+    }
+
+    fn lifetime_plans() -> Vec<PlanLimits> {
+        let mut all = plans();
+        for (name, per_seat, storage) in [
+            ("lifetime_solo", false, 5),
+            ("lifetime_duo", true, 15),
+            ("lifetime_team", true, 50),
+        ] {
+            let mut p = plan(name, 3000, per_seat);
+            p.storage_bytes = storage;
+            p.storage_bytes_per_seat = 0;
+            all.push(p);
+        }
+        all
+    }
+
+    #[test]
+    fn lifetime_licences_stack_up_to_ten_seats() {
+        let plans = lifetime_plans();
+        let e =
+            resolve_with_lifetime(&plans, &[], &[], &[lifetime("solo", "active")], NOW).unwrap();
+        assert_eq!(e.plan, "lifetime_solo");
+        assert_eq!(e.storage_bytes, 5);
+        let e = resolve_with_lifetime(
+            &plans,
+            &[],
+            &[],
+            &[
+                lifetime("duo", "active"),
+                lifetime("duo", "active"),
+                lifetime("solo", "refunded"),
+            ],
+            NOW,
+        )
+        .unwrap();
+        assert_eq!(e.plan, "lifetime_duo");
+        assert_eq!(e.seats, 6);
+        assert_eq!(e.storage_bytes, 30);
+        assert_eq!(
+            e.source,
+            PlanSource::Lifetime {
+                tier: "duo".into(),
+                licenses: 2
+            }
+        );
+        let e = resolve_with_lifetime(
+            &plans,
+            &[],
+            &[],
+            &[lifetime("team", "active"), lifetime("duo", "active")],
+            NOW,
+        )
+        .unwrap();
+        assert_eq!(e.plan, "lifetime_team");
+        assert_eq!(e.seats, LIFETIME_MAX_SEATS);
+        let none =
+            resolve_with_lifetime(&plans, &[], &[], &[lifetime("team", "revoked")], NOW).unwrap();
+        assert_eq!(none.plan, "free");
     }
 
     #[test]
