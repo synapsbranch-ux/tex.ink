@@ -6,6 +6,7 @@ import CpuIcon from '@lucide/svelte/icons/cpu';
 import CreditCardIcon from '@lucide/svelte/icons/credit-card';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import GaugeIcon from '@lucide/svelte/icons/gauge';
+import InfinityIcon from '@lucide/svelte/icons/infinity';
 import LayersIcon from '@lucide/svelte/icons/layers';
 import MegaphoneIcon from '@lucide/svelte/icons/megaphone';
 import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
@@ -25,6 +26,7 @@ export interface NavItem {
 		| '/ai'
 		| '/workers'
 		| '/plans'
+		| '/lifetime'
 		| '/banners'
 		| '/audit';
 	label: string;
@@ -62,6 +64,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 			{ href: '/ai', label: 'AI usage', icon: GaugeIcon },
 			{ href: '/workers', label: 'Compile workers', icon: CpuIcon },
 			{ href: '/plans', label: 'Plans', icon: LayersIcon },
+			{ href: '/lifetime', label: 'Lifetime deals', icon: InfinityIcon },
 			{ href: '/banners', label: 'Banners', icon: MegaphoneIcon },
 			{ href: '/audit', label: 'Audit log', icon: ScrollTextIcon }
 		]

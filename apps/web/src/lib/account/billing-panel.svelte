@@ -92,6 +92,10 @@
 			const end = formatDate(s.current_period_end);
 			return s.cancel_at_period_end ? `Ends on ${end}.` : `Renews on ${end}.`;
 		}
+		if (s.kind === 'lifetime')
+			return s.licenses > 1
+				? `Lifetime licence (${s.licenses} stacked). Paid once, no renewals.`
+				: 'Lifetime licence. Paid once, no renewals.';
 		return s.ends_at ? `Granted until ${formatDate(s.ends_at)}.` : 'Granted by TexInk.';
 	});
 
