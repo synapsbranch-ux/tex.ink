@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.number, t.user_id, t.email, t.name, t.subject, t.status, t.priority,\n                      t.channel, t.assignee_id, a.email AS \"assignee_email?\",\n                      t.created_at, t.updated_at, t.last_customer_at, t.last_admin_at, t.closed_at,\n                      (SELECT count(*) FROM support_messages m\n                        WHERE m.ticket_id = t.id AND m.kind <> 'internal') AS \"messages!\",\n                      COALESCE((SELECT left(m.body, $7) FROM support_messages m\n                        WHERE m.ticket_id = t.id AND m.kind <> 'internal'\n                        ORDER BY m.created_at DESC LIMIT 1), '') AS \"preview!\",\n                      count(*) OVER () AS \"total!\"\n               FROM support_tickets t\n               LEFT JOIN users a ON a.id = t.assignee_id\n               WHERE ($1::text IS NULL OR t.status = $1)\n                 AND ($2::text IS NULL OR t.subject ILIKE $2 OR t.email ILIKE $2\n                      OR t.name ILIKE $2 OR t.number = $8\n                      OR EXISTS (SELECT 1 FROM support_messages m\n                                 WHERE m.ticket_id = t.id AND m.body ILIKE $2))\n                 AND ($3::uuid IS NULL OR t.assignee_id = $3)\n                 AND (NOT $4 OR t.assignee_id IS NULL)\n                 AND ($5::uuid IS NULL OR t.user_id = $5)\n               ORDER BY\n                 CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END\n                   * CASE WHEN t.status = 'open' THEN 1 ELSE 0 END,\n                 CASE WHEN t.status = 'open' THEN t.last_customer_at END ASC NULLS LAST,\n                 t.updated_at DESC\n               LIMIT $6 OFFSET $9",
+  "query": "SELECT t.id, t.number, t.user_id, t.email, t.name, t.subject, t.status, t.priority,\n                      t.channel, t.category, t.assignee_id, a.email AS \"assignee_email?\",\n                      t.created_at, t.updated_at, t.last_customer_at, t.last_admin_at, t.closed_at,\n                      (SELECT count(*) FROM support_messages m\n                        WHERE m.ticket_id = t.id AND m.kind <> 'internal') AS \"messages!\",\n                      COALESCE((SELECT left(m.body, $7) FROM support_messages m\n                        WHERE m.ticket_id = t.id AND m.kind <> 'internal'\n                        ORDER BY m.created_at DESC LIMIT 1), '') AS \"preview!\",\n                      count(*) OVER () AS \"total!\"\n               FROM support_tickets t\n               LEFT JOIN users a ON a.id = t.assignee_id\n               WHERE ($1::text IS NULL OR t.status = $1)\n                 AND ($2::text IS NULL OR t.subject ILIKE $2 OR t.email ILIKE $2\n                      OR t.name ILIKE $2 OR t.number = $8\n                      OR EXISTS (SELECT 1 FROM support_messages m\n                                 WHERE m.ticket_id = t.id AND m.body ILIKE $2))\n                 AND ($3::uuid IS NULL OR t.assignee_id = $3)\n                 AND (NOT $4 OR t.assignee_id IS NULL)\n                 AND ($5::uuid IS NULL OR t.user_id = $5)\n                 AND ($10::text IS NULL OR t.category = $10)\n               ORDER BY\n                 CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END\n                   * CASE WHEN t.status = 'open' THEN 1 ELSE 0 END,\n                 CASE WHEN t.status = 'open' THEN t.last_customer_at END ASC NULLS LAST,\n                 t.updated_at DESC\n               LIMIT $6 OFFSET $9",
   "describe": {
     "columns": [
       {
@@ -104,6 +104,17 @@
       },
       {
         "ordinal": 9,
+        "name": "category",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "support_tickets",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
         "name": "assignee_id",
         "type_info": "Uuid",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "assignee_email?",
         "type_info": "Text",
         "origin": {
@@ -125,7 +136,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "updated_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -147,7 +158,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
         "name": "last_customer_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -158,7 +169,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 15,
         "name": "last_admin_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -169,7 +180,7 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 16,
         "name": "closed_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -180,19 +191,19 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 17,
         "name": "messages!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 17,
+        "ordinal": 18,
         "name": "preview!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 18,
+        "ordinal": 19,
         "name": "total!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -208,7 +219,8 @@
         "Int8",
         "Int4",
         "Int8",
-        "Int8"
+        "Int8",
+        "Text"
       ]
     },
     "nullable": [
@@ -217,6 +229,7 @@
       true,
       false,
       true,
+      false,
       false,
       false,
       false,
@@ -233,5 +246,5 @@
       null
     ]
   },
-  "hash": "1a8ae36b22d55a5e9ff852ad4863307b095e9cff4aec74835ef2314b26781dfb"
+  "hash": "01e74ef292568aac7147db908cc23ccd36573f52882dde6fa11e80168701822a"
 }

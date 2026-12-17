@@ -1558,6 +1558,28 @@ impl Finance<'_> {
                  SELECT n.created_at, 'note', 'Note', left(n.body, 200), NULL, NULL, NULL,
                         false
                  FROM customer_notes n WHERE n.user_id = $1 OR n.workspace_id = $2
+                 UNION ALL
+                 SELECT r.created_at, 'nps', 'Gave NPS ' || r.score || '/10', r.comment, NULL,
+                        NULL, NULL, r.score <= 6
+                 FROM nps_responses r WHERE r.user_id = $1
+                 UNION ALL
+                 SELECT f.created_at, 'cancel',
+                        CASE f.outcome WHEN 'canceled' THEN 'Canceled the plan'
+                                       WHEN 'paused' THEN 'Paused instead of canceling'
+                                       WHEN 'discounted' THEN 'Took a discount to stay'
+                                       ELSE 'Started to cancel, then kept the plan' END,
+                        replace(f.reason, '_', ' ') || COALESCE(': ' || f.detail, ''),
+                        NULL, NULL, NULL, f.outcome = 'canceled'
+                 FROM cancel_feedback f WHERE f.user_id = $1
+                 UNION ALL
+                 SELECT ls.sent_at, 'email', 'Email: ' || replace(ls.kind, '_', ' '), NULL,
+                        NULL, NULL, NULL, false
+                 FROM lifecycle_sends ls WHERE ls.user_id = $1
+                 UNION ALL
+                 SELECT cs.sent_at, 'email', 'Email: ' || c.name, c.subject, NULL, NULL, NULL,
+                        false
+                 FROM campaign_sends cs JOIN campaigns c ON c.id = cs.campaign_id
+                 WHERE cs.user_id = $1 AND cs.state = 'sent' AND cs.sent_at IS NOT NULL
                ) t
                ORDER BY at DESC
                LIMIT $3"#,

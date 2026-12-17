@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT at AS \"at!\", kind AS \"kind!\", title AS \"title!\", detail, amount, currency,\n                      link, alert AS \"alert!\"\n               FROM (\n                 SELECT u.created_at AS at, 'account' AS kind, 'Signed up' AS title,\n                        u.email AS detail, NULL::bigint AS amount, NULL::text AS currency,\n                        NULL::text AS link, false AS alert\n                 FROM users u WHERE u.id = $1\n                 UNION ALL\n                 SELECT u.banned_at, 'account', 'Banned', u.ban_reason, NULL, NULL, NULL, true\n                 FROM users u WHERE u.id = $1 AND u.banned_at IS NOT NULL\n                 UNION ALL\n                 SELECT d.day::timestamptz + interval '12 hours', 'activity', 'Used the app',\n                        NULL, NULL, NULL, NULL, false\n                 FROM user_activity_days d\n                 WHERE d.user_id = $1 AND d.day > (now() AT TIME ZONE 'UTC')::date - 60\n                 UNION ALL\n                 SELECT p.created_at, 'project', 'Created a project', p.name, NULL, NULL,\n                        p.id::text, false\n                 FROM projects p WHERE p.owner_id = $1 OR p.workspace_id = $2\n                 UNION ALL\n                 SELECT date_trunc('day', c.queued_at) + interval '12 hours', 'compile',\n                        count(*) || CASE WHEN count(*) = 1 THEN ' compile' ELSE ' compiles' END,\n                        CASE WHEN count(*) FILTER (WHERE c.state::text IN ('failed', 'timed_out', 'errored')) > 0\n                             THEN count(*) FILTER (WHERE c.state::text IN ('failed', 'timed_out', 'errored')) || ' failed'\n                        END,\n                        NULL, NULL, NULL, false\n                 FROM compiles c\n                 WHERE (c.requested_by = $1 OR c.workspace_id = $2)\n                   AND c.queued_at > now() - interval '60 days'\n                 GROUP BY date_trunc('day', c.queued_at)\n                 UNION ALL\n                 SELECT date_trunc('day', a.created_at) + interval '12 hours', 'ai',\n                        count(*) || CASE WHEN count(*) = 1 THEN ' AI request' ELSE ' AI requests' END,\n                        round(sum(a.millicredits) / 1000.0, 1) || ' credits',\n                        NULL, NULL, NULL, false\n                 FROM ai_usage a\n                 WHERE (a.user_id = $1 OR a.workspace_id = $2)\n                   AND a.created_at > now() - interval '60 days'\n                 GROUP BY date_trunc('day', a.created_at)\n                 UNION ALL\n                 SELECT e.created_at, 'team', replace(e.action, '_', ' '),\n                        concat_ws(' · ', w.name, e.subject_email, e.detail), NULL, NULL, NULL, false\n                 FROM team_events e JOIN workspaces w ON w.id = e.workspace_id\n                 WHERE e.workspace_id = $2 OR e.subject_user_id = $1\n                 UNION ALL\n                 SELECT m.at, 'billing',\n                        CASE m.kind WHEN 'new' THEN 'Started paying'\n                                    WHEN 'reactivation' THEN 'Came back'\n                                    WHEN 'expansion' THEN 'Upgraded'\n                                    WHEN 'contraction' THEN 'Downgraded'\n                                    ELSE 'Stopped paying' END,\n                        m.plan, m.delta, m.currency, NULL, m.kind = 'churn'\n                 FROM stripe_mrr_movements m JOIN stripe_customers c ON c.id = m.customer_id\n                 WHERE c.workspace_id = $2\n                 UNION ALL\n                 SELECT COALESCE(s.canceled_at, s.synced_at), 'billing',\n                        'Asked to cancel', s.cancellation_reason, NULL, NULL, NULL, true\n                 FROM stripe_subscriptions s JOIN stripe_customers c ON c.id = s.customer_id\n                 WHERE c.workspace_id = $2 AND s.cancel_at_period_end AND s.ended_at IS NULL\n                 UNION ALL\n                 SELECT COALESCE(i.paid_at, i.created_at), 'payment',\n                        CASE WHEN i.status = 'paid' THEN 'Invoice paid'\n                             WHEN i.status = 'open' AND i.first_failed_at IS NOT NULL THEN 'Payment failed'\n                             WHEN i.status = 'open' THEN 'Invoice open'\n                             ELSE 'Invoice ' || i.status END,\n                        i.number,\n                        CASE WHEN i.status = 'paid' THEN i.amount_paid ELSE i.amount_due END,\n                        i.currency, i.hosted_invoice_url,\n                        i.status IN ('uncollectible') OR (i.status = 'open' AND i.first_failed_at IS NOT NULL)\n                 FROM stripe_invoices i JOIN stripe_customers c ON c.id = i.customer_id\n                 WHERE c.workspace_id = $2 AND i.status <> 'draft' AND i.total > 0\n                 UNION ALL\n                 SELECT ch.created_at, 'payment', 'Payment failed', ch.failure_message,\n                        ch.amount, ch.currency, NULL, true\n                 FROM stripe_charges ch JOIN stripe_customers c ON c.id = ch.customer_id\n                 WHERE c.workspace_id = $2 AND ch.status = 'failed' AND ch.invoice_id IS NULL\n                 UNION ALL\n                 SELECT r.created_at, 'refund', 'Refunded', r.reason, r.amount, r.currency, NULL, false\n                 FROM stripe_refunds r JOIN stripe_charges ch ON ch.id = r.charge_id\n                 JOIN stripe_customers c ON c.id = ch.customer_id\n                 WHERE c.workspace_id = $2\n                 UNION ALL\n                 SELECT d.created_at, 'dispute', 'Disputed a payment',\n                        concat_ws(' · ', d.reason, d.status), d.amount, d.currency, NULL, true\n                 FROM stripe_disputes d JOIN stripe_charges ch ON ch.id = d.charge_id\n                 JOIN stripe_customers c ON c.id = ch.customer_id\n                 WHERE c.workspace_id = $2\n                 UNION ALL\n                 SELECT g.created_at, 'admin', 'AI credits granted', g.reason,\n                        NULL, NULL, NULL, false\n                 FROM ai_credit_grants g WHERE g.workspace_id = $2\n                 UNION ALL\n                 SELECT g.created_at, 'admin', 'Plan granted: ' || g.plan, g.reason,\n                        NULL, NULL, NULL, false\n                 FROM plan_grants g WHERE g.workspace_id = $2\n                 UNION ALL\n                 SELECT a.created_at, 'admin', replace(a.action, '.', ' '),\n                        'by ' || a.actor_email, NULL, NULL, NULL, false\n                 FROM admin_audit a\n                 WHERE (a.target_kind = 'user' AND a.target_id = $1::text)\n                    OR (a.target_kind IN ('workspace', 'team') AND a.target_id = $2::text)\n                 UNION ALL\n                 SELECT st.created_at, 'support',\n                        'Asked support #' || st.number, st.subject, NULL, NULL,\n                        st.id::text, st.status = 'open'\n                 FROM support_tickets st WHERE st.user_id = $1\n                 UNION ALL\n                 SELECT n.created_at, 'note', 'Note', left(n.body, 200), NULL, NULL, NULL,\n                        false\n                 FROM customer_notes n WHERE n.user_id = $1 OR n.workspace_id = $2\n                 UNION ALL\n                 SELECT r.created_at, 'nps', 'Gave NPS ' || r.score || '/10', r.comment, NULL,\n                        NULL, NULL, r.score <= 6\n                 FROM nps_responses r WHERE r.user_id = $1\n                 UNION ALL\n                 SELECT f.created_at, 'cancel',\n                        CASE f.outcome WHEN 'canceled' THEN 'Canceled the plan'\n                                       WHEN 'paused' THEN 'Paused instead of canceling'\n                                       WHEN 'discounted' THEN 'Took a discount to stay'\n                                       ELSE 'Started to cancel, then kept the plan' END,\n                        replace(f.reason, '_', ' ') || COALESCE(': ' || f.detail, ''),\n                        NULL, NULL, NULL, f.outcome = 'canceled'\n                 FROM cancel_feedback f WHERE f.user_id = $1\n                 UNION ALL\n                 SELECT ls.sent_at, 'email', 'Email: ' || replace(ls.kind, '_', ' '), NULL,\n                        NULL, NULL, NULL, false\n                 FROM lifecycle_sends ls WHERE ls.user_id = $1\n                 UNION ALL\n                 SELECT cs.sent_at, 'email', 'Email: ' || c.name, c.subject, NULL, NULL, NULL,\n                        false\n                 FROM campaign_sends cs JOIN campaigns c ON c.id = cs.campaign_id\n                 WHERE cs.user_id = $1 AND cs.state = 'sent' AND cs.sent_at IS NOT NULL\n               ) t\n               ORDER BY at DESC\n               LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "detail",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "amount",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "link",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "alert!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "785e2f797be0929ee621f849f305219ed09f82e69cd324e6c7dcd79999dc4aa9"
+}

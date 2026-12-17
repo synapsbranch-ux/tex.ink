@@ -5,6 +5,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use lettre::message::header::{Header, HeaderName, HeaderValue};
 use lettre::message::{Mailbox, MultiPart};
 use lettre::transport::smtp::AsyncSmtpTransport;
 use lettre::{AsyncFileTransport, AsyncTransport, Message, Tokio1Executor};
@@ -106,7 +107,7 @@ impl Mailer {
     }
 
     pub async fn send(&self, email: Email) -> Result<(), MailError> {
-        self.send_with_reply_to(email, None).await
+        self.send_with(email, None, None).await
     }
 
     /// Sends with a Reply-To address, so answers reach someone (support).
@@ -114,6 +115,17 @@ impl Mailer {
         &self,
         email: Email,
         reply_to: Option<&str>,
+    ) -> Result<(), MailError> {
+        self.send_with(email, reply_to, None).await
+    }
+
+    /// Sends with an optional Reply-To and an optional one-click
+    /// unsubscribe address (RFC 8058), for emails people opted into.
+    pub async fn send_with(
+        &self,
+        email: Email,
+        reply_to: Option<&str>,
+        unsubscribe_url: Option<&str>,
     ) -> Result<(), MailError> {
         let reply_to: Option<Mailbox> = match reply_to.map(str::trim).filter(|r| !r.is_empty()) {
             Some(r) => Some(
@@ -141,6 +153,11 @@ impl Mailer {
         if let Some(reply_to) = reply_to {
             builder = builder.reply_to(reply_to);
         }
+        if let Some(url) = unsubscribe_url {
+            builder = builder
+                .header(ListUnsubscribe(format!("<{url}>")))
+                .header(ListUnsubscribePost);
+        }
         let message = builder
             .subject(email.subject)
             .multipart(MultiPart::alternative_plain_html(email.text, email.html))
@@ -164,6 +181,42 @@ impl Mailer {
             tracing::warn!(%error, "an email could not be sent");
         }
         result
+    }
+}
+
+/// `List-Unsubscribe: <url>`.
+#[derive(Clone)]
+struct ListUnsubscribe(String);
+
+impl Header for ListUnsubscribe {
+    fn name() -> HeaderName {
+        HeaderName::new_from_ascii_str("List-Unsubscribe")
+    }
+
+    fn parse(s: &str) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+        Ok(Self(s.to_owned()))
+    }
+
+    fn display(&self) -> HeaderValue {
+        HeaderValue::new(Self::name(), self.0.clone())
+    }
+}
+
+/// `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+#[derive(Clone)]
+struct ListUnsubscribePost;
+
+impl Header for ListUnsubscribePost {
+    fn name() -> HeaderName {
+        HeaderName::new_from_ascii_str("List-Unsubscribe-Post")
+    }
+
+    fn parse(_: &str) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+        Ok(Self)
+    }
+
+    fn display(&self) -> HeaderValue {
+        HeaderValue::new(Self::name(), "List-Unsubscribe=One-Click".into())
     }
 }
 

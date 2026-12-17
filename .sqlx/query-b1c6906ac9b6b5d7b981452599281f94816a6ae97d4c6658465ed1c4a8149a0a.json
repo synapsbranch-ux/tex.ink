@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.number, t.user_id, t.email, t.name, t.subject, t.status, t.priority,\n                      t.channel, t.assignee_id, a.email AS \"assignee_email?\", t.context,\n                      t.created_at, t.updated_at, t.last_customer_at, t.last_admin_at, t.closed_at,\n                      (SELECT count(*) FROM support_messages m\n                        WHERE m.ticket_id = t.id AND m.kind <> 'internal') AS \"messages!\"\n               FROM support_tickets t\n               LEFT JOIN users a ON a.id = t.assignee_id\n               WHERE t.id = $1",
+  "query": "SELECT t.id AS \"id!\", t.number AS \"number!\", t.user_id, t.email AS \"email!\", t.name,\n                      t.subject AS \"subject!\", t.status AS \"status!\", t.priority AS \"priority!\",\n                      t.channel AS \"channel!\", t.category AS \"category!\", t.assignee_id,\n                      a.email AS \"assignee_email?\", t.context AS \"context!\",\n                      t.created_at AS \"created_at!\", t.updated_at AS \"updated_at!\",\n                      t.last_customer_at AS \"last_customer_at!\", t.last_admin_at, t.closed_at,\n                      (SELECT count(*) FROM support_messages m\n                        WHERE m.ticket_id = t.id AND m.kind <> 'internal') AS \"messages!\"\n               FROM support_tickets t\n               LEFT JOIN users a ON a.id = t.assignee_id\n               WHERE t.id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "id!",
         "type_info": "Uuid",
         "origin": {
           "Table": {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "number",
+        "name": "number!",
         "type_info": "Int8",
         "origin": {
           "Table": {
@@ -38,7 +38,7 @@
       },
       {
         "ordinal": 3,
-        "name": "email",
+        "name": "email!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -60,7 +60,7 @@
       },
       {
         "ordinal": 5,
-        "name": "subject",
+        "name": "subject!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -71,7 +71,7 @@
       },
       {
         "ordinal": 6,
-        "name": "status",
+        "name": "status!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -82,7 +82,7 @@
       },
       {
         "ordinal": 7,
-        "name": "priority",
+        "name": "priority!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -93,7 +93,7 @@
       },
       {
         "ordinal": 8,
-        "name": "channel",
+        "name": "channel!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -104,6 +104,17 @@
       },
       {
         "ordinal": 9,
+        "name": "category!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "support_tickets",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
         "name": "assignee_id",
         "type_info": "Uuid",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "assignee_email?",
         "type_info": "Text",
         "origin": {
@@ -125,8 +136,8 @@
         }
       },
       {
-        "ordinal": 11,
-        "name": "context",
+        "ordinal": 12,
+        "name": "context!",
         "type_info": "Jsonb",
         "origin": {
           "Table": {
@@ -136,8 +147,8 @@
         }
       },
       {
-        "ordinal": 12,
-        "name": "created_at",
+        "ordinal": 13,
+        "name": "created_at!",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -147,8 +158,8 @@
         }
       },
       {
-        "ordinal": 13,
-        "name": "updated_at",
+        "ordinal": 14,
+        "name": "updated_at!",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -158,8 +169,8 @@
         }
       },
       {
-        "ordinal": 14,
-        "name": "last_customer_at",
+        "ordinal": 15,
+        "name": "last_customer_at!",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -169,7 +180,7 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 16,
         "name": "last_admin_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -180,7 +191,7 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 17,
         "name": "closed_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -191,7 +202,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 18,
         "name": "messages!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -203,25 +214,26 @@
       ]
     },
     "nullable": [
-      false,
-      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
       true,
       false,
       true,
-      false,
-      false,
-      false,
-      false,
       true,
       true,
-      false,
-      false,
-      false,
-      false,
+      true,
       true,
       true,
       null
     ]
   },
-  "hash": "6cc5053160ce35362c3835baa7fcb80058f05bc18f01049dd87dd0aa337486c7"
+  "hash": "b1c6906ac9b6b5d7b981452599281f94816a6ae97d4c6658465ed1c4a8149a0a"
 }

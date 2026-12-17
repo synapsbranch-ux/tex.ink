@@ -45,6 +45,7 @@ pub fn api_context(state: &AppState) -> texink_api::ApiContext {
             .trim_end_matches('/')
             .to_owned(),
         support: texink_api::support::SupportSettings::from_config(&state.config().support),
+        crm: state.config().crm.clone(),
     }
 }
 

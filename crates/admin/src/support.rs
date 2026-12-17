@@ -54,6 +54,9 @@ fn not_found() -> ApiError {
     ApiError::not_found("conversation")
 }
 
+/// What a conversation can be about.
+pub(crate) const CATEGORIES: [&str; 4] = ["question", "bug", "feature", "billing"];
+
 // --- inbox ------------------------------------------------------------------------
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -67,6 +70,8 @@ pub struct SupportListQuery {
     pub assignee: Option<String>,
     /// One customer's conversations.
     pub user: Option<Uuid>,
+    /// `question`, `bug`, `feature` or `billing`.
+    pub category: Option<String>,
     pub page: Option<i64>,
 }
 
@@ -88,6 +93,7 @@ pub async fn list_tickets(
         assignee: (q.assignee.as_deref() == Some("me")).then(|| principal.user_id()),
         unassigned: q.assignee.as_deref() == Some("none"),
         user_id: q.user,
+        category: q.category.filter(|c| CATEGORIES.contains(&c.as_str())),
     };
     Ok(Json(
         ctx.db
@@ -285,6 +291,8 @@ pub struct SupportTicketChange {
     /// Takes it off whoever had it.
     #[serde(default)]
     pub unassign: bool,
+    /// `question`, `bug`, `feature` or `billing`.
+    pub category: Option<String>,
 }
 
 #[utoipa::path(patch, operation_id = "admin_support_change", path = "/api/v1/admin/support/tickets/{id}", tag = "admin", security(("bearer" = [])),
@@ -308,6 +316,11 @@ pub async fn change_ticket(
     {
         return Err(bad("priority is low, normal, high or urgent"));
     }
+    if let Some(c) = &input.category
+        && !CATEGORIES.contains(&c.as_str())
+    {
+        return Err(bad("category is question, bug, feature or billing"));
+    }
     let assignee = if input.unassign {
         Some(None)
     } else {
@@ -322,6 +335,7 @@ pub async fn change_ticket(
                 status: input.status,
                 priority: input.priority,
                 assignee,
+                category: input.category,
             },
         )
         .await?;

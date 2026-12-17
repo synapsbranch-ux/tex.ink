@@ -376,6 +376,350 @@
         ]
       }
     },
+    "/api/v1/admin/campaigns": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_campaigns",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Campaign"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_create_campaign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_update_campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_delete_campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/send": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Sends the campaign to everyone in it who agreed to product news. Can\nnot be undone; the queue drains a batch a minute.",
+        "operationId": "admin_send_campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendCampaign"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/stop": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Stops a campaign being sent: the emails not yet sent are skipped.",
+        "operationId": "admin_stop_campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/campaigns/{id}/test": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Sends the campaign to the operator only, marked as a test.",
+        "operationId": "admin_test_campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/charges/{id}/refund": {
       "post": {
         "tags": [
@@ -418,6 +762,100 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/feedback": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_feedback",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOverview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/cancellations": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_cancel_list",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CancelFeedback"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/nps": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_nps_list",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_NpsResponse"
                 }
               }
             }
@@ -965,6 +1403,118 @@
         ]
       }
     },
+    "/api/v1/admin/lifecycle": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_lifecycle",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/lifecycle/{kind}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_change_lifecycle",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/lifecycle/{kind}/test": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_test_lifecycle",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/lifetime": {
       "get": {
         "tags": [
@@ -1419,6 +1969,274 @@
         ]
       }
     },
+    "/api/v1/admin/segments": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_segments",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Segment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_create_segment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/segments/export.csv": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Everyone a filter matches, as CSV.",
+        "operationId": "admin_export_segment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentPreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/segments/preview": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The customers a filter matches, a page at a time.",
+        "operationId": "admin_preview_segment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentPreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentPreview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/segments/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_segment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_delete_segment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_change_segment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/stats": {
       "get": {
         "tags": [
@@ -1606,6 +2424,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "`question`, `bug`, `feature` or `billing`.",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -2098,6 +2925,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/crm": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_user_crm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCrm"
                 }
               }
             }
@@ -2823,6 +3685,121 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClientConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/email/preferences/{token}": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "operationId": "crm_link_preferences",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPreferences"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "crm"
+        ],
+        "operationId": "crm_set_link_preferences",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailPreferencesChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPreferences"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/email/unsubscribe/{token}": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "One-click unsubscribe from mail clients (RFC 8058): no more product\nnews.",
+        "operationId": "crm_one_click_unsubscribe",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -3698,6 +4675,68 @@
         ]
       }
     },
+    "/api/v1/me/billing/cancel": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Cancels the caller's plan at the end of the period, or takes the offer\nto stay, and records why.",
+        "operationId": "crm_cancel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/billing/checkout": {
       "post": {
         "tags": [
@@ -3791,6 +4830,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/billing/resume": {
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Takes back a cancellation before the period ends.",
+        "operationId": "crm_resume",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/billing/retention": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "What the cancel dialog can offer.",
+        "operationId": "crm_retention",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionOptions"
                 }
               }
             }
@@ -3904,6 +5011,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/email-preferences": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "The caller's email choices.",
+        "operationId": "crm_my_preferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailPreferences"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "crm"
+        ],
+        "operationId": "crm_set_my_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailPreferencesChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailPreferences"
                 }
               }
             }
@@ -4558,6 +5722,65 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/nps": {
+      "get": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Whether to ask the caller how likely they are to recommend TexInk.",
+        "operationId": "crm_nps_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NpsStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "crm"
+        ],
+        "summary": "Answers the question, or closes it (it comes back in 90 days).",
+        "operationId": "crm_answer_nps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NpsAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
           "400": {
             "content": {
               "application/json": {
@@ -13720,6 +14943,235 @@
           }
         }
       },
+      "Campaign": {
+        "type": "object",
+        "description": "A campaign in the console.",
+        "required": [
+          "id",
+          "name",
+          "subject",
+          "body",
+          "button",
+          "path",
+          "filter",
+          "status",
+          "recipients",
+          "sent",
+          "failed",
+          "skipped",
+          "created_at"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "button": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/SegmentFilter"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "recipients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "segment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "segment_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sent": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "`draft`, `sending`, `sent` or `canceled`."
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "CampaignDetail": {
+        "type": "object",
+        "description": "A campaign, with how many it would reach now (drafts) or the results.",
+        "required": [
+          "campaign",
+          "matching",
+          "reachable"
+        ],
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/Campaign"
+          },
+          "matching": {
+            "type": "integer",
+            "format": "int64",
+            "description": "For a draft: who matches and who would get it now."
+          },
+          "reachable": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CampaignDraft": {
+        "type": "object",
+        "description": "The editable part of a campaign.",
+        "required": [
+          "name",
+          "subject",
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "button": {
+            "type": "string"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/SegmentFilter"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "segment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The saved segment to send to; else `filter`."
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CancelFeedback": {
+        "type": "object",
+        "description": "A cancellation with its reason.",
+        "required": [
+          "id",
+          "reason",
+          "offer",
+          "outcome",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CancelRequest": {
+        "type": "object",
+        "required": [
+          "reason",
+          "choice"
+        ],
+        "properties": {
+          "choice": {
+            "type": "string",
+            "description": "`cancel` (at the end of the period), `pause`, `discount` (take\nthe offer) or `keep` (changed their mind)."
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "In the person's own words."
+          },
+          "reason": {
+            "type": "string",
+            "description": "One of the reasons from `/me/billing/retention`."
+          }
+        },
+        "additionalProperties": false
+      },
       "CashMonth": {
         "type": "object",
         "description": "Money in one month.",
@@ -14898,6 +16350,49 @@
           }
         }
       },
+      "CustomerCrm": {
+        "type": "object",
+        "description": "A customer's relationship at a glance.",
+        "required": [
+          "email_preferences",
+          "emails",
+          "nps",
+          "cancellations"
+        ],
+        "properties": {
+          "cancellations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CancelFeedback"
+            }
+          },
+          "email_preferences": {
+            "$ref": "#/components/schemas/EmailPreferences"
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentEmail"
+            }
+          },
+          "health": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Health"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NpsResponse"
+            }
+          }
+        }
+      },
       "CustomerNote": {
         "type": "object",
         "description": "A note an operator keeps on a customer.",
@@ -15208,6 +16703,49 @@
           }
         }
       },
+      "EmailPreferences": {
+        "type": "object",
+        "description": "Someone's email choices.",
+        "required": [
+          "product_news",
+          "tips"
+        ],
+        "properties": {
+          "product_news": {
+            "type": "boolean"
+          },
+          "product_news_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "tips": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmailPreferencesChange": {
+        "type": "object",
+        "properties": {
+          "product_news": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Product news and offers."
+          },
+          "tips": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Getting-started tips."
+          }
+        },
+        "additionalProperties": false
+      },
       "Entitlements": {
         "type": "object",
         "description": "Effective limits for a workspace, with per-seat values already\nmultiplied out. `None` means unlimited.",
@@ -15479,6 +17017,84 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "FeedbackOverview": {
+        "type": "object",
+        "description": "NPS, why people cancel, and feature requests.",
+        "required": [
+          "nps_responses_90d",
+          "promoters_90d",
+          "passives_90d",
+          "detractors_90d",
+          "nps_months",
+          "recent_nps",
+          "cancel_reasons",
+          "cancel_outcomes",
+          "recent_cancellations",
+          "feature_requests"
+        ],
+        "properties": {
+          "cancel_outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelCount"
+            }
+          },
+          "cancel_reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelCount"
+            },
+            "description": "Over the last 90 days."
+          },
+          "detractors_90d": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "feature_requests": {
+            "$ref": "#/components/schemas/Page_SupportTicket",
+            "description": "Support conversations filed as feature requests."
+          },
+          "nps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "NPS over the last 90 days (−100 to 100); absent without answers."
+          },
+          "nps_months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NpsMonth"
+            },
+            "description": "The last 12 months, oldest first."
+          },
+          "nps_responses_90d": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "passives_90d": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "promoters_90d": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recent_cancellations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CancelFeedback"
+            }
+          },
+          "recent_nps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NpsResponse"
+            }
           }
         }
       },
@@ -16371,6 +17987,54 @@
           }
         }
       },
+      "Health": {
+        "type": "object",
+        "description": "A customer's health score.",
+        "required": [
+          "score",
+          "level",
+          "factors",
+          "computed_at"
+        ],
+        "properties": {
+          "computed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "factors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthFactor"
+            }
+          },
+          "level": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HealthFactor": {
+        "type": "object",
+        "description": "One line explaining a health score.",
+        "required": [
+          "factor",
+          "points"
+        ],
+        "properties": {
+          "factor": {
+            "type": "string",
+            "description": "What it is about, in a few words."
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32",
+            "description": "What it adds to or takes from 100."
+          }
+        }
+      },
       "HealthStatus": {
         "type": "object",
         "required": [
@@ -16578,6 +18242,23 @@
         },
         "additionalProperties": false
       },
+      "LabelCount": {
+        "type": "object",
+        "description": "A count per label.",
+        "required": [
+          "label",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
       "Level": {
         "type": "string",
         "enum": [
@@ -16585,6 +18266,104 @@
           "warning",
           "typesetting"
         ]
+      },
+      "LifecycleChange": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "button": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "LifecycleList": {
+        "type": "object",
+        "required": [
+          "running",
+          "templates"
+        ],
+        "properties": {
+          "running": {
+            "type": "boolean",
+            "description": "Automatic emails are switched on for this installation."
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleTemplate"
+            }
+          }
+        }
+      },
+      "LifecycleTemplate": {
+        "type": "object",
+        "description": "An automatic email as the console shows it.",
+        "required": [
+          "kind",
+          "enabled",
+          "subject",
+          "body",
+          "button",
+          "path",
+          "sent_30d",
+          "updated_at"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "button": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sent_30d": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sent in the last 30 days."
+          },
+          "subject": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "LifetimeCheckoutRequest": {
         "type": "object",
@@ -16925,6 +18704,27 @@
           "edit",
           "public"
         ]
+      },
+      "LinkPreferences": {
+        "type": "object",
+        "description": "Email choices reached from a link in an email.",
+        "required": [
+          "email",
+          "product_news",
+          "tips"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The address, partly hidden: `a…@example.org`."
+          },
+          "product_news": {
+            "type": "boolean"
+          },
+          "tips": {
+            "type": "boolean"
+          }
+        }
       },
       "LinkPreview": {
         "type": "object",
@@ -17551,6 +19351,13 @@
           "body": {
             "type": "string"
           },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`question` (default), `bug`, `feature` (an idea or request) or\n`billing`."
+          },
           "context": {
             "description": "Where the person was: page, project, browser. Kept as is, small."
           },
@@ -17706,6 +19513,108 @@
           },
           "kind": {
             "$ref": "#/components/schemas/NotificationKind"
+          }
+        }
+      },
+      "NpsAnswer": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "score": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "0 to 10. Absent when the person closed the question."
+          }
+        },
+        "additionalProperties": false
+      },
+      "NpsMonth": {
+        "type": "object",
+        "description": "NPS over a period.",
+        "required": [
+          "month",
+          "responses",
+          "promoters",
+          "detractors"
+        ],
+        "properties": {
+          "detractors": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "month": {
+            "type": "string",
+            "description": "First day of the month, `YYYY-MM-01`."
+          },
+          "promoters": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "responses": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NpsResponse": {
+        "type": "object",
+        "description": "An NPS answer.",
+        "required": [
+          "id",
+          "score",
+          "created_at"
+        ],
+        "properties": {
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "NpsStatus": {
+        "type": "object",
+        "required": [
+          "ask"
+        ],
+        "properties": {
+          "ask": {
+            "type": "boolean",
+            "description": "Show the question now."
           }
         }
       },
@@ -17931,6 +19840,72 @@
           "supported": {
             "type": "boolean",
             "description": "Saving a key is possible on this server."
+          }
+        }
+      },
+      "Page_CancelFeedback": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A cancellation with its reason.",
+              "required": [
+                "id",
+                "reason",
+                "offer",
+                "outcome",
+                "created_at"
+              ],
+              "properties": {
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "offer": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "user_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -18418,6 +20393,65 @@
           }
         }
       },
+      "Page_NpsResponse": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "An NPS answer.",
+              "required": [
+                "id",
+                "score",
+                "created_at"
+              ],
+              "properties": {
+                "comment": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "email": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "score": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "user_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Page_ProjectRow": {
         "type": "object",
         "description": "A page of results with the total that matched.",
@@ -18505,6 +20539,95 @@
           }
         }
       },
+      "Page_SegmentMember": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "One customer in a segment.",
+              "required": [
+                "user_id",
+                "email",
+                "display_name",
+                "plan",
+                "canceling",
+                "joined_at",
+                "product_news"
+              ],
+              "properties": {
+                "canceling": {
+                  "type": "boolean"
+                },
+                "country": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "health_level": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "health_score": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                },
+                "joined_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "last_active_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "plan": {
+                  "type": "string",
+                  "description": "Current plan: the live subscription's, else a grant's, else `free`."
+                },
+                "product_news": {
+                  "type": "boolean"
+                },
+                "subscription_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Status of the live subscription, if any."
+                },
+                "user_id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Page_SupportTicket": {
         "type": "object",
         "description": "A page of results with the total that matched.",
@@ -18526,6 +20649,7 @@
                 "status",
                 "priority",
                 "channel",
+                "category",
                 "messages",
                 "preview",
                 "created_at",
@@ -18545,6 +20669,10 @@
                     "null"
                   ],
                   "format": "uuid"
+                },
+                "category": {
+                  "type": "string",
+                  "description": "`question`, `bug`, `feature` (a feature request) or `billing`."
                 },
                 "channel": {
                   "type": "string",
@@ -20624,6 +22752,40 @@
           }
         }
       },
+      "RetentionOptions": {
+        "type": "object",
+        "required": [
+          "can_cancel",
+          "pause_months",
+          "reasons"
+        ],
+        "properties": {
+          "can_cancel": {
+            "type": "boolean",
+            "description": "The caller has a live subscription they can cancel here."
+          },
+          "discount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The discount offered to people for whom the price is the reason,\nas it reads (such as \"30% off your next 3 months\"); absent when\nnone."
+          },
+          "pause_months": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Months a pause lasts; 0 when pausing is not offered.",
+            "minimum": 0
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The reasons to choose from."
+          }
+        }
+      },
       "RetryBody": {
         "type": "object",
         "required": [
@@ -20686,6 +22848,339 @@
           "read",
           "write"
         ]
+      },
+      "Segment": {
+        "type": "object",
+        "description": "A saved segment.",
+        "required": [
+          "id",
+          "name",
+          "filter",
+          "members",
+          "reachable",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/SegmentFilter"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "members": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many customers match now."
+          },
+          "name": {
+            "type": "string"
+          },
+          "reachable": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Of them, how many agreed to product news (campaign recipients)."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SegmentChange": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SegmentFilter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SegmentFilter": {
+        "type": "object",
+        "description": "Which customers a segment holds. Every field narrows the list; empty\nmeans everyone.",
+        "properties": {
+          "active_within_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Used TexInk in the last N days.",
+            "default": null
+          },
+          "canceling": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Their subscription ends at the end of the period.",
+            "default": null
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Billing country, ISO code such as `FR`.",
+            "default": null
+          },
+          "email_domain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Email domain, such as `univ-paris.fr` (subdomains match too).",
+            "default": null
+          },
+          "health": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Health levels: `good`, `watch`, `risk`.",
+            "default": []
+          },
+          "inactive_for_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Has not used TexInk for N days or more.",
+            "default": null
+          },
+          "joined_more_than_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Signed up more than N days ago.",
+            "default": null
+          },
+          "joined_within_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Signed up in the last N days.",
+            "default": null
+          },
+          "open_ticket": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Has a support conversation waiting on us.",
+            "default": null
+          },
+          "paying": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "With a live paid subscription (or without one).",
+            "default": null
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Current plans (`free`, `pro`, …).",
+            "default": []
+          },
+          "product_news": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Agreed to product news (or not).",
+            "default": null
+          },
+          "q": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Words in the email or name.",
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
+      "SegmentInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/SegmentFilter"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SegmentMember": {
+        "type": "object",
+        "description": "One customer in a segment.",
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "plan",
+          "canceling",
+          "joined_at",
+          "product_news"
+        ],
+        "properties": {
+          "canceling": {
+            "type": "boolean"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "health_level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "health_score": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_active_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "plan": {
+            "type": "string",
+            "description": "Current plan: the live subscription's, else a grant's, else `free`."
+          },
+          "product_news": {
+            "type": "boolean"
+          },
+          "subscription_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Status of the live subscription, if any."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SegmentPreview": {
+        "type": "object",
+        "description": "Who a filter matches.",
+        "required": [
+          "reachable",
+          "members"
+        ],
+        "properties": {
+          "members": {
+            "$ref": "#/components/schemas/Page_SegmentMember"
+          },
+          "reachable": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Of `members.total`, those a campaign would reach (they agreed to\nproduct news and have a verified address)."
+          }
+        }
+      },
+      "SegmentPreviewInput": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/SegmentFilter"
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SendCampaign": {
+        "type": "object",
+        "required": [
+          "expected_recipients"
+        ],
+        "properties": {
+          "expected_recipients": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number of recipients the operator saw; the send is refused if\nit changed in between."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SentEmail": {
+        "type": "object",
+        "description": "An email someone got.",
+        "required": [
+          "kind",
+          "sent_at"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "An automatic email's kind, or `campaign:<name>`."
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "SetOwnKey": {
         "type": "object",
@@ -21620,6 +24115,7 @@
           "status",
           "priority",
           "channel",
+          "category",
           "messages",
           "preview",
           "created_at",
@@ -21639,6 +24135,10 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "description": "`question`, `bug`, `feature` (a feature request) or `billing`."
           },
           "channel": {
             "type": "string",
@@ -21725,6 +24225,13 @@
             ],
             "format": "uuid",
             "description": "Gives the conversation to this operator."
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`question`, `bug`, `feature` or `billing`."
           },
           "priority": {
             "type": [

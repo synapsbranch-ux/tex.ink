@@ -124,6 +124,14 @@ impl TestApp {
         self.call(Method::POST, uri, token, Some(body)).await
     }
 
+    pub async fn put(&self, uri: &str, token: Option<&str>, body: Value) -> (StatusCode, Value) {
+        self.call(Method::PUT, uri, token, Some(body)).await
+    }
+
+    pub async fn patch(&self, uri: &str, token: Option<&str>, body: Value) -> (StatusCode, Value) {
+        self.call(Method::PATCH, uri, token, Some(body)).await
+    }
+
     pub async fn delete(&self, uri: &str, token: Option<&str>) -> (StatusCode, Value) {
         self.call(Method::DELETE, uri, token, None).await
     }

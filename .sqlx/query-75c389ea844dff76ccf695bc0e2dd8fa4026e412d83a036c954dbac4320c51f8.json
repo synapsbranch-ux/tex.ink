@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO support_tickets (id, user_id, email, name, subject, channel, context)\n             VALUES ($1, $2, $3, $4, $5, $6, $7)\n             RETURNING number",
+  "query": "INSERT INTO support_tickets (id, user_id, email, name, subject, channel, context, category)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n             RETURNING number",
   "describe": {
     "columns": [
       {
@@ -23,12 +23,13 @@
         "Text",
         "Text",
         "Text",
-        "Jsonb"
+        "Jsonb",
+        "Text"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "9083e249f058a95c6a742f795a6b6aff581cc1c0f0f7f209d3b6a52a703d7f99"
+  "hash": "75c389ea844dff76ccf695bc0e2dd8fa4026e412d83a036c954dbac4320c51f8"
 }

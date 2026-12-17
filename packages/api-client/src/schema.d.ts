@@ -92,6 +92,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_campaigns"];
+        put?: never;
+        post: operations["admin_create_campaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_campaign"];
+        put: operations["admin_update_campaign"];
+        post?: never;
+        delete: operations["admin_delete_campaign"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/campaigns/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sends the campaign to everyone in it who agreed to product news. Can
+         *     not be undone; the queue drains a batch a minute.
+         */
+        post: operations["admin_send_campaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/campaigns/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stops a campaign being sent: the emails not yet sent are skipped. */
+        post: operations["admin_stop_campaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/campaigns/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends the campaign to the operator only, marked as a test. */
+        post: operations["admin_test_campaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/charges/{id}/refund": {
         parameters: {
             query?: never;
@@ -103,6 +189,54 @@ export interface paths {
         put?: never;
         /** Refunds a payment, in full or in part. */
         post: operations["admin_refund_charge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_feedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback/cancellations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_cancel_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback/nps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_nps_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -260,6 +394,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_lifecycle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/lifecycle/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["admin_change_lifecycle"];
+        trace?: never;
+    };
+    "/api/v1/admin/lifecycle/{kind}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_test_lifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/lifetime": {
         parameters: {
             query?: never;
@@ -405,6 +587,72 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_segments"];
+        put?: never;
+        post: operations["admin_create_segment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/segments/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Everyone a filter matches, as CSV. */
+        post: operations["admin_export_segment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/segments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The customers a filter matches, a page at a time. */
+        post: operations["admin_preview_segment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/segments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_segment"];
+        put?: never;
+        post?: never;
+        delete: operations["admin_delete_segment"];
+        options?: never;
+        head?: never;
+        patch: operations["admin_change_segment"];
         trace?: never;
     };
     "/api/v1/admin/stats": {
@@ -600,6 +848,22 @@ export interface paths {
         post: operations["admin_ban_user"];
         /** Lifts a ban. */
         delete: operations["admin_unban_user"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/crm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_user_crm"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -839,6 +1103,42 @@ export interface paths {
         get: operations["client_config"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/preferences/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["crm_link_preferences"];
+        put: operations["crm_set_link_preferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/unsubscribe/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * One-click unsubscribe from mail clients (RFC 8058): no more product
+         *     news.
+         */
+        post: operations["crm_one_click_unsubscribe"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1191,6 +1491,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/billing/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancels the caller's plan at the end of the period, or takes the offer
+         *     to stay, and records why.
+         */
+        post: operations["crm_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/billing/checkout": {
         parameters: {
             query?: never;
@@ -1228,6 +1548,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/billing/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takes back a cancellation before the period ends. */
+        post: operations["crm_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/billing/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the cancel dialog can offer. */
+        get: operations["crm_retention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/dictionary": {
         parameters: {
             query?: never;
@@ -1258,6 +1612,23 @@ export interface paths {
         post?: never;
         /** Removes a word from the caller's personal dictionary. */
         delete: operations["remove_dictionary_word"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/email-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's email choices. */
+        get: operations["crm_my_preferences"];
+        put: operations["crm_set_my_preferences"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1521,6 +1892,24 @@ export interface paths {
         put?: never;
         /** Marks notifications read (all of them without `ids`). */
         post: operations["read_notifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/nps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether to ask the caller how likely they are to recommend TexInk. */
+        get: operations["crm_nps_status"];
+        put?: never;
+        /** Answers the question, or closes it (it comes back in 90 days). */
+        post: operations["crm_answer_nps"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4108,6 +4497,86 @@ export interface components {
             min_pages: number;
             note: string;
         };
+        /** @description A campaign in the console. */
+        Campaign: {
+            body: string;
+            button: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            failed: number;
+            filter: components["schemas"]["SegmentFilter"];
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            path: string;
+            /** Format: int32 */
+            recipients: number;
+            /** Format: uuid */
+            segment_id?: string | null;
+            segment_name?: string | null;
+            /** Format: int64 */
+            sent: number;
+            /** Format: int64 */
+            skipped: number;
+            /** Format: date-time */
+            started_at?: string | null;
+            /** @description `draft`, `sending`, `sent` or `canceled`. */
+            status: string;
+            subject: string;
+        };
+        /** @description A campaign, with how many it would reach now (drafts) or the results. */
+        CampaignDetail: {
+            campaign: components["schemas"]["Campaign"];
+            /**
+             * Format: int64
+             * @description For a draft: who matches and who would get it now.
+             */
+            matching: number;
+            /** Format: int64 */
+            reachable: number;
+        };
+        /** @description The editable part of a campaign. */
+        CampaignDraft: {
+            body: string;
+            button?: string;
+            filter?: components["schemas"]["SegmentFilter"];
+            name: string;
+            path?: string;
+            /**
+             * Format: uuid
+             * @description The saved segment to send to; else `filter`.
+             */
+            segment_id?: string | null;
+            subject: string;
+        };
+        /** @description A cancellation with its reason. */
+        CancelFeedback: {
+            /** Format: date-time */
+            created_at: string;
+            detail?: string | null;
+            email?: string | null;
+            /** Format: uuid */
+            id: string;
+            offer: string;
+            outcome: string;
+            reason: string;
+            /** Format: uuid */
+            user_id?: string | null;
+        };
+        CancelRequest: {
+            /**
+             * @description `cancel` (at the end of the period), `pause`, `discount` (take
+             *     the offer) or `keep` (changed their mind).
+             */
+            choice: string;
+            /** @description In the person's own words. */
+            detail?: string | null;
+            /** @description One of the reasons from `/me/billing/retention`. */
+            reason: string;
+        };
         /** @description Money in one month. */
         CashMonth: {
             /**
@@ -4546,6 +5015,14 @@ export interface components {
             /** Format: int64 */
             movements: number;
         };
+        /** @description A customer's relationship at a glance. */
+        CustomerCrm: {
+            cancellations: components["schemas"]["CancelFeedback"][];
+            email_preferences: components["schemas"]["EmailPreferences"];
+            emails: components["schemas"]["SentEmail"][];
+            health?: components["schemas"]["Health"] | null;
+            nps: components["schemas"]["NpsResponse"][];
+        };
         /** @description A note an operator keeps on a customer. */
         CustomerNote: {
             author_email?: string | null;
@@ -4648,6 +5125,19 @@ export interface components {
             /** Format: int64 */
             recovered_invoices: number;
         };
+        /** @description Someone's email choices. */
+        EmailPreferences: {
+            product_news: boolean;
+            /** Format: date-time */
+            product_news_at?: string | null;
+            tips: boolean;
+        };
+        EmailPreferencesChange: {
+            /** @description Product news and offers. */
+            product_news?: boolean | null;
+            /** @description Getting-started tips. */
+            tips?: boolean | null;
+        };
         /**
          * @description Effective limits for a workspace, with per-seat values already
          *     multiplied out. `None` means unlimited.
@@ -4740,6 +5230,31 @@ export interface components {
             events: components["schemas"]["ActivityEvent"][];
             /** Format: int64 */
             next?: number | null;
+        };
+        /** @description NPS, why people cancel, and feature requests. */
+        FeedbackOverview: {
+            cancel_outcomes: components["schemas"]["LabelCount"][];
+            /** @description Over the last 90 days. */
+            cancel_reasons: components["schemas"]["LabelCount"][];
+            /** Format: int64 */
+            detractors_90d: number;
+            /** @description Support conversations filed as feature requests. */
+            feature_requests: components["schemas"]["Page_SupportTicket"];
+            /**
+             * Format: int32
+             * @description NPS over the last 90 days (−100 to 100); absent without answers.
+             */
+            nps?: number | null;
+            /** @description The last 12 months, oldest first. */
+            nps_months: components["schemas"]["NpsMonth"][];
+            /** Format: int64 */
+            nps_responses_90d: number;
+            /** Format: int64 */
+            passives_90d: number;
+            /** Format: int64 */
+            promoters_90d: number;
+            recent_cancellations: components["schemas"]["CancelFeedback"][];
+            recent_nps: components["schemas"]["NpsResponse"][];
         };
         /** @description A figure to draw, or a figure to change. */
         FigureRequest: {
@@ -5015,6 +5530,25 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
         };
+        /** @description A customer's health score. */
+        Health: {
+            /** Format: date-time */
+            computed_at: string;
+            factors: components["schemas"]["HealthFactor"][];
+            level: string;
+            /** Format: int32 */
+            score: number;
+        };
+        /** @description One line explaining a health score. */
+        HealthFactor: {
+            /** @description What it is about, in a few words. */
+            factor: string;
+            /**
+             * Format: int32
+             * @description What it adds to or takes from 100.
+             */
+            points: number;
+        };
         HealthStatus: {
             status: string;
             version: string;
@@ -5086,8 +5620,42 @@ export interface components {
             /** @description A label; empty or absent clears it. */
             label?: string | null;
         };
+        /** @description A count per label. */
+        LabelCount: {
+            /** Format: int64 */
+            count: number;
+            label: string;
+        };
         /** @enum {string} */
         Level: "error" | "warning" | "typesetting";
+        LifecycleChange: {
+            body?: string | null;
+            button?: string | null;
+            enabled?: boolean | null;
+            path?: string | null;
+            subject?: string | null;
+        };
+        LifecycleList: {
+            /** @description Automatic emails are switched on for this installation. */
+            running: boolean;
+            templates: components["schemas"]["LifecycleTemplate"][];
+        };
+        /** @description An automatic email as the console shows it. */
+        LifecycleTemplate: {
+            body: string;
+            button: string;
+            enabled: boolean;
+            kind: string;
+            path: string;
+            /**
+             * Format: int64
+             * @description Sent in the last 30 days.
+             */
+            sent_30d: number;
+            subject: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         LifetimeCheckoutRequest: {
             /**
              * Format: uuid
@@ -5237,6 +5805,13 @@ export interface components {
         };
         /** @enum {string} */
         LinkKind: "read" | "edit" | "public";
+        /** @description Email choices reached from a link in an email. */
+        LinkPreferences: {
+            /** @description The address, partly hidden: `a…@example.org`. */
+            email: string;
+            product_news: boolean;
+            tips: boolean;
+        };
         LinkPreview: {
             owner_name: string;
             project_name: string;
@@ -5461,6 +6036,11 @@ export interface components {
         NewKind: "folder" | "doc";
         NewSupportTicket: {
             body: string;
+            /**
+             * @description `question` (default), `bug`, `feature` (an idea or request) or
+             *     `billing`.
+             */
+            category?: string | null;
             /** @description Where the person was: page, project, browser. Kept as is, small. */
             context?: unknown;
             subject: string;
@@ -5509,6 +6089,42 @@ export interface components {
             email: boolean;
             in_app: boolean;
             kind: components["schemas"]["NotificationKind"];
+        };
+        NpsAnswer: {
+            comment?: string | null;
+            /**
+             * Format: int32
+             * @description 0 to 10. Absent when the person closed the question.
+             */
+            score?: number | null;
+        };
+        /** @description NPS over a period. */
+        NpsMonth: {
+            /** Format: int64 */
+            detractors: number;
+            /** @description First day of the month, `YYYY-MM-01`. */
+            month: string;
+            /** Format: int64 */
+            promoters: number;
+            /** Format: int64 */
+            responses: number;
+        };
+        /** @description An NPS answer. */
+        NpsResponse: {
+            comment?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            email?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            score: number;
+            /** Format: uuid */
+            user_id?: string | null;
+        };
+        NpsStatus: {
+            /** @description Show the question now. */
+            ask: boolean;
         };
         /** @enum {string} */
         Order: "asc" | "desc";
@@ -5604,6 +6220,24 @@ export interface components {
             server_ai: boolean;
             /** @description Saving a key is possible on this server. */
             supported: boolean;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_CancelFeedback: {
+            items: {
+                /** Format: date-time */
+                created_at: string;
+                detail?: string | null;
+                email?: string | null;
+                /** Format: uuid */
+                id: string;
+                offer: string;
+                outcome: string;
+                reason: string;
+                /** Format: uuid */
+                user_id?: string | null;
+            }[];
+            /** Format: int64 */
+            total: number;
         };
         /** @description A page of results with the total that matched. */
         Page_FinanceCharge: {
@@ -5739,6 +6373,23 @@ export interface components {
             total: number;
         };
         /** @description A page of results with the total that matched. */
+        Page_NpsResponse: {
+            items: {
+                comment?: string | null;
+                /** Format: date-time */
+                created_at: string;
+                email?: string | null;
+                /** Format: uuid */
+                id: string;
+                /** Format: int32 */
+                score: number;
+                /** Format: uuid */
+                user_id?: string | null;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
         Page_ProjectRow: {
             items: {
                 /** Format: date-time */
@@ -5769,11 +6420,38 @@ export interface components {
             total: number;
         };
         /** @description A page of results with the total that matched. */
+        Page_SegmentMember: {
+            items: {
+                canceling: boolean;
+                country?: string | null;
+                display_name: string;
+                email: string;
+                health_level?: string | null;
+                /** Format: int32 */
+                health_score?: number | null;
+                /** Format: date-time */
+                joined_at: string;
+                /** Format: date-time */
+                last_active_at?: string | null;
+                /** @description Current plan: the live subscription's, else a grant's, else `free`. */
+                plan: string;
+                product_news: boolean;
+                /** @description Status of the live subscription, if any. */
+                subscription_status?: string | null;
+                /** Format: uuid */
+                user_id: string;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
         Page_SupportTicket: {
             items: {
                 assignee_email?: string | null;
                 /** Format: uuid */
                 assignee_id?: string | null;
+                /** @description `question`, `bug`, `feature` (a feature request) or `billing`. */
+                category: string;
                 /** @description `app` or `email`. */
                 channel: string;
                 /** Format: date-time */
@@ -6500,6 +7178,23 @@ export interface components {
              */
             revenue_churn?: number | null;
         };
+        RetentionOptions: {
+            /** @description The caller has a live subscription they can cancel here. */
+            can_cancel: boolean;
+            /**
+             * @description The discount offered to people for whom the price is the reason,
+             *     as it reads (such as "30% off your next 3 months"); absent when
+             *     none.
+             */
+            discount?: string | null;
+            /**
+             * Format: int32
+             * @description Months a pause lasts; 0 when pausing is not offered.
+             */
+            pause_months: number;
+            /** @description The reasons to choose from. */
+            reasons: string[];
+        };
         RetryBody: {
             reason: string;
         };
@@ -6524,6 +7219,161 @@ export interface components {
         };
         /** @enum {string} */
         Scope: "read" | "write";
+        /** @description A saved segment. */
+        Segment: {
+            /** Format: date-time */
+            created_at: string;
+            filter: components["schemas"]["SegmentFilter"];
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description How many customers match now.
+             */
+            members: number;
+            name: string;
+            /**
+             * Format: int64
+             * @description Of them, how many agreed to product news (campaign recipients).
+             */
+            reachable: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SegmentChange: {
+            filter?: components["schemas"]["SegmentFilter"] | null;
+            name?: string | null;
+        };
+        /**
+         * @description Which customers a segment holds. Every field narrows the list; empty
+         *     means everyone.
+         */
+        SegmentFilter: {
+            /**
+             * Format: int32
+             * @description Used TexInk in the last N days.
+             * @default null
+             */
+            active_within_days: number | null;
+            /**
+             * @description Their subscription ends at the end of the period.
+             * @default null
+             */
+            canceling: boolean | null;
+            /**
+             * @description Billing country, ISO code such as `FR`.
+             * @default null
+             */
+            country: string | null;
+            /**
+             * @description Email domain, such as `univ-paris.fr` (subdomains match too).
+             * @default null
+             */
+            email_domain: string | null;
+            /**
+             * @description Health levels: `good`, `watch`, `risk`.
+             * @default []
+             */
+            health: string[];
+            /**
+             * Format: int32
+             * @description Has not used TexInk for N days or more.
+             * @default null
+             */
+            inactive_for_days: number | null;
+            /**
+             * Format: int32
+             * @description Signed up more than N days ago.
+             * @default null
+             */
+            joined_more_than_days: number | null;
+            /**
+             * Format: int32
+             * @description Signed up in the last N days.
+             * @default null
+             */
+            joined_within_days: number | null;
+            /**
+             * @description Has a support conversation waiting on us.
+             * @default null
+             */
+            open_ticket: boolean | null;
+            /**
+             * @description With a live paid subscription (or without one).
+             * @default null
+             */
+            paying: boolean | null;
+            /**
+             * @description Current plans (`free`, `pro`, …).
+             * @default []
+             */
+            plans: string[];
+            /**
+             * @description Agreed to product news (or not).
+             * @default null
+             */
+            product_news: boolean | null;
+            /**
+             * @description Words in the email or name.
+             * @default null
+             */
+            q: string | null;
+        };
+        SegmentInput: {
+            filter?: components["schemas"]["SegmentFilter"];
+            name: string;
+        };
+        /** @description One customer in a segment. */
+        SegmentMember: {
+            canceling: boolean;
+            country?: string | null;
+            display_name: string;
+            email: string;
+            health_level?: string | null;
+            /** Format: int32 */
+            health_score?: number | null;
+            /** Format: date-time */
+            joined_at: string;
+            /** Format: date-time */
+            last_active_at?: string | null;
+            /** @description Current plan: the live subscription's, else a grant's, else `free`. */
+            plan: string;
+            product_news: boolean;
+            /** @description Status of the live subscription, if any. */
+            subscription_status?: string | null;
+            /** Format: uuid */
+            user_id: string;
+        };
+        /** @description Who a filter matches. */
+        SegmentPreview: {
+            members: components["schemas"]["Page_SegmentMember"];
+            /**
+             * Format: int64
+             * @description Of `members.total`, those a campaign would reach (they agreed to
+             *     product news and have a verified address).
+             */
+            reachable: number;
+        };
+        SegmentPreviewInput: {
+            filter?: components["schemas"]["SegmentFilter"];
+            /** Format: int64 */
+            page?: number | null;
+        };
+        SendCampaign: {
+            /**
+             * Format: int64
+             * @description The number of recipients the operator saw; the send is refused if
+             *     it changed in between.
+             */
+            expected_recipients: number;
+        };
+        /** @description An email someone got. */
+        SentEmail: {
+            /** @description An automatic email's kind, or `campaign:<name>`. */
+            kind: string;
+            /** Format: date-time */
+            sent_at: string;
+        };
         SetOwnKey: {
             /** @description Use the key for your AI calls (off: the workspace's credits pay). */
             enabled: boolean;
@@ -6832,6 +7682,8 @@ export interface components {
             assignee_email?: string | null;
             /** Format: uuid */
             assignee_id?: string | null;
+            /** @description `question`, `bug`, `feature` (a feature request) or `billing`. */
+            category: string;
             /** @description `app` or `email`. */
             channel: string;
             /** Format: date-time */
@@ -6868,6 +7720,8 @@ export interface components {
              * @description Gives the conversation to this operator.
              */
             assignee_id?: string | null;
+            /** @description `question`, `bug`, `feature` or `billing`. */
+            category?: string | null;
             /** @description `low`, `normal`, `high` or `urgent`. */
             priority?: string | null;
             /** @description `open`, `pending` or `closed`. */
@@ -7716,6 +8570,242 @@ export interface operations {
             };
         };
     };
+    admin_campaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"][];
+                };
+            };
+        };
+    };
+    admin_create_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignDraft"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_update_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignDraft"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_delete_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_send_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendCampaign"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_stop_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_test_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_refund_charge: {
         parameters: {
             query?: never;
@@ -7745,6 +8835,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOverview"];
+                };
+            };
+        };
+    };
+    admin_cancel_list: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CancelFeedback"];
+                };
+            };
+        };
+    };
+    admin_nps_list: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_NpsResponse"];
                 };
             };
         };
@@ -8016,6 +9167,85 @@ export interface operations {
                 };
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_lifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleList"];
+                };
+            };
+        };
+    };
+    admin_change_lifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTemplate"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_test_lifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8325,6 +9555,191 @@ export interface operations {
             };
         };
     };
+    admin_segments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"][];
+                };
+            };
+        };
+    };
+    admin_create_segment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_export_segment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentPreviewInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    admin_preview_segment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentPreviewInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentPreview"];
+                };
+            };
+        };
+    };
+    admin_segment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_delete_segment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_change_segment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_stats: {
         parameters: {
             query?: {
@@ -8434,6 +9849,8 @@ export interface operations {
                 assignee?: string;
                 /** @description One customer's conversations. */
                 user?: string;
+                /** @description `question`, `bug`, `feature` or `billing`. */
+                category?: string;
                 page?: number;
             };
             header?: never;
@@ -8750,6 +10167,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_user_crm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCrm"];
                 };
             };
         };
@@ -9196,6 +10634,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientConfig"];
+                };
+            };
+        };
+    };
+    crm_link_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkPreferences"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    crm_set_link_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailPreferencesChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkPreferences"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    crm_one_click_unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };
@@ -9909,6 +11436,53 @@ export interface operations {
             };
         };
     };
+    crm_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingInfo"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     start_checkout: {
         parameters: {
             query?: never;
@@ -9987,6 +11561,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    crm_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingInfo"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    crm_retention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionOptions"];
                 };
             };
         };
@@ -10078,6 +11706,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    crm_my_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailPreferences"];
+                };
+            };
+        };
+    };
+    crm_set_my_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailPreferencesChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailPreferences"];
                 };
             };
         };
@@ -10533,6 +12203,54 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Unread"];
                 };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    crm_nps_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NpsStatus"];
+                };
+            };
+        };
+    };
+    crm_answer_nps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NpsAnswer"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: {
                 headers: {

@@ -40,6 +40,10 @@ pub struct NewSupportTicket {
     /// Where the person was: page, project, browser. Kept as is, small.
     #[serde(default)]
     pub context: Option<serde_json::Value>,
+    /// `question` (default), `bug`, `feature` (an idea or request) or
+    /// `billing`.
+    #[serde(default)]
+    pub category: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -99,6 +103,10 @@ pub async fn create_ticket(
         return Err(bad("write a subject of 1 to 200 characters"));
     }
     let body = checked_body(&input.body)?;
+    let category = input.category.as_deref().unwrap_or("question");
+    if !["question", "bug", "feature", "billing"].contains(&category) {
+        return Err(bad("category is question, bug, feature or billing"));
+    }
     let context = match input.context {
         Some(v @ serde_json::Value::Object(_)) if v.to_string().len() <= MAX_CONTEXT => v,
         Some(serde_json::Value::Null) | None => serde_json::json!({}),
@@ -120,6 +128,7 @@ pub async fn create_ticket(
             name,
             subject,
             channel: "app",
+            category,
             context,
             body: &body,
             email_id: None,

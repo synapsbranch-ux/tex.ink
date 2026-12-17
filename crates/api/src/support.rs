@@ -303,6 +303,7 @@ pub async fn receive(ctx: &ApiContext, email_id: &str) -> Result<(), InboundErro
                 .or(user.as_ref().map(|u| u.display_name.as_str())),
             subject: &subject,
             channel: "email",
+            category: "question",
             context: serde_json::json!({}),
             body: &body,
             email_id: Some(email_id),

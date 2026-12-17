@@ -6,6 +6,7 @@ pub mod client_config;
 pub mod collab;
 pub mod comments;
 pub mod compile;
+pub mod crm;
 pub mod figures;
 pub mod files;
 pub mod github;

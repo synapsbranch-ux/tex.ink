@@ -28,6 +28,7 @@ use time::OffsetDateTime;
 use utoipa::{IntoParams, OpenApi, ToSchema};
 use uuid::Uuid;
 
+mod crm;
 mod finance;
 mod metrics;
 mod support;
@@ -64,6 +65,7 @@ pub fn router() -> Router<ApiContext> {
         .route("/admin/audit.csv", get(audit_csv))
         .merge(finance::router())
         .merge(support::router())
+        .merge(crm::router())
 }
 
 // --- access -------------------------------------------------------------------
@@ -1281,6 +1283,28 @@ pub async fn audit_csv(
         support::delete_note,
         support::start_view,
         support::view_sessions,
+        crm::list_segments,
+        crm::create_segment,
+        crm::get_segment,
+        crm::change_segment,
+        crm::delete_segment,
+        crm::preview_segment,
+        crm::export_segment,
+        crm::list_campaigns,
+        crm::create_campaign,
+        crm::get_campaign,
+        crm::update_campaign,
+        crm::delete_campaign,
+        crm::test_campaign,
+        crm::send_campaign,
+        crm::stop_campaign,
+        crm::list_lifecycle,
+        crm::change_lifecycle,
+        crm::test_lifecycle,
+        crm::feedback,
+        crm::nps_list,
+        crm::cancel_list,
+        crm::user_crm,
         finance::finance_overview,
         finance::finance_sync,
         finance::list_subscriptions,
@@ -1362,6 +1386,30 @@ pub async fn audit_csv(
         support::NoteChange,
         support::ViewAsInput,
         support::ViewAsStarted,
+        texink_db::crm::SegmentFilter,
+        texink_db::crm::SegmentMember,
+        texink_db::crm::Segment,
+        texink_db::crm::Campaign,
+        texink_db::crm::CampaignDraft,
+        texink_db::crm::LifecycleTemplate,
+        texink_db::crm::EmailPreferences,
+        texink_db::crm::Health,
+        texink_db::crm::HealthFactor,
+        texink_db::crm::NpsResponse,
+        texink_db::crm::NpsMonth,
+        texink_db::crm::CancelFeedback,
+        texink_db::crm::LabelCount,
+        crm::SegmentInput,
+        crm::SegmentChange,
+        crm::SegmentPreviewInput,
+        crm::SegmentPreview,
+        crm::CampaignDetail,
+        crm::SendCampaign,
+        crm::LifecycleList,
+        crm::LifecycleChange,
+        crm::FeedbackOverview,
+        crm::SentEmail,
+        crm::CustomerCrm,
     ))
 )]
 pub struct ApiDoc;

@@ -29,6 +29,8 @@ pub struct SupportTicket {
     pub priority: String,
     /// `app` or `email`.
     pub channel: String,
+    /// `question`, `bug`, `feature` (a feature request) or `billing`.
+    pub category: String,
     pub assignee_id: Option<Uuid>,
     pub assignee_email: Option<String>,
     pub messages: i64,
@@ -151,6 +153,8 @@ pub struct NewTicket<'a> {
     pub name: Option<&'a str>,
     pub subject: &'a str,
     pub channel: &'a str,
+    /// `question`, `bug`, `feature` or `billing`.
+    pub category: &'a str,
     pub context: serde_json::Value,
     pub body: &'a str,
     /// The inbound email, for email conversations.
@@ -168,6 +172,8 @@ pub struct TicketFilter {
     /// Only conversations nobody took.
     pub unassigned: bool,
     pub user_id: Option<Uuid>,
+    /// Only this category (`feature` for feature requests).
+    pub category: Option<String>,
 }
 
 /// Changes to a conversation; `None` leaves a field alone.
@@ -177,6 +183,7 @@ pub struct TicketChange {
     pub priority: Option<String>,
     /// `Some(None)` takes the conversation off whoever had it.
     pub assignee: Option<Option<Uuid>>,
+    pub category: Option<String>,
 }
 
 pub struct Support<'a> {
@@ -203,8 +210,8 @@ impl Support<'_> {
         }
         let id = new_id();
         let number = sqlx::query_scalar!(
-            "INSERT INTO support_tickets (id, user_id, email, name, subject, channel, context)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)
+            "INSERT INTO support_tickets (id, user_id, email, name, subject, channel, context, category)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
              RETURNING number",
             id,
             t.user_id,
@@ -212,7 +219,8 @@ impl Support<'_> {
             t.name,
             t.subject,
             t.channel,
-            t.context
+            t.context,
+            t.category
         )
         .fetch_one(&mut *tx)
         .await?;
@@ -316,13 +324,15 @@ impl Support<'_> {
                     ELSE NULL END,
                 priority = COALESCE($3, priority),
                 assignee_id = CASE WHEN $4 THEN $5 ELSE assignee_id END,
+                category = COALESCE($6, category),
                 updated_at = now()
              WHERE id = $1",
             id,
             c.status,
             c.priority,
             set_assignee,
-            assignee
+            assignee,
+            c.category
         )
         .execute(self.pool)
         .await?
@@ -346,7 +356,7 @@ impl Support<'_> {
                 .and_then(|q| q.trim().trim_start_matches('#').parse::<i64>().ok());
         let rows = sqlx::query!(
             r#"SELECT t.id, t.number, t.user_id, t.email, t.name, t.subject, t.status, t.priority,
-                      t.channel, t.assignee_id, a.email AS "assignee_email?",
+                      t.channel, t.category, t.assignee_id, a.email AS "assignee_email?",
                       t.created_at, t.updated_at, t.last_customer_at, t.last_admin_at, t.closed_at,
                       (SELECT count(*) FROM support_messages m
                         WHERE m.ticket_id = t.id AND m.kind <> 'internal') AS "messages!",
@@ -364,6 +374,7 @@ impl Support<'_> {
                  AND ($3::uuid IS NULL OR t.assignee_id = $3)
                  AND (NOT $4 OR t.assignee_id IS NULL)
                  AND ($5::uuid IS NULL OR t.user_id = $5)
+                 AND ($10::text IS NULL OR t.category = $10)
                ORDER BY
                  CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END
                    * CASE WHEN t.status = 'open' THEN 1 ELSE 0 END,
@@ -378,7 +389,8 @@ impl Support<'_> {
             limit,
             PREVIEW_CHARS,
             number,
-            offset
+            offset,
+            f.category
         )
         .fetch_all(self.pool)
         .await?;
@@ -395,6 +407,7 @@ impl Support<'_> {
                 status: r.status,
                 priority: r.priority,
                 channel: r.channel,
+                category: r.category,
                 assignee_id: r.assignee_id,
                 assignee_email: r.assignee_email,
                 messages: r.messages,
@@ -412,9 +425,12 @@ impl Support<'_> {
     /// One conversation, with where the customer was when they asked.
     pub async fn ticket(&self, id: Uuid) -> DbResult<Option<(SupportTicket, serde_json::Value)>> {
         let row = sqlx::query!(
-            r#"SELECT t.id, t.number, t.user_id, t.email, t.name, t.subject, t.status, t.priority,
-                      t.channel, t.assignee_id, a.email AS "assignee_email?", t.context,
-                      t.created_at, t.updated_at, t.last_customer_at, t.last_admin_at, t.closed_at,
+            r#"SELECT t.id AS "id!", t.number AS "number!", t.user_id, t.email AS "email!", t.name,
+                      t.subject AS "subject!", t.status AS "status!", t.priority AS "priority!",
+                      t.channel AS "channel!", t.category AS "category!", t.assignee_id,
+                      a.email AS "assignee_email?", t.context AS "context!",
+                      t.created_at AS "created_at!", t.updated_at AS "updated_at!",
+                      t.last_customer_at AS "last_customer_at!", t.last_admin_at, t.closed_at,
                       (SELECT count(*) FROM support_messages m
                         WHERE m.ticket_id = t.id AND m.kind <> 'internal') AS "messages!"
                FROM support_tickets t
@@ -436,6 +452,7 @@ impl Support<'_> {
                     status: r.status,
                     priority: r.priority,
                     channel: r.channel,
+                    category: r.category,
                     assignee_id: r.assignee_id,
                     assignee_email: r.assignee_email,
                     messages: r.messages,

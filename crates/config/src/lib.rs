@@ -35,6 +35,7 @@ pub struct Config {
     pub print: PrintConfig,
     pub mail: MailConfig,
     pub support: SupportConfig,
+    pub crm: CrmConfig,
     pub security: SecurityConfig,
     pub backup: BackupConfig,
     pub telemetry: TelemetryConfig,
@@ -476,6 +477,34 @@ impl Default for SupportConfig {
     }
 }
 
+/// Customer relations: what to offer people about to cancel.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct CrmConfig {
+    /// Stripe coupon offered to people who cancel because of the price.
+    /// Empty: no discount offer.
+    pub retention_coupon: String,
+    /// How the discount reads in the app, such as "30% off your next 3
+    /// months".
+    pub retention_offer: String,
+    /// Months a subscription can be paused instead of canceled; 0 turns
+    /// the pause offer off.
+    pub pause_months: u32,
+    /// Send the automatic lifecycle emails (welcome, trial ending, …).
+    pub lifecycle_emails: bool,
+}
+
+impl Default for CrmConfig {
+    fn default() -> Self {
+        Self {
+            retention_coupon: String::new(),
+            retention_offer: String::new(),
+            pause_months: 2,
+            lifecycle_emails: true,
+        }
+    }
+}
+
 /// How TexInk sends email (invitations, notices).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -591,6 +620,7 @@ impl Default for Config {
             print: PrintConfig::default(),
             mail: MailConfig::default(),
             support: SupportConfig::default(),
+            crm: CrmConfig::default(),
             security: SecurityConfig::default(),
             backup: BackupConfig::default(),
             telemetry: TelemetryConfig::default(),

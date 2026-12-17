@@ -53,6 +53,15 @@ const STATS_INTERVAL: Duration = Duration::from_secs(3600);
 /// Job kind that tells open sessions when a scheduled banner starts or ends.
 pub const BANNERS_KIND: &str = "banners.watch";
 const BANNERS_INTERVAL: Duration = Duration::from_secs(30);
+/// Job kind of the automatic lifecycle emails (welcome, trial ending, …).
+pub const LIFECYCLE_KIND: &str = "crm.lifecycle";
+const LIFECYCLE_INTERVAL: Duration = Duration::from_secs(600);
+/// Job kind that sends queued campaign emails, a batch at a time.
+pub const CAMPAIGNS_KIND: &str = "crm.campaigns";
+const CAMPAIGNS_INTERVAL: Duration = Duration::from_secs(60);
+/// Job kind that recomputes customers' health scores.
+pub const HEALTH_KIND: &str = "crm.health";
+const HEALTH_INTERVAL: Duration = Duration::from_secs(3600);
 
 /// Starts the background job runner with every job this server handles.
 pub fn spawn(state: AppState) {
@@ -222,6 +231,63 @@ pub fn spawn(state: AppState) {
         BANNERS_KIND,
         serde_json::json!({}),
         BANNERS_INTERVAL,
+    )
+    .handle(LIFECYCLE_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                texink_api::crm::run_lifecycle(&ctx)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        LIFECYCLE_KIND,
+        LIFECYCLE_KIND,
+        serde_json::json!({}),
+        LIFECYCLE_INTERVAL,
+    )
+    .handle(CAMPAIGNS_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                texink_api::crm::send_campaigns(&ctx, texink_api::crm::CAMPAIGN_BATCH)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        CAMPAIGNS_KIND,
+        CAMPAIGNS_KIND,
+        serde_json::json!({}),
+        CAMPAIGNS_INTERVAL,
+    )
+    .handle(HEALTH_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                texink_api::crm::refresh_health(&ctx)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        HEALTH_KIND,
+        HEALTH_KIND,
+        serde_json::json!({}),
+        HEALTH_INTERVAL,
     )
     .build();
     let shutdown = state.shutdown_token();

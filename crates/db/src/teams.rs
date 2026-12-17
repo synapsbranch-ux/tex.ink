@@ -532,9 +532,10 @@ impl Teams<'_> {
     pub async fn invitation_by_token(&self, token_hash: &[u8]) -> DbResult<TeamInvitation> {
         sqlx::query_as!(
             TeamInvitation,
-            r#"SELECT i.id, i.workspace_id, w.name AS team_name, i.email,
-                      i.role AS "role: TeamRole", u.display_name AS "invited_by?",
-                      i.sent_at, i.expires_at
+            r#"SELECT i.id AS "id!", i.workspace_id AS "workspace_id!", w.name AS "team_name!",
+                      i.email AS "email!", i.role AS "role!: TeamRole",
+                      u.display_name AS "invited_by?",
+                      i.sent_at AS "sent_at!", i.expires_at AS "expires_at!"
                FROM team_invitations i
                JOIN workspaces w ON w.id = i.workspace_id
                LEFT JOIN users u ON u.id = i.invited_by

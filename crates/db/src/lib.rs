@@ -8,6 +8,7 @@ pub mod chat;
 pub mod collab;
 pub mod comments;
 pub mod compiles;
+pub mod crm;
 pub mod files;
 pub mod finance;
 pub mod github;
@@ -181,6 +182,10 @@ impl Db {
 
     pub fn finance(&self) -> finance::Finance<'_> {
         finance::Finance { pool: &self.pool }
+    }
+
+    pub fn crm(&self) -> crm::Crm<'_> {
+        crm::Crm { pool: &self.pool }
     }
 
     pub fn support(&self) -> support::Support<'_> {

@@ -733,8 +733,19 @@ const server = createServer(async (req, res) => {
 							}
 						];
 					}
+					if (f['cancellation_details[feedback]'] || f['cancellation_details[comment]'])
+						sub.cancellation_details = {
+							reason: 'cancellation_requested',
+							feedback: f['cancellation_details[feedback]'] ?? null,
+							comment: f['cancellation_details[comment]'] ?? null
+						};
 					if (f['pause_collection[behavior]'])
-						sub.pause_collection = { behavior: f['pause_collection[behavior]'] };
+						sub.pause_collection = {
+							behavior: f['pause_collection[behavior]'],
+							resumes_at: f['pause_collection[resumes_at]']
+								? Number(f['pause_collection[resumes_at]'])
+								: null
+						};
 					if ('pause_collection' in f && f.pause_collection === '')
 						sub.pause_collection = null;
 					for (const [k, v] of Object.entries(f)) {

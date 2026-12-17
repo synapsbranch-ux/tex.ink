@@ -2,6 +2,7 @@
 //! and the OpenAPI description of every route.
 
 pub mod billing;
+pub mod crm;
 mod extract;
 pub mod finance;
 pub mod github;
@@ -54,6 +55,8 @@ pub struct ApiContext {
     pub public_url: String,
     /// The support desk's addresses and inbound email.
     pub support: support::SupportSettings,
+    /// Retention offers and lifecycle email switches.
+    pub crm: texink_config::CrmConfig,
 }
 
 impl FromRef<ApiContext> for Authenticator {
@@ -101,6 +104,7 @@ where
         .merge(routes::figures::router())
         .merge(routes::chat::router())
         .merge(routes::support::router())
+        .merge(routes::crm::router())
         .merge(routes::notifications::router())
         .merge(routes::comments::router())
         .merge(routes::history::router())
@@ -193,6 +197,16 @@ where
         routes::support::reply,
         routes::support::inbound,
         routes::support::end_view,
+        routes::crm::my_preferences,
+        routes::crm::set_my_preferences,
+        routes::crm::link_preferences,
+        routes::crm::set_link_preferences,
+        routes::crm::one_click_unsubscribe,
+        routes::crm::nps_status,
+        routes::crm::answer_nps,
+        routes::crm::retention,
+        routes::crm::cancel,
+        routes::crm::resume,
         routes::chat::list,
         routes::chat::unread,
         routes::chat::read,
@@ -420,6 +434,13 @@ where
         routes::support::SupportReply,
         routes::support::MySupportTickets,
         routes::support::MySupportTicket,
+        texink_db::crm::EmailPreferences,
+        routes::crm::EmailPreferencesChange,
+        routes::crm::LinkPreferences,
+        routes::crm::NpsStatus,
+        routes::crm::NpsAnswer,
+        routes::crm::RetentionOptions,
+        routes::crm::CancelRequest,
         routes::chat::ChatInput,
         routes::chat::ChatRead,
         texink_db::comments::Comment,
