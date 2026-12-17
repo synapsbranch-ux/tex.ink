@@ -47,7 +47,12 @@
 		<CardDescription>
 			This deletes your TexInk account at once and for good: every project you own, with its files,
 			history and comments, for all of its members. You leave the projects others shared with you,
-			and your access tokens stop working. Download anything you want to keep first.
+			and your access tokens stop working. Download anything you want to keep first: <a
+				href="/account/privacy"
+				class="underline"
+			>
+				get a copy of your data
+			</a>.
 		</CardDescription>
 	</CardHeader>
 	<CardContent>

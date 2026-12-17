@@ -313,6 +313,8 @@ pub struct CheckDay {
 pub struct LastCheck {
     pub component: String,
     pub last_ok: bool,
+    /// Failed checks in a row (0 when the last one passed).
+    pub failures_in_row: i32,
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
     pub last_at: OffsetDateTime,
@@ -354,7 +356,7 @@ pub struct ActiveDay {
 
 /// People who signed up in a week and how many came back each week after.
 #[derive(Debug, Clone, Serialize, ToSchema)]
-pub struct Cohort {
+pub struct SignupCohort {
     #[schema(value_type = String, format = Date)]
     #[serde(with = "date_format")]
     pub week: Date,
@@ -1021,11 +1023,15 @@ impl Ops<'_> {
 
     pub async fn record_check(&self, component: &str, ok: bool) -> DbResult<()> {
         sqlx::query(
-            "INSERT INTO status_checks (component, day, total, ok, last_ok, last_at)
-             VALUES ($1, (now() AT TIME ZONE 'UTC')::date, 1, $2::int, $3, now())
+            "INSERT INTO status_checks (component, day, total, ok, last_ok, last_at, failures_in_row)
+             VALUES ($1, (now() AT TIME ZONE 'UTC')::date, 1, $2::int, $3, now(),
+                     CASE WHEN $3 THEN 0 ELSE COALESCE((SELECT failures_in_row FROM status_checks
+                          WHERE component = $1 ORDER BY day DESC LIMIT 1), 0) + 1 END)
              ON CONFLICT (component, day) DO UPDATE
                SET total = status_checks.total + 1, ok = status_checks.ok + EXCLUDED.ok,
-                   last_ok = EXCLUDED.last_ok, last_at = now()",
+                   last_ok = EXCLUDED.last_ok, last_at = now(),
+                   failures_in_row = CASE WHEN EXCLUDED.last_ok THEN 0
+                                          ELSE status_checks.failures_in_row + 1 END",
         )
         .bind(component)
         .bind(i32::from(ok))
@@ -1047,7 +1053,8 @@ impl Ops<'_> {
 
     pub async fn last_checks(&self) -> DbResult<Vec<LastCheck>> {
         Ok(sqlx::query_as(
-            "SELECT DISTINCT ON (component) component, last_ok, last_at FROM status_checks
+            "SELECT DISTINCT ON (component) component, last_ok, last_at, failures_in_row
+               FROM status_checks
               ORDER BY component, day DESC",
         )
         .fetch_all(self.pool)
@@ -1195,10 +1202,10 @@ impl Ops<'_> {
     pub async fn active_days(&self, days: i32) -> DbResult<Vec<ActiveDay>> {
         Ok(sqlx::query_as(
             "SELECT d::date AS day,
-                    (SELECT count(*) FROM user_activity_days a WHERE a.day = d::date) AS dau,
-                    (SELECT count(DISTINCT user_id) FROM user_activity_days a
+                    (SELECT count(*) FROM (SELECT x.user_id, x.day FROM user_activity_days x JOIN users ux ON ux.id = x.user_id AND ux.deleted_at IS NULL) a WHERE a.day = d::date) AS dau,
+                    (SELECT count(DISTINCT user_id) FROM (SELECT x.user_id, x.day FROM user_activity_days x JOIN users ux ON ux.id = x.user_id AND ux.deleted_at IS NULL) a
                       WHERE a.day > d::date - 7 AND a.day <= d::date) AS wau,
-                    (SELECT count(DISTINCT user_id) FROM user_activity_days a
+                    (SELECT count(DISTINCT user_id) FROM (SELECT x.user_id, x.day FROM user_activity_days x JOIN users ux ON ux.id = x.user_id AND ux.deleted_at IS NULL) a
                       WHERE a.day > d::date - 30 AND a.day <= d::date) AS mau
                FROM generate_series((now() AT TIME ZONE 'UTC')::date - ($1 - 1),
                                     (now() AT TIME ZONE 'UTC')::date, interval '1 day') d
@@ -1211,7 +1218,7 @@ impl Ops<'_> {
 
     /// Weekly sign-up cohorts of the last `weeks` weeks, with how many were
     /// active again in each later week.
-    pub async fn cohorts(&self, weeks: i32) -> DbResult<Vec<Cohort>> {
+    pub async fn cohorts(&self, weeks: i32) -> DbResult<Vec<SignupCohort>> {
         #[derive(FromRow)]
         struct Row {
             week: Date,
@@ -1257,7 +1264,7 @@ impl Ops<'_> {
                             .map_or(0, |r| r.users)
                     })
                     .collect();
-                Cohort {
+                SignupCohort {
                     week,
                     size,
                     returned,
@@ -1270,14 +1277,14 @@ impl Ops<'_> {
     /// each feature in that time (GitHub and Zotero: have it connected).
     pub async fn adoption(&self, days: i32) -> DbResult<(i64, Vec<Adoption>)> {
         let active: (i64,) = sqlx::query_as(
-            "SELECT count(DISTINCT user_id) FROM user_activity_days
+            "SELECT count(DISTINCT user_id) FROM (SELECT x.user_id, x.day FROM user_activity_days x JOIN users ux ON ux.id = x.user_id AND ux.deleted_at IS NULL) a
               WHERE day > (now() AT TIME ZONE 'UTC')::date - $1",
         )
         .bind(days)
         .fetch_one(self.pool)
         .await?;
         let rows: Vec<Adoption> = sqlx::query_as(
-            "WITH active AS (SELECT DISTINCT user_id FROM user_activity_days
+            "WITH active AS (SELECT DISTINCT user_id FROM (SELECT x.user_id, x.day FROM user_activity_days x JOIN users ux ON ux.id = x.user_id AND ux.deleted_at IS NULL) a
                               WHERE day > (now() AT TIME ZONE 'UTC')::date - $1),
                   since AS (SELECT now() - make_interval(days => $1) AS t)
              SELECT 'assistant' AS feature, count(DISTINCT a.user_id) AS users

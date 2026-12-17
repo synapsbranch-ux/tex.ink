@@ -14,9 +14,9 @@ use texink_api::{ApiContext, CurrentUser};
 use texink_contracts::{ApiError, ErrorCode};
 use texink_db::admin::Page;
 use texink_db::ops::{
-    ActiveDay, Adoption, BlockedDomain, Cohort, CompileSummary, DeadJob, DomainBurst, FeatureFlag,
+    ActiveDay, Adoption, BlockedDomain, CompileSummary, DeadJob, DomainBurst, FeatureFlag,
     FlagOverride, FlagRules, FraudWarning, Funnel, HeavyUser, Incident, JobKind, NewIncident,
-    PrivacyRequest, ProblemCount, SuspectSignup,
+    PrivacyRequest, ProblemCount, SignupCohort, SuspectSignup,
 };
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -64,6 +64,7 @@ pub fn router() -> Router<ApiContext> {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct DaysQuery {
     /// Window in days (default 30, at most 365).
     pub days: Option<i32>,
@@ -132,7 +133,7 @@ pub struct ProductReport {
     /// Daily, weekly and monthly active people, per day of the window.
     pub active: Vec<ActiveDay>,
     /// Weekly sign-up cohorts and how many came back.
-    pub cohorts: Vec<Cohort>,
+    pub cohorts: Vec<SignupCohort>,
     /// People active in the window.
     pub active_users: i64,
     /// Of them, how many used each feature.
@@ -724,6 +725,7 @@ pub async fn unblock_domain(
 // --- privacy requests -------------------------------------------------------------
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PrivacyQuery {
     /// Only requests still to answer.
     pub open: Option<bool>,

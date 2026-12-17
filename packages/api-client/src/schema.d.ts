@@ -7718,7 +7718,7 @@ export interface components {
             /** @description Of them, how many used each feature. */
             adoption: components["schemas"]["Adoption"][];
             /** @description Weekly sign-up cohorts and how many came back. */
-            cohorts: components["schemas"]["Cohort"][];
+            cohorts: components["schemas"]["SignupCohort"][];
             compiles: components["schemas"]["CompileSummary"];
             /** Format: int32 */
             days: number;
@@ -8301,6 +8301,15 @@ export interface components {
             state_code?: string | null;
             street1: string;
             street2?: string | null;
+        };
+        /** @description People who signed up in a week and how many came back each week after. */
+        SignupCohort: {
+            /** @description Active in week 1, 2, … after signing up (only weeks already over). */
+            returned: number[];
+            /** Format: int64 */
+            size: number;
+            /** Format: date */
+            week: string;
         };
         SignupsInput: {
             block_disposable: boolean;
@@ -10738,13 +10747,13 @@ export interface operations {
     };
     admin_privacy: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
+            query?: {
                 /** @description Only requests still to answer. */
-                open: boolean | null;
-                page: number | null;
+                open?: boolean;
+                page?: number;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -10872,12 +10881,12 @@ export interface operations {
     };
     admin_product: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
+            query?: {
                 /** @description Window in days (default 30, at most 365). */
-                days: number | null;
+                days?: number;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

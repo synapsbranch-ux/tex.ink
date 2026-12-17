@@ -476,6 +476,10 @@ async fn status_page_incidents_and_checks(pool: PgPool) {
     let ctx = texink_server::api_context(&app.state);
     let http = reqwest::Client::builder().no_proxy().build().unwrap();
     texink_api::ops::run_checks(&ctx, &http).await.unwrap();
+    // One failure is not enough to mark a component degraded; two are.
+    let (_, page) = app.get("/api/v1/status", None).await;
+    assert_eq!(page["status"], "operational", "{page}");
+    texink_api::ops::run_checks(&ctx, &http).await.unwrap();
     let (_, page) = app.get("/api/v1/status", None).await;
     let component = |key: &str| {
         page["components"]

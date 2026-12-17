@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
+	import DownloadIcon from '@lucide/svelte/icons/download';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
 	import PackageIcon from '@lucide/svelte/icons/package';
@@ -27,6 +28,7 @@
 		{ href: '/account/ai', label: 'AI', icon: NibIcon },
 		{ href: '/account/tokens', label: 'Access tokens', icon: KeyRoundIcon },
 		{ href: '/account/integrations', label: 'Integrations', icon: PlugIcon },
+		{ href: '/account/privacy', label: 'Your data', icon: DownloadIcon },
 		{ href: '/account/delete', label: 'Delete account', icon: Trash2Icon, danger: true }
 	];
 </script>

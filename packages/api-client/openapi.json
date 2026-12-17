@@ -2328,25 +2328,19 @@
         "parameters": [
           {
             "name": "open",
-            "in": "path",
+            "in": "query",
             "description": "Only requests still to answer.",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "boolean",
-                "null"
-              ]
+              "type": "boolean"
             }
           },
           {
             "name": "page",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int64"
             }
           }
@@ -2568,14 +2562,11 @@
         "parameters": [
           {
             "name": "days",
-            "in": "path",
+            "in": "query",
             "description": "Window in days (default 30, at most 365).",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           }
@@ -24098,7 +24089,7 @@
           "cohorts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Cohort"
+              "$ref": "#/components/schemas/SignupCohort"
             },
             "description": "Weekly sign-up cohorts and how many came back."
           },
@@ -25666,6 +25657,33 @@
           }
         },
         "additionalProperties": false
+      },
+      "SignupCohort": {
+        "type": "object",
+        "description": "People who signed up in a week and how many came back each week after.",
+        "required": [
+          "week",
+          "size",
+          "returned"
+        ],
+        "properties": {
+          "returned": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Active in week 1, 2, … after signing up (only weeks already over)."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "week": {
+            "type": "string",
+            "format": "date"
+          }
+        }
       },
       "SignupsInput": {
         "type": "object",

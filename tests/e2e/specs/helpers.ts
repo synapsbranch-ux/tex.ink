@@ -188,6 +188,17 @@ export async function createToken(page: Page, name: string, access: 'read' | 'wr
 /** Where the server writes emails in the browser tests (`mail.file_dir`). */
 export const MAIL_DIR = '/tmp/texink-e2e-mail';
 
+/** The subjects of the emails sent to `to`, newest first. */
+export function emailSubjects(to: string): string[] {
+	return readdirSync(MAIL_DIR)
+		.map((name) => `${MAIL_DIR}/${name}`)
+		.map((file) => ({ file, at: statSync(file).mtimeMs }))
+		.sort((a, b) => b.at - a.at)
+		.map(({ file }) => readFileSync(file, 'utf8'))
+		.filter((text) => text.includes(`To: ${to}`))
+		.map((text) => /^Subject: (.*)$/m.exec(text)?.[1]?.trim() ?? '');
+}
+
 /** The first link to `path` (such as `/invite/`) in the newest email to `to`. */
 export function emailedLink(to: string, path: string): string {
 	const messages = readdirSync(MAIL_DIR)

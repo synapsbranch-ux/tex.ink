@@ -29,6 +29,7 @@
 	let trials = $state<Schema<'Page_FinanceSubscription'> | null>(null);
 	let support = $state<Schema<'Page_SupportTicket'> | null>(null);
 	let atRisk = $state<Schema<'SegmentPreview'> | null>(null);
+	let ops = $state<Schema<'OpsSummary'> | null>(null);
 	let error = $state<string | null>(null);
 
 	/** Paying customers whose health score dropped below 40. */
@@ -37,7 +38,7 @@
 	async function load() {
 		try {
 			const api = session.api;
-			const [o, f, inv, d, e, t, s, r] = await Promise.all([
+			const [o, f, inv, d, e, t, s, r, x] = await Promise.all([
 				api.GET('/api/v1/admin/overview'),
 				api.GET('/api/v1/admin/finance', { params: { query: { months: 3 } } }),
 				api.GET('/api/v1/admin/finance/invoices', { params: { query: { failed: true } } }),
@@ -49,7 +50,8 @@
 				api.GET('/api/v1/admin/support/tickets', { params: { query: { status: 'open' } } }),
 				api.POST('/api/v1/admin/segments/preview', {
 					body: { filter: apiFilter(AT_RISK), page: 1 }
-				})
+				}),
+				api.GET('/api/v1/admin/ops/summary')
 			]);
 			overview = o.data ?? null;
 			finance = f.data ?? null;
@@ -59,6 +61,7 @@
 			trials = t.data ?? null;
 			support = s.data ?? null;
 			atRisk = r.data ?? null;
+			ops = x.data ?? null;
 			error = null;
 		} catch (e) {
 			error = message(e);
@@ -82,6 +85,38 @@
 			(trials?.total ?? 0) +
 			(support?.total ?? 0) +
 			(atRisk?.members.total ?? 0)
+	);
+	/** Operations that need a decision, each with the page that handles it. */
+	const opsAlerts = $derived(
+		ops
+			? [
+					ops.maintenance && {
+						text: 'Maintenance mode is on: only operators can change anything.',
+						href: resolve('/status')
+					},
+					ops.active_incidents > 0 && {
+						text: `${ops.active_incidents} open incident${ops.active_incidents > 1 ? 's' : ''} on the status page.`,
+						href: resolve('/status')
+					},
+					ops.privacy_overdue > 0 && {
+						text: `${ops.privacy_overdue} privacy request${ops.privacy_overdue > 1 ? 's are' : ' is'} past the 30-day deadline.`,
+						href: resolve('/privacy')
+					},
+					ops.privacy_open > 0 &&
+						ops.privacy_overdue === 0 && {
+							text: `${ops.privacy_open} privacy request${ops.privacy_open > 1 ? 's' : ''} to answer.`,
+							href: resolve('/privacy')
+						},
+					ops.fraud_warnings > 0 && {
+						text: `${ops.fraud_warnings} early fraud warning${ops.fraud_warnings > 1 ? 's' : ''} from Stripe to review.`,
+						href: resolve('/abuse')
+					},
+					ops.dead_jobs > 0 && {
+						text: `${ops.dead_jobs} background job${ops.dead_jobs > 1 ? 's' : ''} gave up.`,
+						href: resolve('/jobs')
+					}
+				].filter((a) => a !== false)
+			: []
 	);
 	const platformAlerts = $derived(
 		overview
@@ -167,6 +202,18 @@
 			<AlertDescription>
 				<ul class="list-disc pl-4">
 					{#each platformAlerts as a (a)}<li>{a}</li>{/each}
+				</ul>
+			</AlertDescription>
+		</Alert>
+	{/if}
+
+	{#if opsAlerts.length > 0}
+		<Alert class="border-warning mt-4">
+			<AlertDescription>
+				<ul class="list-disc pl-4">
+					{#each opsAlerts as a (a.text)}
+						<li><a href={a.href} class="hover:underline">{a.text}</a></li>
+					{/each}
 				</ul>
 			</AlertDescription>
 		</Alert>

@@ -181,6 +181,13 @@ The Help button works without any of this; these settings add email.
 
 Answers go out through the normal mail settings with Reply-To set to the support address and `[#number]` in the subject, so customer replies join the same conversation. Emails from addresses that match a verified account are linked to that account.
 
+## Running the service: status page, maintenance, privacy
+
+- The public status page is at `/status` on the app's address (`GET /api/v1/status`). The job `status.checks` checks every 5 minutes the database, the compile queue (a worker seen in the last 2 minutes, nothing waiting over 2 minutes), the sign-in service (`{issuer}/.well-known/openid-configuration`) and whether the AI provider is set up. A component shows degraded after 2 failed checks in a row. Incidents are written in the console under Status and maintenance; link the page from the landing site's footer if wanted.
+- Maintenance mode (console, Status and maintenance) refuses every change with 503 for everyone but operators and shows a red banner. Turn it on before a risky migration, off after.
+- Personal data exports are built by the job `privacy.exports` (every minute), stored for 7 days and announced by email (needs mail configured). Erasure requests received by email or letter are entered and carried out in the console under Privacy requests.
+- Stripe Radar early fraud warnings need the two `radar.early_fraud_warning.*` events on the webhook endpoint.
+
 ## Customer emails and cancel offers (CRM)
 
 Automatic emails (welcome, getting started, trial ending, payment failed, plan ended, win-back) and campaigns go out through the normal mail settings, so mail must work first. Edit the texts in the admin console under Automatic emails; turn them all off with `TEXINK_CRM__LIFECYCLE_EMAILS=false`.
@@ -269,7 +276,7 @@ as well, or simply choose "all events": `customer.created`,
 `charge.succeeded`, `charge.failed`, `charge.refunded`, `charge.updated`,
 `charge.captured`, `charge.refund.updated`, `refund.created`,
 `refund.updated`, `refund.failed`, `charge.dispute.created`,
-`charge.dispute.updated`, `charge.dispute.closed`, `payout.created`,
+`charge.dispute.updated`, `charge.dispute.closed`, `radar.early_fraud_warning.created`, `radar.early_fraud_warning.updated`, `payout.created`,
 `payout.updated`, `payout.paid` and `payout.failed` (the full list is
 `EVENT_TYPES` in `crates/api/src/finance.rs`).
 

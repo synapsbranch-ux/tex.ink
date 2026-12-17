@@ -20,12 +20,13 @@
 	import SignIn from '#lib/sign-in.svelte';
 	import HelpDialog from '#lib/support/help-dialog.svelte';
 	import ViewAsBanner from '#lib/support/view-as-banner.svelte';
+	import { features } from '#lib/features.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 
 	let { children } = $props();
 
 	/** Pages that work without a session. */
-	const isPublic = $derived(/^\/(auth|email)\//.test(page.url.pathname));
+	const isPublic = $derived(/^\/(auth|email)\/|^\/status\/?$/.test(page.url.pathname));
 	/** Invitation, share link and public pages: they say what they are before any sign-in. */
 	const isGuest = $derived(/^\/(invite|join|view)\//.test(page.url.pathname));
 	/** The editor and the public page fill the window and have their own header. */
@@ -37,8 +38,13 @@
 
 	// Notifications and banners follow the session.
 	$effect(() => {
-		if (session.status === 'signed-in') notifications.start();
-		else notifications.stop();
+		if (session.status === 'signed-in') {
+			notifications.start();
+			void features.load();
+		} else {
+			notifications.stop();
+			features.reset();
+		}
 	});
 </script>
 

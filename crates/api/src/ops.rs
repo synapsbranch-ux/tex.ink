@@ -392,7 +392,7 @@ pub fn status_page(
         }
         if status == "operational"
             && let Some(l) = last.iter().find(|l| l.component == key)
-            && !l.last_ok
+            && l.failures_in_row >= 2
             && l.last_at > now - time::Duration::minutes(15)
         {
             status = "degraded";
@@ -530,6 +530,7 @@ mod tests {
         let last = vec![LastCheck {
             component: "sign-in".into(),
             last_ok: false,
+            failures_in_row: 2,
             last_at: now,
         }];
         let checks = vec![CheckDay {
@@ -543,5 +544,13 @@ mod tests {
         assert_eq!(c.status, "degraded");
         assert_eq!(c.uptime, Some(0.75));
         assert_eq!(page.status, "degraded");
+
+        // One failure alone (a worker still starting) is not enough.
+        let once = vec![LastCheck {
+            failures_in_row: 1,
+            ..last[0].clone()
+        }];
+        let page = status_page(2, &checks, &once, vec![], false, now);
+        assert_eq!(page.status, "operational");
     }
 }
