@@ -22,12 +22,17 @@
 		DialogTitle,
 		Input,
 		Label,
-		Skeleton
+		Skeleton,
+		Tabs,
+		TabsContent,
+		TabsList,
+		TabsTrigger
 	} from '@texink/ui';
 
 	import AuditList from '#lib/audit-list.svelte';
 	import BackLink from '#lib/back-link.svelte';
 	import BarList from '#lib/bar-list.svelte';
+	import BillingPanel from '#lib/billing-panel.svelte';
 	import {
 		formatDate,
 		formatDateTime,
@@ -40,6 +45,7 @@
 	import PlanSummary from '#lib/plan-summary.svelte';
 	import ProjectTable from '#lib/project-table.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
+	import Timeline from '#lib/timeline.svelte';
 	import ConfirmDialog from '#lib/ui/confirm-dialog.svelte';
 	import WorkspaceActions from '#lib/workspace-actions.svelte';
 
@@ -51,6 +57,9 @@
 	let reason = $state('');
 	let busy = $state(false);
 	let banError = $state<string | null>(null);
+	let tab = $state<'billing' | 'timeline' | 'projects' | 'usage' | 'audit'>(
+		(page.url.searchParams.get('tab') as 'billing' | null) ?? 'billing'
+	);
 
 	async function load() {
 		try {
@@ -183,34 +192,53 @@
 		</Card>
 	</div>
 
-	<h2 class="mt-8 mb-3 text-base font-semibold">Projects</h2>
-	<ProjectTable projects={detail.projects} empty="No projects." />
-
-	<div class="mt-8 grid gap-4 lg:grid-cols-2">
-		<BarList
-			title="AI usage this month, by feature"
-			format={formatUsd}
-			empty="No AI calls this month."
-			rows={detail.ai_month.map((r) => ({
-				key: r.key,
-				label: r.label,
-				value: r.cost_micro_usd,
-				detail: `${formatNumber(r.calls)} calls`
-			}))}
-		/>
-		<GrantsCard
-			workspace={detail.workspace_id}
-			subscriptions={detail.subscriptions}
-			grants={detail.grants}
-			creditGrants={detail.credit_grants}
-			onChange={load}
-		/>
-	</div>
-
-	<Card class="mt-4">
-		<CardHeader><CardTitle class="text-base">Admin actions on this account</CardTitle></CardHeader>
-		<CardContent><AuditList entries={detail.audit} /></CardContent>
-	</Card>
+	<Tabs value={tab} onValueChange={(v) => (tab = v as typeof tab)} class="mt-8">
+		<div class="-mx-1 overflow-x-auto px-1">
+			<TabsList>
+				<TabsTrigger value="billing">Billing</TabsTrigger>
+				<TabsTrigger value="timeline">Timeline</TabsTrigger>
+				<TabsTrigger value="projects">Projects ({detail.projects.length})</TabsTrigger>
+				<TabsTrigger value="usage">AI and grants</TabsTrigger>
+				<TabsTrigger value="audit">Admin actions</TabsTrigger>
+			</TabsList>
+		</div>
+		<TabsContent value="billing" class="pt-3">
+			<BillingPanel workspace={detail.workspace_id} onChange={load} />
+		</TabsContent>
+		<TabsContent value="timeline" class="pt-3">
+			<Timeline workspace={detail.workspace_id} />
+		</TabsContent>
+		<TabsContent value="projects" class="pt-3">
+			<ProjectTable projects={detail.projects} empty="No projects." />
+		</TabsContent>
+		<TabsContent value="usage" class="pt-3">
+			<div class="grid gap-4 lg:grid-cols-2">
+				<BarList
+					title="AI usage this month, by feature"
+					format={formatUsd}
+					empty="No AI calls this month."
+					rows={detail.ai_month.map((r) => ({
+						key: r.key,
+						label: r.label,
+						value: r.cost_micro_usd,
+						detail: `${formatNumber(r.calls)} calls`
+					}))}
+				/>
+				<GrantsCard
+					workspace={detail.workspace_id}
+					subscriptions={detail.subscriptions}
+					grants={detail.grants}
+					creditGrants={detail.credit_grants}
+					onChange={load}
+				/>
+			</div>
+		</TabsContent>
+		<TabsContent value="audit" class="pt-3">
+			<Card>
+				<CardContent class="pt-4"><AuditList entries={detail.audit} /></CardContent>
+			</Card>
+		</TabsContent>
+	</Tabs>
 
 	<Dialog bind:open={banOpen}>
 		<DialogContent>

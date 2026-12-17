@@ -26,6 +26,9 @@ use time::OffsetDateTime;
 use utoipa::{IntoParams, OpenApi, ToSchema};
 use uuid::Uuid;
 
+mod finance;
+mod metrics;
+
 /// Rows per page in the console's lists.
 const PER_PAGE: i64 = 50;
 /// Most audit rows one CSV export holds.
@@ -56,6 +59,7 @@ pub fn router() -> Router<ApiContext> {
         .route("/admin/banners/{id}", delete(end_banner))
         .route("/admin/audit", get(audit_log))
         .route("/admin/audit.csv", get(audit_csv))
+        .merge(finance::router())
 }
 
 // --- access -------------------------------------------------------------------
@@ -1260,6 +1264,19 @@ pub async fn audit_csv(
         end_banner,
         audit_log,
         audit_csv,
+        finance::finance_overview,
+        finance::finance_sync,
+        finance::list_subscriptions,
+        finance::list_invoices,
+        finance::list_charges,
+        finance::list_refunds,
+        finance::list_disputes,
+        finance::export_csv,
+        finance::workspace_billing,
+        finance::workspace_timeline,
+        finance::subscription_action,
+        finance::refund_charge,
+        finance::retry_invoice,
     ),
     components(schemas(
         Overview,
@@ -1290,6 +1307,31 @@ pub async fn audit_csv(
         PlanRow,
         BannerBody,
         AuditPage,
+        finance::FinanceOverview,
+        finance::CurrencyCount,
+        finance::PrintMonth,
+        finance::SyncBody,
+        finance::WorkspaceBilling,
+        finance::PlanChoice,
+        finance::SubscriptionAction,
+        finance::RefundBody,
+        finance::RetryBody,
+        metrics::MrrMonth,
+        metrics::Retention,
+        metrics::Cohort,
+        texink_api::finance::SyncReport,
+        texink_db::finance::SyncState,
+        texink_db::finance::Movement,
+        texink_db::finance::Payer,
+        texink_db::finance::FinanceSubscription,
+        texink_db::finance::FinanceInvoice,
+        texink_db::finance::FinanceCharge,
+        texink_db::finance::FinanceRefund,
+        texink_db::finance::FinanceDispute,
+        texink_db::finance::CashMonth,
+        texink_db::finance::Slice,
+        texink_db::finance::Dunning,
+        texink_db::finance::TimelineEvent,
     ))
 )]
 pub struct ApiDoc;

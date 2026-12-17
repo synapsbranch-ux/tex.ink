@@ -3615,6 +3615,7 @@ dependencies = [
  "serde_json",
  "texink-api",
  "texink-auth",
+ "texink-billing",
  "texink-contracts",
  "texink-db",
  "texink-entitlements",

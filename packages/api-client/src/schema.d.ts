@@ -92,6 +92,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/charges/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refunds a payment, in full or in part. */
+        post: operations["admin_refund_charge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenue figures: MRR and its movements, churn, retention, cash, failed
+         *     payments, breakdowns and cohorts.
+         */
+        get: operations["admin_finance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/finance/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_finance_charges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/finance/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_finance_disputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/finance/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments, invoices, refunds or subscriptions as CSV, for accounting. */
+        get: operations["admin_finance_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/finance/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_finance_invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/finance/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_finance_refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/finance/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_finance_subscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/finance/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Runs a sync pass with Stripe now. */
+        post: operations["admin_finance_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invoices/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tries to collect an open invoice now, with the card on file. */
+        post: operations["admin_retry_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -197,6 +365,26 @@ export interface paths {
         get: operations["admin_stats"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changes a subscription in Stripe and in TexInk at once (plan, seats,
+         *     cancellation, free days, coupon, paused collection).
+         */
+        post: operations["admin_subscription_action"];
         delete?: never;
         options?: never;
         head?: never;
@@ -316,6 +504,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/workspaces/{id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A workspace's subscriptions, invoices, payments, refunds, disputes and
+         *     MRR history, with the plans it can move to.
+         */
+        get: operations["admin_workspace_billing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/workspaces/{id}/credits": {
         parameters: {
             query?: never;
@@ -368,6 +576,26 @@ export interface paths {
         post?: never;
         /** Ends a manual plan grant now. */
         delete: operations["admin_revoke_plan_grant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A workspace's history, newest first: for a personal workspace, its
+         *     owner's account events and activity too.
+         */
+        get: operations["admin_workspace_timeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3411,6 +3639,35 @@ export interface components {
             min_pages: number;
             note: string;
         };
+        /** @description Money in one month. */
+        CashMonth: {
+            /**
+             * Format: int64
+             * @description Disputes lost.
+             */
+            disputes_lost: number;
+            /**
+             * Format: int64
+             * @description Stripe fees, where known.
+             */
+            fees: number;
+            /**
+             * Format: int64
+             * @description Successful payments.
+             */
+            gross: number;
+            /** @description `YYYY-MM`. */
+            month: string;
+            /**
+             * Format: int64
+             * @description `gross - refunds - fees - disputes_lost`.
+             */
+            net: number;
+            /** Format: int64 */
+            payments: number;
+            /** Format: int64 */
+            refunds: number;
+        };
         Change: {
             direction: components["schemas"]["Direction"];
             local?: components["schemas"]["ChangeKind"] | null;
@@ -3492,6 +3749,21 @@ export interface components {
             scopes: string[];
             /** @description OIDC client id of the web app. */
             web_client_id: string;
+        };
+        /**
+         * @description Customers who started paying in one month and how many still pay
+         *     0, 1, 2… months later.
+         */
+        Cohort: {
+            /** Format: int64 */
+            customers: number;
+            /** @description `YYYY-MM`. */
+            month: string;
+            /**
+             * @description Paying customers at the end of each following month, starting with
+             *     the cohort's own month.
+             */
+            retained: number[];
         };
         CollabToken: {
             /** Format: date-time */
@@ -3800,6 +4072,11 @@ export interface components {
             credits: number;
             reason: string;
         };
+        CurrencyCount: {
+            currency: string;
+            /** Format: int64 */
+            movements: number;
+        };
         /** @description One day of the statistics charts. */
         DayStat: {
             /** Format: int64 */
@@ -3868,6 +4145,21 @@ export interface components {
             verified: boolean;
             /** Format: date-time */
             verified_at?: string | null;
+        };
+        /** @description Failed payments: at risk now, recovered and lost lately. */
+        Dunning: {
+            /** Format: int64 */
+            at_risk: number;
+            /** Format: int64 */
+            at_risk_invoices: number;
+            /** Format: int64 */
+            lost: number;
+            /** Format: int64 */
+            lost_invoices: number;
+            /** Format: int64 */
+            recovered: number;
+            /** Format: int64 */
+            recovered_invoices: number;
         };
         /**
          * @description Effective limits for a workspace, with per-seat values already
@@ -4018,6 +4310,165 @@ export interface components {
             size: number;
             /** Format: date-time */
             updated_at: string;
+        };
+        FinanceCharge: {
+            /** Format: int64 */
+            amount: number;
+            /** Format: int64 */
+            amount_refunded: number;
+            card_brand?: string | null;
+            card_last4?: string | null;
+            country?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            description?: string | null;
+            disputed: boolean;
+            failure_message?: string | null;
+            /** Format: int64 */
+            fee?: number | null;
+            id: string;
+            invoice_id?: string | null;
+            /** Format: int64 */
+            net?: number | null;
+            payer: components["schemas"]["Payer"];
+            status: string;
+        };
+        FinanceDispute: {
+            /** Format: int64 */
+            amount: number;
+            charge_id?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            /** Format: date-time */
+            evidence_due_by?: string | null;
+            id: string;
+            payer: components["schemas"]["Payer"];
+            reason?: string | null;
+            status: string;
+        };
+        FinanceInvoice: {
+            /** Format: int64 */
+            amount_due: number;
+            /** Format: int64 */
+            amount_paid: number;
+            /** Format: int64 */
+            amount_remaining: number;
+            /** Format: int32 */
+            attempt_count: number;
+            billing_reason?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            /** Format: date-time */
+            first_failed_at?: string | null;
+            hosted_invoice_url?: string | null;
+            id: string;
+            invoice_pdf?: string | null;
+            /** Format: date-time */
+            next_payment_attempt?: string | null;
+            number?: string | null;
+            /** Format: date-time */
+            paid_at?: string | null;
+            payer: components["schemas"]["Payer"];
+            status: string;
+            subscription_id?: string | null;
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description Every revenue figure of the finance page. */
+        FinanceOverview: {
+            /**
+             * Format: int64
+             * @description Average MRR per paying customer.
+             */
+            arpa: number;
+            /** Format: int64 */
+            arr: number;
+            by_country: components["schemas"]["Slice"][];
+            by_period: components["schemas"]["Slice"][];
+            by_plan: components["schemas"]["Slice"][];
+            cash: components["schemas"]["CashMonth"][];
+            cohorts: components["schemas"]["Cohort"][];
+            /** @description Stripe keys are set on this server. */
+            configured: boolean;
+            /** @description Figures are in this currency. */
+            currency: string;
+            /** Format: int64 */
+            disputes_open: number;
+            dunning_30d: components["schemas"]["Dunning"];
+            /**
+             * Format: int64
+             * @description Estimated lifetime value: ARPA over monthly customer churn.
+             */
+            ltv?: number | null;
+            months: components["schemas"]["MrrMonth"][];
+            /** Format: int64 */
+            mrr: number;
+            /**
+             * Format: int64
+             * @description MRR 30 days ago, for the trend.
+             */
+            mrr_30d_ago: number;
+            /** @description Other currencies seen, not counted in the figures. */
+            other_currencies: components["schemas"]["CurrencyCount"][];
+            /** Format: int64 */
+            paying_customers: number;
+            print: components["schemas"]["PrintMonth"][];
+            /** @description The last 30 days. */
+            retention_30d: components["schemas"]["Retention"];
+            /** @description The last 90 days, steadier for small numbers. */
+            retention_90d: components["schemas"]["Retention"];
+            sync: components["schemas"]["SyncState"];
+            /** @description Links to Stripe's test dashboard. */
+            test_mode: boolean;
+            /** Format: int64 */
+            trials_converted_90d: number;
+            /** Format: int64 */
+            trials_ended_90d: number;
+        };
+        FinanceRefund: {
+            /** Format: int64 */
+            amount: number;
+            charge_id?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            id: string;
+            payer: components["schemas"]["Payer"];
+            reason?: string | null;
+            status: string;
+        };
+        FinanceSubscription: {
+            cancel_at_period_end: boolean;
+            /** Format: date-time */
+            canceled_at?: string | null;
+            cancellation_feedback?: string | null;
+            cancellation_reason?: string | null;
+            /** Format: int64 */
+            contribution: number;
+            currency: string;
+            /** Format: date-time */
+            current_period_end?: string | null;
+            /** Format: date-time */
+            ended_at?: string | null;
+            id: string;
+            interval: string;
+            /** Format: int32 */
+            interval_count: number;
+            /** Format: int64 */
+            mrr: number;
+            pause_collection: boolean;
+            payer: components["schemas"]["Payer"];
+            plan?: string | null;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: date-time */
+            started_at: string;
+            status: string;
+            /** Format: date-time */
+            trial_end?: string | null;
         };
         ForwardResult: {
             /**
@@ -4288,6 +4739,50 @@ export interface components {
             /** Format: uuid */
             workspace_id: string;
         };
+        /** @description One MRR change. */
+        Movement: {
+            /** Format: date-time */
+            at: string;
+            currency: string;
+            customer_id: string;
+            /** Format: int64 */
+            delta: number;
+            /** @description `new`, `expansion`, `contraction`, `churn` or `reactivation`. */
+            kind: string;
+            plan?: string | null;
+            subscription_id: string;
+        };
+        /** @description One month of the MRR chart. */
+        MrrMonth: {
+            /**
+             * Format: int64
+             * @description Negative.
+             */
+            churn: number;
+            /**
+             * Format: int64
+             * @description Negative.
+             */
+            contraction: number;
+            /**
+             * Format: int64
+             * @description Paying customers at the end of the month.
+             */
+            customers: number;
+            /** Format: int64 */
+            expansion: number;
+            /** @description `YYYY-MM`. */
+            month: string;
+            /**
+             * Format: int64
+             * @description MRR at the end of the month (now, for the current one).
+             */
+            mrr: number;
+            /** Format: int64 */
+            new: number;
+            /** Format: int64 */
+            reactivation: number;
+        };
         NewCommentThread: {
             body: string;
             /** @description Base64 Yjs relative position of the range end. */
@@ -4441,6 +4936,139 @@ export interface components {
             supported: boolean;
         };
         /** @description A page of results with the total that matched. */
+        Page_FinanceCharge: {
+            items: {
+                /** Format: int64 */
+                amount: number;
+                /** Format: int64 */
+                amount_refunded: number;
+                card_brand?: string | null;
+                card_last4?: string | null;
+                country?: string | null;
+                /** Format: date-time */
+                created_at: string;
+                currency: string;
+                description?: string | null;
+                disputed: boolean;
+                failure_message?: string | null;
+                /** Format: int64 */
+                fee?: number | null;
+                id: string;
+                invoice_id?: string | null;
+                /** Format: int64 */
+                net?: number | null;
+                payer: components["schemas"]["Payer"];
+                status: string;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_FinanceDispute: {
+            items: {
+                /** Format: int64 */
+                amount: number;
+                charge_id?: string | null;
+                /** Format: date-time */
+                created_at: string;
+                currency: string;
+                /** Format: date-time */
+                evidence_due_by?: string | null;
+                id: string;
+                payer: components["schemas"]["Payer"];
+                reason?: string | null;
+                status: string;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_FinanceInvoice: {
+            items: {
+                /** Format: int64 */
+                amount_due: number;
+                /** Format: int64 */
+                amount_paid: number;
+                /** Format: int64 */
+                amount_remaining: number;
+                /** Format: int32 */
+                attempt_count: number;
+                billing_reason?: string | null;
+                /** Format: date-time */
+                created_at: string;
+                currency: string;
+                /** Format: date-time */
+                first_failed_at?: string | null;
+                hosted_invoice_url?: string | null;
+                id: string;
+                invoice_pdf?: string | null;
+                /** Format: date-time */
+                next_payment_attempt?: string | null;
+                number?: string | null;
+                /** Format: date-time */
+                paid_at?: string | null;
+                payer: components["schemas"]["Payer"];
+                status: string;
+                subscription_id?: string | null;
+                /** Format: int64 */
+                total: number;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_FinanceRefund: {
+            items: {
+                /** Format: int64 */
+                amount: number;
+                charge_id?: string | null;
+                /** Format: date-time */
+                created_at: string;
+                currency: string;
+                id: string;
+                payer: components["schemas"]["Payer"];
+                reason?: string | null;
+                status: string;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_FinanceSubscription: {
+            items: {
+                cancel_at_period_end: boolean;
+                /** Format: date-time */
+                canceled_at?: string | null;
+                cancellation_feedback?: string | null;
+                cancellation_reason?: string | null;
+                /** Format: int64 */
+                contribution: number;
+                currency: string;
+                /** Format: date-time */
+                current_period_end?: string | null;
+                /** Format: date-time */
+                ended_at?: string | null;
+                id: string;
+                interval: string;
+                /** Format: int32 */
+                interval_count: number;
+                /** Format: int64 */
+                mrr: number;
+                pause_collection: boolean;
+                payer: components["schemas"]["Payer"];
+                plan?: string | null;
+                /** Format: int32 */
+                quantity: number;
+                /** Format: date-time */
+                started_at: string;
+                status: string;
+                /** Format: date-time */
+                trial_end?: string | null;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
         Page_ProjectRow: {
             items: {
                 /** Format: date-time */
@@ -4517,6 +5145,21 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /** @description Who pays: the Stripe customer and the TexInk workspace behind it. */
+        Payer: {
+            customer_id?: string | null;
+            email?: string | null;
+            /**
+             * Format: uuid
+             * @description Owner of a personal workspace, to open their page.
+             */
+            owner_id?: string | null;
+            /** Format: uuid */
+            workspace_id?: string | null;
+            /** @description `personal` or `team`. */
+            workspace_kind?: string | null;
+            workspace_name?: string | null;
+        };
         PendingInvitation: {
             email: string;
             /** Format: date-time */
@@ -4532,6 +5175,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        /** @description A plan an operator can move a subscription to. */
+        PlanChoice: {
+            display_name: string;
+            per_seat: boolean;
+            plan: string;
+            /** Format: int32 */
+            price_annual_monthly_cents: number;
+            /** Format: int32 */
+            price_monthly_cents: number;
         };
         /**
          * @description A plan as shown on pricing pages. `null` limits are unlimited. Team
@@ -4714,6 +5367,11 @@ export interface components {
             id: string;
             label: string;
             note: string;
+        };
+        PrintMonth: {
+            /** Format: int64 */
+            amount: number;
+            month: string;
         };
         /** @description What a customer chose. */
         PrintOptions: {
@@ -5037,6 +5695,17 @@ export interface components {
             /** @description Send the browser here (Stripe). */
             url: string;
         };
+        RefundBody: {
+            /**
+             * Format: int64
+             * @description Part of the payment to refund, in cents; the rest of it when absent.
+             */
+            amount?: number | null;
+            /** @description Kept in the audit log. */
+            reason: string;
+            /** @description Stripe's reason: `requested_by_customer`, `duplicate` or `fraudulent`. */
+            stripe_reason?: string | null;
+        };
         RepositoryInfo: {
             /** @description The person can push to it. */
             can_push: boolean;
@@ -5064,6 +5733,56 @@ export interface components {
             conflicts: number;
             /** @description Paths that changed. */
             files: string[];
+        };
+        /** @description Churn and retention over a window, for customers paying at its start. */
+        Retention: {
+            /** Format: int64 */
+            churn: number;
+            /**
+             * Format: int64
+             * @description Customers paying at the start and not at the end.
+             */
+            churned_customers: number;
+            /** Format: int64 */
+            contraction: number;
+            /** Format: int64 */
+            customers_start: number;
+            /** Format: int64 */
+            days: number;
+            /** Format: int64 */
+            expansion: number;
+            /**
+             * Format: double
+             * @description As above, without upgrades (at most 1).
+             */
+            gross_retention?: number | null;
+            /**
+             * Format: double
+             * @description Share of customers lost (0 to 1).
+             */
+            logo_churn?: number | null;
+            /** Format: int64 */
+            mrr_start: number;
+            /**
+             * Format: double
+             * @description MRR of the starting customers at the end over their MRR at the start.
+             */
+            net_retention?: number | null;
+            /**
+             * Format: int64
+             * @description Sums of movements in the window, by kind.
+             */
+            new: number;
+            /** Format: int64 */
+            reactivation: number;
+            /**
+             * Format: double
+             * @description Share of starting MRR lost to churn and downgrades (0 to 1).
+             */
+            revenue_churn?: number | null;
+        };
+        RetryBody: {
+            reason: string;
         };
         RoleBody: {
             /** @description viewer, reviewer or editor. Ownership moves only by transfer. */
@@ -5126,6 +5845,14 @@ export interface components {
             state_code?: string | null;
             street1: string;
             street2?: string | null;
+        };
+        /** @description MRR and paying customers for one group (plan, period, country). */
+        Slice: {
+            /** Format: int64 */
+            customers: number;
+            key: string;
+            /** Format: int64 */
+            mrr: number;
         };
         /** @enum {string} */
         Sort: "last_activity" | "name" | "created" | "owner";
@@ -5226,6 +5953,46 @@ export interface components {
              */
             used_bytes: number;
         };
+        /** @description What to do with a subscription. */
+        SubscriptionAction: {
+            /** @enum {string} */
+            action: "change_plan";
+            /** @description `monthly` or `annual`. */
+            period: string;
+            plan: string;
+            reason: string;
+        } | {
+            /** @enum {string} */
+            action: "set_seats";
+            reason: string;
+            /** Format: int32 */
+            seats: number;
+        } | {
+            /** @enum {string} */
+            action: "cancel";
+            at_period_end: boolean;
+            reason: string;
+        } | {
+            /** @enum {string} */
+            action: "resume";
+            reason: string;
+        } | {
+            /** @enum {string} */
+            action: "extend_trial";
+            /** Format: int32 */
+            days: number;
+            reason: string;
+        } | {
+            /** @enum {string} */
+            action: "apply_coupon";
+            coupon: string;
+            reason: string;
+        } | {
+            /** @enum {string} */
+            action: "pause_collection";
+            paused: boolean;
+            reason: string;
+        };
         /** @description A subscription as the console shows it. */
         SubscriptionRow: {
             cancel_at_period_end: boolean;
@@ -5268,6 +6035,31 @@ export interface components {
         SuggestionOutcome: {
             /** @description The caller is now a member (else the request waits for an admin). */
             joined: boolean;
+        };
+        SyncBody: {
+            /** @description Import the whole history again (safe: objects are updated in place). */
+            full?: boolean;
+        };
+        /** @description What one sync pass did. */
+        SyncReport: {
+            /** @description The pass imported the whole history. */
+            backfilled: boolean;
+            events: number;
+            fees: number;
+            objects: number;
+        };
+        /** @description How far the sync has come. */
+        SyncState: {
+            /** Format: date-time */
+            backfilled_at?: string | null;
+            /**
+             * Format: int64
+             * @description Stripe events up to this Unix time are processed.
+             */
+            events_until: number;
+            last_error?: string | null;
+            /** Format: date-time */
+            last_run_at?: string | null;
         };
         SyncStatus: {
             /** @description Every path that differs, with the way it goes. */
@@ -5506,6 +6298,28 @@ export interface components {
             assignee_id?: string | null;
             resolved?: boolean | null;
         };
+        /** @description One entry of a customer's history. */
+        TimelineEvent: {
+            /** @description The entry went badly (failed payment, dispute, ban). */
+            alert: boolean;
+            /**
+             * Format: int64
+             * @description Money involved, in the currency's smallest unit.
+             */
+            amount?: number | null;
+            /** Format: date-time */
+            at: string;
+            currency?: string | null;
+            detail?: string | null;
+            /**
+             * @description `account`, `activity`, `project`, `compile`, `ai`, `team`, `billing`,
+             *     `payment`, `refund`, `dispute` or `admin`.
+             */
+            kind: string;
+            /** @description What the entry is about: a project id, an invoice URL. */
+            link?: string | null;
+            title: string;
+        };
         TokenInfo: {
             /** Format: date-time */
             created_at: string;
@@ -5698,6 +6512,33 @@ export interface components {
             id: string;
             name: string;
             personal: boolean;
+        };
+        /** @description Everything about a workspace's money. */
+        WorkspaceBilling: {
+            charges: components["schemas"]["FinanceCharge"][];
+            configured: boolean;
+            currency: string;
+            customer_id?: string | null;
+            disputes: components["schemas"]["FinanceDispute"][];
+            invoices: components["schemas"]["FinanceInvoice"][];
+            /**
+             * Format: int64
+             * @description Successful payments, all time.
+             */
+            lifetime_paid: number;
+            /** Format: int64 */
+            lifetime_refunded: number;
+            movements: components["schemas"]["Movement"][];
+            /**
+             * Format: int64
+             * @description What the workspace adds to MRR now.
+             */
+            mrr: number;
+            plans: components["schemas"]["PlanChoice"][];
+            refunds: components["schemas"]["FinanceRefund"][];
+            /** @description The customer in Stripe's dashboard. */
+            stripe_url?: string | null;
+            subscriptions: components["schemas"]["FinanceSubscription"][];
         };
         /** @description What a workspace uses, against its limits. */
         WorkspaceUsage: {
@@ -6004,6 +6845,315 @@ export interface operations {
             };
         };
     };
+    admin_refund_charge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCharge"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_finance: {
+        parameters: {
+            query?: {
+                /** @description Months of history, 3 to 36. Default 12. */
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceOverview"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_finance_charges: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Stripe status; `refunded` for charges with a refund, `ending` and
+                 *     `trialing_soon` for subscriptions.
+                 */
+                status?: string;
+                /** @description Matches the customer's email, an invoice number or an exact id. */
+                q?: string;
+                /** @description Invoices: only open ones after a failed payment. */
+                failed?: boolean;
+                /** @description Disputes: only those still open. */
+                open?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FinanceCharge"];
+                };
+            };
+        };
+    };
+    admin_finance_disputes: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Stripe status; `refunded` for charges with a refund, `ending` and
+                 *     `trialing_soon` for subscriptions.
+                 */
+                status?: string;
+                /** @description Matches the customer's email, an invoice number or an exact id. */
+                q?: string;
+                /** @description Invoices: only open ones after a failed payment. */
+                failed?: boolean;
+                /** @description Disputes: only those still open. */
+                open?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FinanceDispute"];
+                };
+            };
+        };
+    };
+    admin_finance_export: {
+        parameters: {
+            query: {
+                /** @description `charges`, `invoices`, `refunds` or `subscriptions`. */
+                kind: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    admin_finance_invoices: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Stripe status; `refunded` for charges with a refund, `ending` and
+                 *     `trialing_soon` for subscriptions.
+                 */
+                status?: string;
+                /** @description Matches the customer's email, an invoice number or an exact id. */
+                q?: string;
+                /** @description Invoices: only open ones after a failed payment. */
+                failed?: boolean;
+                /** @description Disputes: only those still open. */
+                open?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FinanceInvoice"];
+                };
+            };
+        };
+    };
+    admin_finance_refunds: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Stripe status; `refunded` for charges with a refund, `ending` and
+                 *     `trialing_soon` for subscriptions.
+                 */
+                status?: string;
+                /** @description Matches the customer's email, an invoice number or an exact id. */
+                q?: string;
+                /** @description Invoices: only open ones after a failed payment. */
+                failed?: boolean;
+                /** @description Disputes: only those still open. */
+                open?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FinanceRefund"];
+                };
+            };
+        };
+    };
+    admin_finance_subscriptions: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Stripe status; `refunded` for charges with a refund, `ending` and
+                 *     `trialing_soon` for subscriptions.
+                 */
+                status?: string;
+                /** @description Matches the customer's email, an invoice number or an exact id. */
+                q?: string;
+                /** @description Invoices: only open ones after a failed payment. */
+                failed?: boolean;
+                /** @description Disputes: only those still open. */
+                open?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FinanceSubscription"];
+                };
+            };
+        };
+    };
+    admin_finance_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncReport"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_retry_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceInvoice"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_overview: {
         parameters: {
             query?: never;
@@ -6207,6 +7357,47 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_subscription_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionAction"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSubscription"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6428,6 +7619,27 @@ export interface operations {
             };
         };
     };
+    admin_workspace_billing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceBilling"];
+                };
+            };
+        };
+    };
     admin_grant_credits: {
         parameters: {
             query?: never;
@@ -6520,6 +7732,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_workspace_timeline: {
+        parameters: {
+            query?: {
+                /** @description Most entries, 1 to 500. Default 200. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEvent"][];
                 };
             };
         };

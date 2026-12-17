@@ -42,6 +42,11 @@ const PRINT_QUIET_SECS: i64 = 1800;
 pub const SEATS_KIND: &str = "billing.seats";
 const SEATS_INTERVAL: Duration = Duration::from_secs(900);
 
+/// Job kind that keeps the finance copy of Stripe current (and imports
+/// the history the first time).
+pub const FINANCE_KIND: &str = "finance.sync";
+const FINANCE_INTERVAL: Duration = Duration::from_secs(900);
+
 /// Job kind of the daily platform snapshot for the admin statistics.
 pub const STATS_KIND: &str = "admin.snapshot";
 const STATS_INTERVAL: Duration = Duration::from_secs(3600);
@@ -164,6 +169,26 @@ pub fn spawn(state: AppState) {
         SEATS_KIND,
         serde_json::json!({}),
         SEATS_INTERVAL,
+    )
+    .handle(FINANCE_KIND, {
+        let state = state.clone();
+        move |job| {
+            let state = state.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                let full = job.payload["full"].as_bool().unwrap_or(false);
+                texink_api::finance::sync(&ctx, full)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(e.to_string()))
+            }
+        }
+    })
+    .every(
+        FINANCE_KIND,
+        FINANCE_KIND,
+        serde_json::json!({}),
+        FINANCE_INTERVAL,
     )
     .handle(STATS_KIND, {
         let state = state.clone();

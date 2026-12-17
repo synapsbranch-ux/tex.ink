@@ -50,10 +50,19 @@
 		localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
 	}
 
-	function active(href: string): boolean {
+	function matches(href: string): boolean {
 		const path = page.url.pathname.replace(/\/$/, '');
 		const target = resolve(href as '/').replace(/\/$/, '');
 		return href === '/' ? path === target : path === target || path.startsWith(`${target}/`);
+	}
+
+	/** The most specific section holding the page: Payments, not Finance,
+	 * on /finance/payments. */
+	function active(href: string): boolean {
+		if (!matches(href)) return false;
+		return !NAV.some((s) =>
+			s.items.some((i) => i.href.length > href.length && i.href.startsWith(href) && matches(i.href))
+		);
 	}
 </script>
 

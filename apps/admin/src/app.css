@@ -1,10 +1,14 @@
 @import '@texink/ui/theme.css';
 
 /* Chart colours: one series hue per mode, from the logo gradient, checked
-   for contrast on the card surface (7.5:1 light, 6.4:1 dark). */
+   for contrast on the card surface (7.5:1 light, 6.4:1 dark). The second
+   hue marks losses beside gains (MRR movements); the pair passes the
+   colour-vision checks on both card surfaces. */
 :root {
 	--chart-1: var(--brand-5);
+	--chart-2: #c2410c;
 }
 .dark {
 	--chart-1: var(--brand-2);
+	--chart-2: #e8793a;
 }

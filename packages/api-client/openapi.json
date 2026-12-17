@@ -376,6 +376,595 @@
         ]
       }
     },
+    "/api/v1/admin/charges/{id}/refund": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Refunds a payment, in full or in part.",
+        "operationId": "admin_refund_charge",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceCharge"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Revenue figures: MRR and its movements, churn, retention, cash, failed\npayments, breakdowns and cohorts.",
+        "operationId": "admin_finance",
+        "parameters": [
+          {
+            "name": "months",
+            "in": "query",
+            "description": "Months of history, 3 to 36. Default 12.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceOverview"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/charges": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_finance_charges",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Stripe status; `refunded` for charges with a refund, `ending` and\n`trialing_soon` for subscriptions.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the customer's email, an invoice number or an exact id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "description": "Invoices: only open ones after a failed payment.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "description": "Disputes: only those still open.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FinanceCharge"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/disputes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_finance_disputes",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Stripe status; `refunded` for charges with a refund, `ending` and\n`trialing_soon` for subscriptions.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the customer's email, an invoice number or an exact id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "description": "Invoices: only open ones after a failed payment.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "description": "Disputes: only those still open.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FinanceDispute"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/export.csv": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Payments, invoices, refunds or subscriptions as CSV, for accounting.",
+        "operationId": "admin_finance_export",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "`charges`, `invoices`, `refunds` or `subscriptions`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/invoices": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_finance_invoices",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Stripe status; `refunded` for charges with a refund, `ending` and\n`trialing_soon` for subscriptions.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the customer's email, an invoice number or an exact id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "description": "Invoices: only open ones after a failed payment.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "description": "Disputes: only those still open.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FinanceInvoice"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/refunds": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_finance_refunds",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Stripe status; `refunded` for charges with a refund, `ending` and\n`trialing_soon` for subscriptions.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the customer's email, an invoice number or an exact id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "description": "Invoices: only open ones after a failed payment.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "description": "Disputes: only those still open.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FinanceRefund"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/subscriptions": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_finance_subscriptions",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Stripe status; `refunded` for charges with a refund, `ending` and\n`trialing_soon` for subscriptions.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Matches the customer's email, an invoice number or an exact id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "description": "Invoices: only open ones after a failed payment.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "description": "Disputes: only those still open.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FinanceSubscription"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/finance/sync": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Runs a sync pass with Stripe now.",
+        "operationId": "admin_finance_sync",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncReport"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/invoices/{id}/retry": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Tries to collect an open invoice now, with the card on file.",
+        "operationId": "admin_retry_invoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceInvoice"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "tags": [
@@ -694,6 +1283,69 @@
             }
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/subscriptions/{id}/actions": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Changes a subscription in Stripe and in TexInk at once (plan, seats,\ncancellation, free days, coupon, paused collection).",
+        "operationId": "admin_subscription_action",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceSubscription"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1048,6 +1700,42 @@
         ]
       }
     },
+    "/api/v1/admin/workspaces/{id}/billing": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "A workspace's subscriptions, invoices, payments, refunds, disputes and\nMRR history, with the plans it can move to.",
+        "operationId": "admin_workspace_billing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceBilling"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/workspaces/{id}/credits": {
       "post": {
         "tags": [
@@ -1200,6 +1888,55 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workspaces/{id}/timeline": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "A workspace's history, newest first: for a personal workspace, its\nowner's account events and activity too.",
+        "operationId": "admin_workspace_timeline",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Most entries, 1 to 500. Default 200.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimelineEvent"
+                  }
                 }
               }
             }
@@ -11545,6 +12282,53 @@
           }
         }
       },
+      "CashMonth": {
+        "type": "object",
+        "description": "Money in one month.",
+        "required": [
+          "month",
+          "gross",
+          "refunds",
+          "fees",
+          "disputes_lost",
+          "net",
+          "payments"
+        ],
+        "properties": {
+          "disputes_lost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Disputes lost."
+          },
+          "fees": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Stripe fees, where known."
+          },
+          "gross": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Successful payments."
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          },
+          "net": {
+            "type": "integer",
+            "format": "int64",
+            "description": "`gross - refunds - fees - disputes_lost`."
+          },
+          "payments": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refunds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Change": {
         "type": "object",
         "required": [
@@ -11782,6 +12566,33 @@
           "web_client_id": {
             "type": "string",
             "description": "OIDC client id of the web app."
+          }
+        }
+      },
+      "Cohort": {
+        "type": "object",
+        "description": "Customers who started paying in one month and how many still pay\n0, 1, 2… months later.",
+        "required": [
+          "month",
+          "customers",
+          "retained"
+        ],
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          },
+          "retained": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Paying customers at the end of each following month, starting with\nthe cohort's own month."
           }
         }
       },
@@ -12633,6 +13444,22 @@
         },
         "additionalProperties": false
       },
+      "CurrencyCount": {
+        "type": "object",
+        "required": [
+          "currency",
+          "movements"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "movements": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "DayStat": {
         "type": "object",
         "description": "One day of the statistics charts.",
@@ -12844,6 +13671,44 @@
               "null"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "Dunning": {
+        "type": "object",
+        "description": "Failed payments: at risk now, recovered and lost lately.",
+        "required": [
+          "at_risk",
+          "at_risk_invoices",
+          "recovered",
+          "recovered_invoices",
+          "lost",
+          "lost_invoices"
+        ],
+        "properties": {
+          "at_risk": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "at_risk_invoices": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lost": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lost_invoices": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recovered": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recovered_invoices": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -13299,6 +14164,553 @@
           },
           "updated_at": {
             "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FinanceCharge": {
+        "type": "object",
+        "required": [
+          "id",
+          "payer",
+          "amount",
+          "amount_refunded",
+          "currency",
+          "status",
+          "disputed",
+          "created_at"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amount_refunded": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "card_brand": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "card_last4": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disputed": {
+            "type": "boolean"
+          },
+          "failure_message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fee": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoice_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "net": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Payer"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "FinanceDispute": {
+        "type": "object",
+        "required": [
+          "id",
+          "payer",
+          "amount",
+          "currency",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "charge_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "evidence_due_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Payer"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "FinanceInvoice": {
+        "type": "object",
+        "required": [
+          "id",
+          "payer",
+          "status",
+          "currency",
+          "total",
+          "amount_due",
+          "amount_paid",
+          "amount_remaining",
+          "attempt_count",
+          "created_at"
+        ],
+        "properties": {
+          "amount_due": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amount_paid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amount_remaining": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "billing_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "first_failed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "hosted_invoice_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "invoice_pdf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_payment_attempt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Payer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "subscription_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FinanceOverview": {
+        "type": "object",
+        "description": "Every revenue figure of the finance page.",
+        "required": [
+          "configured",
+          "test_mode",
+          "currency",
+          "other_currencies",
+          "sync",
+          "mrr",
+          "arr",
+          "mrr_30d_ago",
+          "paying_customers",
+          "arpa",
+          "retention_30d",
+          "retention_90d",
+          "trials_ended_90d",
+          "trials_converted_90d",
+          "dunning_30d",
+          "disputes_open",
+          "months",
+          "cash",
+          "print",
+          "by_plan",
+          "by_period",
+          "by_country",
+          "cohorts"
+        ],
+        "properties": {
+          "arpa": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Average MRR per paying customer."
+          },
+          "arr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "by_country": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            }
+          },
+          "by_period": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            }
+          },
+          "by_plan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            }
+          },
+          "cash": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashMonth"
+            }
+          },
+          "cohorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Cohort"
+            }
+          },
+          "configured": {
+            "type": "boolean",
+            "description": "Stripe keys are set on this server."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Figures are in this currency."
+          },
+          "disputes_open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dunning_30d": {
+            "$ref": "#/components/schemas/Dunning"
+          },
+          "ltv": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Estimated lifetime value: ARPA over monthly customer churn."
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MrrMonth"
+            }
+          },
+          "mrr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mrr_30d_ago": {
+            "type": "integer",
+            "format": "int64",
+            "description": "MRR 30 days ago, for the trend."
+          },
+          "other_currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencyCount"
+            },
+            "description": "Other currencies seen, not counted in the figures."
+          },
+          "paying_customers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "print": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintMonth"
+            }
+          },
+          "retention_30d": {
+            "$ref": "#/components/schemas/Retention",
+            "description": "The last 30 days."
+          },
+          "retention_90d": {
+            "$ref": "#/components/schemas/Retention",
+            "description": "The last 90 days, steadier for small numbers."
+          },
+          "sync": {
+            "$ref": "#/components/schemas/SyncState"
+          },
+          "test_mode": {
+            "type": "boolean",
+            "description": "Links to Stripe's test dashboard."
+          },
+          "trials_converted_90d": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trials_ended_90d": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FinanceRefund": {
+        "type": "object",
+        "required": [
+          "id",
+          "payer",
+          "amount",
+          "currency",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "charge_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Payer"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "FinanceSubscription": {
+        "type": "object",
+        "required": [
+          "id",
+          "payer",
+          "status",
+          "currency",
+          "interval",
+          "interval_count",
+          "quantity",
+          "mrr",
+          "contribution",
+          "cancel_at_period_end",
+          "pause_collection",
+          "started_at"
+        ],
+        "properties": {
+          "cancel_at_period_end": {
+            "type": "boolean"
+          },
+          "canceled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cancellation_feedback": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancellation_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contribution": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "current_period_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          },
+          "interval": {
+            "type": "string"
+          },
+          "interval_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mrr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pause_collection": {
+            "type": "boolean"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Payer"
+          },
+          "plan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trial_end": {
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
@@ -14099,6 +15511,99 @@
           }
         }
       },
+      "Movement": {
+        "type": "object",
+        "description": "One MRR change.",
+        "required": [
+          "subscription_id",
+          "customer_id",
+          "at",
+          "kind",
+          "delta",
+          "currency"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "customer_id": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`new`, `expansion`, `contraction`, `churn` or `reactivation`."
+          },
+          "plan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subscription_id": {
+            "type": "string"
+          }
+        }
+      },
+      "MrrMonth": {
+        "type": "object",
+        "description": "One month of the MRR chart.",
+        "required": [
+          "month",
+          "mrr",
+          "customers",
+          "new",
+          "expansion",
+          "contraction",
+          "churn",
+          "reactivation"
+        ],
+        "properties": {
+          "churn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Negative."
+          },
+          "contraction": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Negative."
+          },
+          "customers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Paying customers at the end of the month."
+          },
+          "expansion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          },
+          "mrr": {
+            "type": "integer",
+            "format": "int64",
+            "description": "MRR at the end of the month (now, for the current one)."
+          },
+          "new": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reactivation": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "NewCommentThread": {
         "type": "object",
         "required": [
@@ -14493,6 +15998,490 @@
           }
         }
       },
+      "Page_FinanceCharge": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "payer",
+                "amount",
+                "amount_refunded",
+                "currency",
+                "status",
+                "disputed",
+                "created_at"
+              ],
+              "properties": {
+                "amount": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "amount_refunded": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "card_brand": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "card_last4": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "country": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "disputed": {
+                  "type": "boolean"
+                },
+                "failure_message": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "fee": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "invoice_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "net": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64"
+                },
+                "payer": {
+                  "$ref": "#/components/schemas/Payer"
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Page_FinanceDispute": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "payer",
+                "amount",
+                "currency",
+                "status",
+                "created_at"
+              ],
+              "properties": {
+                "amount": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "charge_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "evidence_due_by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "payer": {
+                  "$ref": "#/components/schemas/Payer"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Page_FinanceInvoice": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "payer",
+                "status",
+                "currency",
+                "total",
+                "amount_due",
+                "amount_paid",
+                "amount_remaining",
+                "attempt_count",
+                "created_at"
+              ],
+              "properties": {
+                "amount_due": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "amount_paid": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "amount_remaining": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "attempt_count": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "billing_reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "first_failed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "hosted_invoice_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "invoice_pdf": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "next_payment_attempt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "number": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "paid_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "payer": {
+                  "$ref": "#/components/schemas/Payer"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "subscription_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "total": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Page_FinanceRefund": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "payer",
+                "amount",
+                "currency",
+                "status",
+                "created_at"
+              ],
+              "properties": {
+                "amount": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "charge_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "payer": {
+                  "$ref": "#/components/schemas/Payer"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Page_FinanceSubscription": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "payer",
+                "status",
+                "currency",
+                "interval",
+                "interval_count",
+                "quantity",
+                "mrr",
+                "contribution",
+                "cancel_at_period_end",
+                "pause_collection",
+                "started_at"
+              ],
+              "properties": {
+                "cancel_at_period_end": {
+                  "type": "boolean"
+                },
+                "canceled_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "cancellation_feedback": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "cancellation_reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "contribution": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "current_period_end": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "ended_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "interval": {
+                  "type": "string"
+                },
+                "interval_count": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "mrr": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "pause_collection": {
+                  "type": "boolean"
+                },
+                "payer": {
+                  "$ref": "#/components/schemas/Payer"
+                },
+                "plan": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "started_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "trial_end": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Page_ProjectRow": {
         "type": "object",
         "description": "A page of results with the total that matched.",
@@ -14730,6 +16719,52 @@
           }
         }
       },
+      "Payer": {
+        "type": "object",
+        "description": "Who pays: the Stripe customer and the TexInk workspace behind it.",
+        "properties": {
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Owner of a personal workspace, to open their page."
+          },
+          "workspace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "workspace_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`personal` or `team`."
+          },
+          "workspace_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "PendingInvitation": {
         "type": "object",
         "required": [
@@ -14779,6 +16814,36 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "PlanChoice": {
+        "type": "object",
+        "description": "A plan an operator can move a subscription to.",
+        "required": [
+          "plan",
+          "display_name",
+          "per_seat",
+          "price_monthly_cents",
+          "price_annual_monthly_cents"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "per_seat": {
+            "type": "boolean"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "price_annual_monthly_cents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price_monthly_cents": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -15288,6 +17353,22 @@
             "type": "string"
           },
           "note": {
+            "type": "string"
+          }
+        }
+      },
+      "PrintMonth": {
+        "type": "object",
+        "required": [
+          "month",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "month": {
             "type": "string"
           }
         }
@@ -16257,6 +18338,34 @@
           }
         }
       },
+      "RefundBody": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Part of the payment to refund, in cents; the rest of it when absent."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Kept in the audit log."
+          },
+          "stripe_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stripe's reason: `requested_by_customer`, `duplicate` or `fraudulent`."
+          }
+        },
+        "additionalProperties": false
+      },
       "RepositoryInfo": {
         "type": "object",
         "required": [
@@ -16342,6 +18451,105 @@
             "description": "Paths that changed."
           }
         }
+      },
+      "Retention": {
+        "type": "object",
+        "description": "Churn and retention over a window, for customers paying at its start.",
+        "required": [
+          "days",
+          "customers_start",
+          "mrr_start",
+          "churned_customers",
+          "new",
+          "expansion",
+          "contraction",
+          "churn",
+          "reactivation"
+        ],
+        "properties": {
+          "churn": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "churned_customers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Customers paying at the start and not at the end."
+          },
+          "contraction": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customers_start": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expansion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "gross_retention": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "As above, without upgrades (at most 1)."
+          },
+          "logo_churn": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Share of customers lost (0 to 1)."
+          },
+          "mrr_start": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "net_retention": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "MRR of the starting customers at the end over their MRR at the start."
+          },
+          "new": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sums of movements in the window, by kind."
+          },
+          "reactivation": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revenue_churn": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Share of starting MRR lost to churn and downgrades (0 to 1)."
+          }
+        }
+      },
+      "RetryBody": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "RoleBody": {
         "type": "object",
@@ -16541,6 +18749,28 @@
           }
         },
         "additionalProperties": false
+      },
+      "Slice": {
+        "type": "object",
+        "description": "MRR and paying customers for one group (plan, period, country).",
+        "required": [
+          "key",
+          "mrr",
+          "customers"
+        ],
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "key": {
+            "type": "string"
+          },
+          "mrr": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "Sort": {
         "type": "string",
@@ -16808,6 +19038,175 @@
           }
         }
       },
+      "SubscriptionAction": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Move to another plan and period, prorated.",
+            "required": [
+              "plan",
+              "period",
+              "reason",
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "change_plan"
+                ]
+              },
+              "period": {
+                "type": "string",
+                "description": "`monthly` or `annual`."
+              },
+              "plan": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Change the seat count, prorated.",
+            "required": [
+              "seats",
+              "reason",
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "set_seats"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "seats": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Cancel at the end of the paid period, or now.",
+            "required": [
+              "at_period_end",
+              "reason",
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "cancel"
+                ]
+              },
+              "at_period_end": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Undo a cancellation planned for the period end.",
+            "required": [
+              "reason",
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "resume"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Give free days: the next charge moves out by `days`.",
+            "required": [
+              "days",
+              "reason",
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "extend_trial"
+                ]
+              },
+              "days": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Apply a Stripe coupon by its id.",
+            "required": [
+              "coupon",
+              "reason",
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "apply_coupon"
+                ]
+              },
+              "coupon": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Stop charging for now (invoices are voided) or start again.",
+            "required": [
+              "paused",
+              "reason",
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "pause_collection"
+                ]
+              },
+              "paused": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "What to do with a subscription."
+      },
       "SubscriptionRow": {
         "type": "object",
         "description": "A subscription as the console shows it.",
@@ -16932,6 +19331,78 @@
           "joined": {
             "type": "boolean",
             "description": "The caller is now a member (else the request waits for an admin)."
+          }
+        }
+      },
+      "SyncBody": {
+        "type": "object",
+        "properties": {
+          "full": {
+            "type": "boolean",
+            "description": "Import the whole history again (safe: objects are updated in place)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SyncReport": {
+        "type": "object",
+        "description": "What one sync pass did.",
+        "required": [
+          "backfilled",
+          "objects",
+          "events",
+          "fees"
+        ],
+        "properties": {
+          "backfilled": {
+            "type": "boolean",
+            "description": "The pass imported the whole history."
+          },
+          "events": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fees": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "objects": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SyncState": {
+        "type": "object",
+        "description": "How far the sync has come.",
+        "required": [
+          "events_until"
+        ],
+        "properties": {
+          "backfilled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "events_until": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Stripe events up to this Unix time are processed."
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_run_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -17696,6 +20167,60 @@
         },
         "additionalProperties": false
       },
+      "TimelineEvent": {
+        "type": "object",
+        "description": "One entry of a customer's history.",
+        "required": [
+          "at",
+          "kind",
+          "title",
+          "alert"
+        ],
+        "properties": {
+          "alert": {
+            "type": "boolean",
+            "description": "The entry went badly (failed payment, dispute, ban)."
+          },
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Money involved, in the currency's smallest unit."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "`account`, `activity`, `project`, `compile`, `ai`, `team`, `billing`,\n`payment`, `refund`, `dispute` or `admin`."
+          },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the entry is about: a project id, an invoice URL."
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "TokenInfo": {
         "type": "object",
         "required": [
@@ -18230,6 +20755,101 @@
           },
           "personal": {
             "type": "boolean"
+          }
+        }
+      },
+      "WorkspaceBilling": {
+        "type": "object",
+        "description": "Everything about a workspace's money.",
+        "required": [
+          "configured",
+          "currency",
+          "mrr",
+          "lifetime_paid",
+          "lifetime_refunded",
+          "subscriptions",
+          "invoices",
+          "charges",
+          "refunds",
+          "disputes",
+          "movements",
+          "plans"
+        ],
+        "properties": {
+          "charges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceCharge"
+            }
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disputes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceDispute"
+            }
+          },
+          "invoices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceInvoice"
+            }
+          },
+          "lifetime_paid": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Successful payments, all time."
+          },
+          "lifetime_refunded": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Movement"
+            }
+          },
+          "mrr": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What the workspace adds to MRR now."
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanChoice"
+            }
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceRefund"
+            }
+          },
+          "stripe_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The customer in Stripe's dashboard."
+          },
+          "subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceSubscription"
+            }
           }
         }
       },

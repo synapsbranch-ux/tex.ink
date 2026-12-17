@@ -46,7 +46,7 @@ pub fn period_key(period: BillingPeriod) -> &'static str {
 
 impl BillingService {
     /// The plan a Stripe price stands for, when it is a configured one.
-    fn plan_of_price(&self, price: &str) -> Option<String> {
+    pub fn plan_of_price(&self, price: &str) -> Option<String> {
         self.prices
             .iter()
             .find(|(_, id)| id.as_str() == price)
@@ -126,6 +126,21 @@ pub async fn handle_event(
         }
         _ => Ok(()),
     }
+}
+
+/// Brings the `subscriptions` table (and so entitlements) in line with a
+/// subscription read from Stripe, as its webhook would.
+pub async fn sync_subscription_state(
+    ctx: &ApiContext,
+    b: &BillingService,
+    s: &SubscriptionState,
+) -> Result<(), texink_db::DbError> {
+    let kind = if s.status == "canceled" {
+        "customer.subscription.deleted"
+    } else {
+        "customer.subscription.updated"
+    };
+    sync_subscription(ctx, b, kind, s).await
 }
 
 async fn sync_subscription(

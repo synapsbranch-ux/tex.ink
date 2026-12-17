@@ -15,6 +15,7 @@
 
 	import AuditList from '#lib/audit-list.svelte';
 	import BackLink from '#lib/back-link.svelte';
+	import BillingPanel from '#lib/billing-panel.svelte';
 	import { formatDate, formatNumber, formatRelative, formatUsd } from '#lib/format.ts';
 	import GrantsCard from '#lib/grants-card.svelte';
 	import PageHeader from '#lib/page-header.svelte';
@@ -22,6 +23,7 @@
 	import ProjectTable from '#lib/project-table.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
 	import Table from '#lib/table.svelte';
+	import Timeline from '#lib/timeline.svelte';
 	import WorkspaceActions from '#lib/workspace-actions.svelte';
 
 	const id = $derived(page.params.id ?? '');
@@ -108,6 +110,9 @@
 		</Card>
 	</div>
 
+	<h2 class="mt-8 mb-3 text-base font-semibold">Billing</h2>
+	<BillingPanel workspace={t.id} onChange={load} />
+
 	<h2 class="mt-8 mb-3 text-base font-semibold">Members</h2>
 	<Table label="Members">
 		<thead><tr><th>Member</th><th>Role</th><th>Joined</th><th>Last seen</th></tr></thead>
@@ -129,6 +134,9 @@
 			{/each}
 		</tbody>
 	</Table>
+
+	<h2 class="mt-8 mb-3 text-base font-semibold">Timeline</h2>
+	<Timeline workspace={t.id} />
 
 	<h2 class="mt-8 mb-3 text-base font-semibold">Projects</h2>
 	<ProjectTable projects={detail.projects} empty="No team projects." />

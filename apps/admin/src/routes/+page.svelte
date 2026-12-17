@@ -1,32 +1,52 @@
 <script lang="ts">
+	import CheckIcon from '@lucide/svelte/icons/circle-check';
 	import { resolve } from '$app/paths';
 	import type { Schema } from '@texink/api-client';
-	import { Alert, AlertDescription, Skeleton } from '@texink/ui';
+	import { Alert, AlertDescription, Badge, Skeleton } from '@texink/ui';
+	import type { Snippet } from 'svelte';
 
-	import ColumnChart from '#lib/column-chart.svelte';
 	import {
 		formatBytes,
 		formatCompact,
+		formatDate,
 		formatDuration,
 		formatNumber,
+		formatRelative,
 		formatUsd
 	} from '#lib/format.ts';
+	import { formatChange, formatMoney, statusLabel } from '#lib/money.ts';
 	import PageHeader from '#lib/page-header.svelte';
+	import PayerLink from '#lib/payer-link.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
 	import StatTile from '#lib/stat-tile.svelte';
 
 	let overview = $state<Schema<'Overview'> | null>(null);
-	let days = $state<Schema<'DayStat'>[]>([]);
+	let finance = $state<Schema<'FinanceOverview'> | null>(null);
+	let failed = $state<Schema<'Page_FinanceInvoice'> | null>(null);
+	let disputes = $state<Schema<'Page_FinanceDispute'> | null>(null);
+	let ending = $state<Schema<'Page_FinanceSubscription'> | null>(null);
+	let trials = $state<Schema<'Page_FinanceSubscription'> | null>(null);
 	let error = $state<string | null>(null);
 
 	async function load() {
 		try {
-			const [o, s] = await Promise.all([
-				session.api.GET('/api/v1/admin/overview'),
-				session.api.GET('/api/v1/admin/stats', { params: { query: { days: 14 } } })
+			const api = session.api;
+			const [o, f, inv, d, e, t] = await Promise.all([
+				api.GET('/api/v1/admin/overview'),
+				api.GET('/api/v1/admin/finance', { params: { query: { months: 3 } } }),
+				api.GET('/api/v1/admin/finance/invoices', { params: { query: { failed: true } } }),
+				api.GET('/api/v1/admin/finance/disputes', { params: { query: { open: true } } }),
+				api.GET('/api/v1/admin/finance/subscriptions', { params: { query: { status: 'ending' } } }),
+				api.GET('/api/v1/admin/finance/subscriptions', {
+					params: { query: { status: 'trialing_soon' } }
+				})
 			]);
 			overview = o.data ?? null;
-			days = s.data ?? [];
+			finance = f.data ?? null;
+			failed = inv.data ?? null;
+			disputes = d.data ?? null;
+			ending = e.data ?? null;
+			trials = t.data ?? null;
 			error = null;
 		} catch (e) {
 			error = message(e);
@@ -35,53 +55,231 @@
 
 	$effect(() => {
 		void load();
-		const timer = setInterval(load, 30_000);
+		const timer = setInterval(load, 60_000);
 		return () => clearInterval(timer);
 	});
 
+	const cur = $derived(finance?.currency ?? 'usd');
+	const month = $derived(finance?.months.at(-1));
+	const cash = $derived(finance?.cash.at(-1));
 	const queueBacking = $derived((overview?.queue_wait_p95_ms ?? 0) > 10_000);
+	const todo = $derived(
+		(failed?.total ?? 0) + (disputes?.total ?? 0) + (ending?.total ?? 0) + (trials?.total ?? 0)
+	);
+	const platformAlerts = $derived(
+		overview
+			? [
+					overview.workers === 0 && 'No compile worker is connected: compiles wait.',
+					queueBacking &&
+						`Compiles wait ${formatDuration(overview.queue_wait_p95_ms)} (p95) before starting.`,
+					overview.compiles_24h > 20 &&
+						overview.compile_failures_24h / overview.compiles_24h > 0.3 &&
+						`${formatNumber(overview.compile_failures_24h)} of ${formatNumber(overview.compiles_24h)} compiles failed in 24 hours.`,
+					finance?.sync.last_error && `The last Stripe sync failed: ${finance.sync.last_error}`
+				].filter((a): a is string => Boolean(a))
+			: []
+	);
 </script>
 
-<PageHeader title="Overview" description="The platform right now. Refreshes every 30 seconds." />
+{#snippet card(title: string, href: string, count: number, body: Snippet)}
+	<section class="bg-card rounded-lg border">
+		<header class="flex items-center justify-between gap-2 border-b px-4 py-2.5">
+			<h2 class="text-sm font-medium">
+				{title}
+				{#if count > 0}<Badge variant="secondary" class="ml-1 tabular-nums">{count}</Badge>{/if}
+			</h2>
+			<a class="text-muted-foreground text-xs hover:underline" {href}>See all</a>
+		</header>
+		<div class="px-4 py-2">{@render body()}</div>
+	</section>
+{/snippet}
+
+{#snippet none(text: string)}
+	<p class="text-muted-foreground flex items-center gap-2 py-2 text-sm">
+		<CheckIcon class="text-success size-4" />{text}
+	</p>
+{/snippet}
+
+<PageHeader
+	title="Today"
+	description="What needs you now, and how the business and the platform are doing."
+/>
 
 {#if error}
 	<Alert variant="destructive" class="mb-4"><AlertDescription>{error}</AlertDescription></Alert>
 {/if}
 
-{#if !overview}
+{#if !overview || !finance}
 	<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-		{#each Array(8) as _, i (i)}<Skeleton class="h-[86px]" />{/each}
+		{#each Array(4) as _, i (i)}<Skeleton class="h-[86px]" />{/each}
+	</div>
+	<div class="mt-6 grid gap-3 lg:grid-cols-2">
+		{#each Array(4) as _, i (i)}<Skeleton class="h-40" />{/each}
 	</div>
 {:else}
+	<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+		<StatTile
+			label="MRR"
+			value={formatMoney(finance.mrr, cur, true)}
+			hint="{formatChange(finance.mrr_30d_ago, finance.mrr)} in 30 days"
+		/>
+		<StatTile
+			label="New MRR this month"
+			value={formatMoney(
+				(month?.new ?? 0) + (month?.reactivation ?? 0) + (month?.expansion ?? 0),
+				cur,
+				true
+			)}
+			hint="new customers, returns and upgrades"
+		/>
+		<StatTile
+			label="Lost MRR this month"
+			value={formatMoney(-((month?.churn ?? 0) + (month?.contraction ?? 0)), cur, true)}
+			hint="churn and downgrades"
+			tone={(month?.churn ?? 0) < 0 ? 'warning' : 'default'}
+		/>
+		<StatTile
+			label="Cash this month"
+			value={formatMoney(cash?.net ?? 0, cur, true)}
+			hint="net of refunds and Stripe fees"
+		/>
+	</div>
+
+	{#if platformAlerts.length > 0}
+		<Alert variant="destructive" class="mt-4">
+			<AlertDescription>
+				<ul class="list-disc pl-4">
+					{#each platformAlerts as a (a)}<li>{a}</li>{/each}
+				</ul>
+			</AlertDescription>
+		</Alert>
+	{/if}
+
+	<h2 class="mt-6 mb-3 text-base font-semibold">
+		To do {#if todo === 0}<span class="text-muted-foreground text-sm font-normal">
+				· nothing waiting
+			</span>{/if}
+	</h2>
+	<div class="grid gap-3 lg:grid-cols-2">
+		{#snippet failedBody()}
+			{#each failed?.items.slice(0, 5) ?? [] as inv (inv.id)}
+				<div class="flex items-start justify-between gap-3 border-b py-2 text-sm last:border-0">
+					<div class="min-w-0"><PayerLink payer={inv.payer} /></div>
+					<div class="shrink-0 text-right">
+						<div class="font-medium tabular-nums">
+							{formatMoney(inv.amount_remaining, inv.currency)}
+						</div>
+						<div class="text-muted-foreground text-xs">
+							{inv.first_failed_at ? `failed ${formatRelative(inv.first_failed_at)}` : ''}
+							{inv.attempt_count > 1 ? ` · ${inv.attempt_count} tries` : ''}
+						</div>
+					</div>
+				</div>
+			{:else}
+				{@render none('Every invoice is paid.')}
+			{/each}
+		{/snippet}
+		{@render card(
+			'Failed payments',
+			`${resolve('/finance/payments')}?tab=failed`,
+			failed?.total ?? 0,
+			failedBody
+		)}
+
+		{#snippet disputeBody()}
+			{#each disputes?.items.slice(0, 5) ?? [] as d (d.id)}
+				<div class="flex items-start justify-between gap-3 border-b py-2 text-sm last:border-0">
+					<div class="min-w-0">
+						<PayerLink payer={d.payer} />
+						<div class="text-muted-foreground text-xs">
+							{statusLabel(d.reason ?? 'dispute')} · {statusLabel(d.status)}
+						</div>
+					</div>
+					<div class="shrink-0 text-right">
+						<div class="font-medium tabular-nums">{formatMoney(d.amount, d.currency)}</div>
+						{#if d.evidence_due_by}<div class="text-destructive text-xs">
+								answer by {formatDate(d.evidence_due_by)}
+							</div>{/if}
+					</div>
+				</div>
+			{:else}
+				{@render none('No open disputes.')}
+			{/each}
+		{/snippet}
+		{@render card(
+			'Disputes to answer',
+			`${resolve('/finance/payments')}?tab=disputes`,
+			disputes?.total ?? 0,
+			disputeBody
+		)}
+
+		{#snippet endingBody()}
+			{#each ending?.items.slice(0, 5) ?? [] as s (s.id)}
+				<div class="flex items-start justify-between gap-3 border-b py-2 text-sm last:border-0">
+					<div class="min-w-0">
+						<PayerLink payer={s.payer} />
+						<div class="text-muted-foreground text-xs">
+							{s.plan ?? 'plan'}{s.cancellation_feedback
+								? ` · ${statusLabel(s.cancellation_feedback)}`
+								: ''}
+						</div>
+					</div>
+					<div class="shrink-0 text-right">
+						<div class="font-medium tabular-nums">{formatMoney(s.mrr, s.currency)}/mo</div>
+						{#if s.current_period_end}<div class="text-muted-foreground text-xs">
+								ends {formatDate(s.current_period_end)}
+							</div>{/if}
+					</div>
+				</div>
+			{:else}
+				{@render none('Nobody is about to leave.')}
+			{/each}
+		{/snippet}
+		{@render card(
+			'Cancelling at period end',
+			`${resolve('/finance/payments')}?tab=subscriptions&status=ending`,
+			ending?.total ?? 0,
+			endingBody
+		)}
+
+		{#snippet trialBody()}
+			{#each trials?.items.slice(0, 5) ?? [] as s (s.id)}
+				<div class="flex items-start justify-between gap-3 border-b py-2 text-sm last:border-0">
+					<div class="min-w-0">
+						<PayerLink payer={s.payer} />
+						<div class="text-muted-foreground text-xs">{s.plan ?? 'plan'}</div>
+					</div>
+					<div class="text-muted-foreground shrink-0 text-right text-xs">
+						{s.trial_end ? `trial ends ${formatRelative(s.trial_end)}` : ''}
+					</div>
+				</div>
+			{:else}
+				{@render none('No trial ends in the next 3 days.')}
+			{/each}
+		{/snippet}
+		{@render card(
+			'Trials ending in 3 days',
+			`${resolve('/finance/payments')}?tab=subscriptions&status=trialing_soon`,
+			trials?.total ?? 0,
+			trialBody
+		)}
+	</div>
+
+	<h2 class="mt-8 mb-3 text-base font-semibold">Platform</h2>
 	<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
 		<StatTile
 			label="Users"
 			value={formatCompact(overview.users)}
 			hint="{formatNumber(overview.signups_7d)} new this week · {formatNumber(
-				overview.signups_30d
-			)} in 30 days"
-		/>
-		<StatTile
-			label="Active users"
-			value={formatCompact(overview.active_today)}
-			hint="today · {formatNumber(overview.active_30d)} in 30 days"
-		/>
-		<StatTile
-			label="Projects"
-			value={formatCompact(overview.projects)}
-			hint="{formatNumber(overview.open_projects)} open now"
+				overview.active_today
+			)} active today"
 		/>
 		<StatTile
 			label="Compiles, 24 h"
 			value={formatCompact(overview.compiles_24h)}
-			hint="{formatNumber(overview.compile_failures_24h)} failed"
-		/>
-		<StatTile
-			label="Queue wait, last hour"
-			value={formatDuration(overview.queue_wait_p50_ms)}
-			hint="median · p95 {formatDuration(
-				overview.queue_wait_p95_ms
-			)} · {overview.compiles_queued} queued"
+			hint="{formatNumber(overview.compile_failures_24h)} failed · p50 wait {formatDuration(
+				overview.queue_wait_p50_ms
+			)}"
 			tone={queueBacking ? 'warning' : 'default'}
 		/>
 		<StatTile
@@ -91,51 +289,15 @@
 			tone={overview.workers === 0 ? 'warning' : 'default'}
 		/>
 		<StatTile
-			label="Storage"
-			value={formatBytes(overview.storage_bytes)}
-			hint="project files and documents"
-		/>
-		<StatTile
 			label="AI spend this month"
 			value={formatUsd(overview.ai_cost_month_micro_usd)}
-			hint="{formatNumber(overview.ai_calls_month)} calls · provider cost"
-		/>
-	</div>
-
-	{#if overview.banned > 0}
-		<p class="text-muted-foreground mt-3 text-sm">
-			<a class="underline" href="{resolve('/users')}?banned=true">
-				{formatNumber(overview.banned)} banned {overview.banned === 1 ? 'account' : 'accounts'}
-			</a>
-		</p>
-	{/if}
-
-	<div class="mt-6 grid gap-3 lg:grid-cols-2">
-		<ColumnChart
-			title="Sign-ups per day"
-			unit="Sign-ups"
-			points={days.map((d) => ({ day: d.day, value: d.signups }))}
-		/>
-		<ColumnChart
-			title="Active users per day"
-			unit="Active users"
-			points={days.map((d) => ({ day: d.day, value: d.active_users }))}
-		/>
-		<ColumnChart
-			title="Compiles per day"
-			unit="Compiles"
-			points={days.map((d) => ({ day: d.day, value: d.compiles }))}
-		/>
-		<ColumnChart
-			title="AI spend per day"
-			unit="Provider cost"
-			format={formatUsd}
-			points={days.map((d) => ({ day: d.day, value: d.ai_cost_micro_usd }))}
+			hint="{formatNumber(overview.ai_calls_month)} calls · {formatBytes(
+				overview.storage_bytes
+			)} stored"
 		/>
 	</div>
 	<p class="text-muted-foreground mt-3 text-sm">
-		Longer ranges and more figures are on <a class="underline" href={resolve('/stats')}>
-			Statistics
-		</a>.
+		Charts over time are on <a class="underline" href={resolve('/stats')}>Statistics</a> and
+		<a class="underline" href={resolve('/finance')}>Finance</a>.
 	</p>
 {/if}

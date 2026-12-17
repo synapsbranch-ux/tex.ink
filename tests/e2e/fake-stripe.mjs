@@ -6,8 +6,15 @@
 // (cancel, fail a payment, pay, end), seat changes, and the
 // customer.subscription.* and invoice.* events.
 //
+// Finance too: customers, invoices with amounts, charges (with card, fee
+// and balance transaction), refunds by charge (partial), disputes, payouts,
+// subscription updates (plan, seats, cancel, trial, coupon, pause), list
+// endpoints with pagination, and the event log (`GET /v1/events`).
+//
 // Test helpers: POST /_test/reset, GET /_test/sessions, GET /_test/refunds,
-// GET /_test/subscriptions, POST /_test/subscriptions/<id>/<cancel|fail|pay|end>.
+// GET /_test/subscriptions, POST /_test/subscriptions/<id>/<cancel|fail|pay|end>,
+// POST /_test/charges/<id>/dispute, POST /_test/payouts, POST /_test/webhooks/<on|off>,
+// POST /_test/seed (a few months of customers for screenshots).
 
 import { createServer } from 'node:http';
 import { createHmac, randomBytes } from 'node:crypto';
@@ -19,11 +26,20 @@ const webhookUrl = process.env.FAKE_STRIPE_WEBHOOK_URL ?? '';
 const base = `http://127.0.0.1:${port}`;
 
 let sessions, refunds, subscriptions, portals;
+let customers, invoices, charges, disputes, payouts, events, balanceTxns, webhooksOn;
 function reset() {
 	sessions = new Map();
 	refunds = [];
 	subscriptions = new Map();
 	portals = new Map();
+	customers = new Map();
+	invoices = new Map();
+	charges = new Map();
+	disputes = new Map();
+	payouts = new Map();
+	events = [];
+	balanceTxns = new Map();
+	webhooksOn = true;
 }
 reset();
 
@@ -65,9 +81,25 @@ async function webhook(type, session) {
 	});
 }
 
-async function send_event(type, object) {
-	if (!webhookUrl) return;
-	const payload = JSON.stringify({ id: id('evt'), type, data: { object } });
+let clock = 0;
+async function send_event(type, object, created) {
+	// Strictly increasing times keep the event order for `created[gt]`;
+	// backdated events (test history) keep their own time.
+	let at = created;
+	if (at === undefined) {
+		clock = Math.max(clock + 1, Math.floor(Date.now() / 1000));
+		at = clock;
+	}
+	const event = {
+		id: id('evt'),
+		object: 'event',
+		type,
+		created: at,
+		data: { object: structuredClone(object) }
+	};
+	events.push(event);
+	if (!webhookUrl || !webhooksOn) return;
+	const payload = JSON.stringify(event);
 	const t = Math.floor(Date.now() / 1000);
 	const v1 = createHmac('sha256', webhookSecret).update(`${t}.${payload}`).digest('hex');
 	const res = await fetch(webhookUrl, {
@@ -84,41 +116,239 @@ const now = () => Math.floor(Date.now() / 1000);
 function subscriptionObject(sub) {
 	const rest = { ...sub };
 	delete rest.idempotency;
+	delete rest.fail_retries;
 	return rest;
 }
 
+function itemAmount(sub) {
+	const item = sub.items.data[0];
+	let amount = item.price.unit_amount * item.quantity;
+	const coupon = sub.discounts?.[0]?.coupon;
+	if (coupon?.percent_off) amount = Math.round((amount * (100 - coupon.percent_off)) / 100);
+	return amount;
+}
+
+/** A balance transaction for a charge: Stripe's usual 2.9% + 30. */
+function balanceFor(amount, currency) {
+	const fee = Math.round(amount * 0.029) + 30;
+	const bt = {
+		id: id('txn'),
+		object: 'balance_transaction',
+		amount,
+		fee,
+		net: amount - fee,
+		currency
+	};
+	balanceTxns.set(bt.id, bt);
+	return bt.id;
+}
+
+function newCharge(customer, amount, currency, ok, description, at) {
+	const c = {
+		id: id('ch'),
+		object: 'charge',
+		customer,
+		amount,
+		amount_refunded: 0,
+		currency,
+		status: ok ? 'succeeded' : 'failed',
+		paid: ok,
+		description,
+		failure_code: ok ? null : 'card_declined',
+		failure_message: ok ? null : 'Your card was declined.',
+		payment_intent: id('pi'),
+		balance_transaction: ok ? balanceFor(amount, currency) : null,
+		payment_method_details: {
+			card: {
+				brand: 'visa',
+				last4: ok ? '4242' : '0341',
+				country: customers.get(customer)?.address?.country ?? 'FR'
+			}
+		},
+		disputed: false,
+		refunds: { data: [] },
+		created: at ?? now()
+	};
+	charges.set(c.id, c);
+	return c;
+}
+
+/** Bills one period of a subscription: an invoice and its charge. */
+async function bill(sub, ok, reason = 'subscription_cycle', at) {
+	const t = at ?? now();
+	const amount = itemAmount(sub);
+	const currency = sub.currency;
+	const charge = newCharge(
+		sub.customer,
+		amount,
+		currency,
+		ok,
+		`Subscription ${sub.plan_name}`,
+		t
+	);
+	const inv = {
+		id: id('in'),
+		object: 'invoice',
+		customer: sub.customer,
+		subscription: sub.id,
+		number: `TEX-${String(invoices.size + 1).padStart(4, '0')}`,
+		status: ok ? 'paid' : 'open',
+		billing_reason: reason,
+		currency,
+		subtotal: amount,
+		tax: 0,
+		total: amount,
+		amount_due: amount,
+		amount_paid: ok ? amount : 0,
+		amount_remaining: ok ? 0 : amount,
+		attempt_count: 1,
+		next_payment_attempt: ok ? null : t + 3 * DAY,
+		hosted_invoice_url: `${base}/invoice/${invoices.size + 1}`,
+		invoice_pdf: null,
+		period_start: t,
+		period_end: t + (sub.items.data[0].price.recurring.interval === 'year' ? 365 : 30) * DAY,
+		created: t,
+		status_transitions: { paid_at: ok ? t : null }
+	};
+	charge.invoice = inv.id;
+	invoices.set(inv.id, inv);
+	if (amount > 0) await send_event(ok ? 'charge.succeeded' : 'charge.failed', charge, at);
+	await send_event(ok ? 'invoice.paid' : 'invoice.payment_failed', inv, at);
+	return inv;
+}
+
+/** Pays an open invoice: a new successful charge. */
+async function payInvoice(inv, at) {
+	const t = at ?? now();
+	const charge = newCharge(
+		inv.customer,
+		inv.amount_remaining,
+		inv.currency,
+		true,
+		'Invoice payment',
+		t
+	);
+	charge.invoice = inv.id;
+	inv.status = 'paid';
+	inv.amount_paid = inv.amount_due;
+	inv.amount_remaining = 0;
+	inv.attempt_count += 1;
+	inv.next_payment_attempt = null;
+	inv.status_transitions = { paid_at: t };
+	await send_event('charge.succeeded', charge, at);
+	await send_event('invoice.paid', inv, at);
+}
+
 /** Applies a portal or test action to a subscription and sends its events. */
-async function act(sub, action) {
+async function act(sub, action, at) {
+	const t = at ?? now();
 	if (action === 'cancel') {
 		sub.cancel_at_period_end = true;
-		await send_event('customer.subscription.updated', subscriptionObject(sub));
+		sub.canceled_at = t;
+		sub.cancellation_details = { reason: 'cancellation_requested', feedback: 'too_expensive' };
+		await send_event('customer.subscription.updated', subscriptionObject(sub), at);
 	} else if (action === 'resume') {
 		sub.cancel_at_period_end = false;
-		await send_event('customer.subscription.updated', subscriptionObject(sub));
+		sub.canceled_at = null;
+		await send_event('customer.subscription.updated', subscriptionObject(sub), at);
 	} else if (action === 'fail') {
 		sub.status = 'past_due';
-		await send_event('invoice.payment_failed', {
-			id: id('in'),
-			object: 'invoice',
-			subscription: sub.id,
-			customer: sub.customer
-		});
-		await send_event('customer.subscription.updated', subscriptionObject(sub));
+		await bill(sub, false, 'subscription_cycle', at);
+		await send_event('customer.subscription.updated', subscriptionObject(sub), at);
 	} else if (action === 'pay') {
 		sub.status = 'active';
-		await send_event('invoice.paid', {
-			id: id('in'),
-			object: 'invoice',
-			subscription: sub.id,
-			customer: sub.customer
-		});
-		await send_event('customer.subscription.updated', subscriptionObject(sub));
+		const open = [...invoices.values()].find(
+			(i) => i.subscription === sub.id && i.status === 'open'
+		);
+		if (open) await payInvoice(open, at);
+		else await bill(sub, true, 'subscription_cycle', at);
+		await send_event('customer.subscription.updated', subscriptionObject(sub), at);
 	} else if (action === 'end') {
 		sub.status = 'canceled';
-		await send_event('customer.subscription.deleted', subscriptionObject(sub));
+		sub.ended_at = t;
+		sub.canceled_at = sub.canceled_at ?? t;
+		for (const inv of invoices.values())
+			if (inv.subscription === sub.id && inv.status === 'open') {
+				inv.status = 'void';
+				await send_event('invoice.voided', inv, at);
+			}
+		await send_event('customer.subscription.deleted', subscriptionObject(sub), at);
 	} else {
 		throw new Error(`unknown action ${action}`);
 	}
+}
+
+function ensureCustomer(customerId, email, country = 'FR', at) {
+	if (customers.has(customerId)) return null;
+	const c = {
+		id: customerId,
+		object: 'customer',
+		email: email ?? null,
+		name: null,
+		address: { country },
+		delinquent: false,
+		created: at ?? now(),
+		metadata: {}
+	};
+	customers.set(c.id, c);
+	return c;
+}
+
+/** Creates an active subscription (as Checkout does) and bills it. */
+async function subscribe({
+	customer,
+	email,
+	name,
+	amount,
+	currency,
+	interval,
+	quantity,
+	price,
+	metadata,
+	trialDays,
+	country,
+	at
+}) {
+	const t = at ?? now();
+	const created = ensureCustomer(customer, email, country, t);
+	if (created) await send_event('customer.created', created, at);
+	const sub = {
+		id: id('sub'),
+		object: 'subscription',
+		customer,
+		currency,
+		status: trialDays ? 'trialing' : 'active',
+		cancel_at_period_end: false,
+		created: t,
+		start_date: t,
+		trial_end: trialDays ? t + trialDays * DAY : null,
+		canceled_at: null,
+		ended_at: null,
+		pause_collection: null,
+		discounts: [],
+		plan_name: name,
+		metadata: metadata ?? {},
+		items: {
+			data: [
+				{
+					id: id('si'),
+					quantity,
+					current_period_end: t + (interval === 'year' ? 365 : 30) * DAY,
+					price: {
+						id: price ?? id('price'),
+						product: `prod_${(name ?? 'plan').toLowerCase().replace(/\W+/g, '_')}`,
+						unit_amount: amount,
+						currency,
+						recurring: { interval, interval_count: 1 }
+					}
+				}
+			]
+		}
+	};
+	subscriptions.set(sub.id, sub);
+	await send_event('customer.subscription.created', subscriptionObject(sub), at);
+	if (!trialDays) await bill(sub, true, 'subscription_create', at);
+	return sub;
 }
 
 function portalPage(portal) {
@@ -249,17 +479,153 @@ const server = createServer(async (req, res) => {
 			if (m) {
 				const sub = subscriptions.get(m[1]);
 				if (!sub) return send(res, 404, { error: { message: 'No such subscription' } });
+				if (req.method === 'DELETE') {
+					await act(sub, 'end');
+					return send(res, 200, subscriptionObject(sub));
+				}
 				if (req.method === 'POST') {
 					const f = parseForm(body);
-					if (f['items[0][quantity]']) {
-						sub.items.data[0].quantity = Number(f['items[0][quantity]']);
-						await send_event('customer.subscription.updated', subscriptionObject(sub));
+					const item = sub.items.data[0];
+					if (f['items[0][quantity]']) item.quantity = Number(f['items[0][quantity]']);
+					if (f['items[0][price]'])
+						item.price = { ...item.price, id: f['items[0][price]'] };
+					if (f['items[0][price_data][unit_amount]']) {
+						item.price = {
+							...item.price,
+							id: id('price'),
+							product: f['items[0][price_data][product]'] ?? item.price.product,
+							unit_amount: Number(f['items[0][price_data][unit_amount]']),
+							recurring: {
+								interval: f['items[0][price_data][recurring][interval]'] ?? 'month',
+								interval_count: 1
+							}
+						};
 					}
+					if ('cancel_at_period_end' in f) {
+						sub.cancel_at_period_end = f.cancel_at_period_end === 'true';
+						sub.canceled_at = sub.cancel_at_period_end ? now() : null;
+					}
+					if (f.trial_end) {
+						sub.trial_end = Number(f.trial_end);
+						item.current_period_end = sub.trial_end;
+						if (sub.status === 'active') sub.status = 'trialing';
+					}
+					if (f['discounts[0][coupon]']) {
+						const coupon = f['discounts[0][coupon]'];
+						const pct = Number(coupon.match(/(\d+)$/)?.[1] ?? 10);
+						sub.discounts = [
+							{
+								id: id('di'),
+								object: 'discount',
+								coupon: { id: coupon, percent_off: pct, duration: 'forever' }
+							}
+						];
+					}
+					if (f['pause_collection[behavior]'])
+						sub.pause_collection = { behavior: f['pause_collection[behavior]'] };
+					if ('pause_collection' in f && f.pause_collection === '')
+						sub.pause_collection = null;
+					for (const [k, v] of Object.entries(f)) {
+						const mm = k.match(/^metadata\[(.+)\]$/);
+						if (mm) sub.metadata[mm[1]] = v;
+					}
+					await send_event('customer.subscription.updated', subscriptionObject(sub));
 				}
 				return send(res, 200, subscriptionObject(sub));
 			}
+			m = url.pathname.match(
+				/^\/v1\/(charges|invoices|balance_transactions|customers)\/([^/]+)$/
+			);
+			if (req.method === 'GET' && m) {
+				const store = { charges, invoices, balance_transactions: balanceTxns, customers }[
+					m[1]
+				];
+				const o = store.get(m[2]);
+				if (!o) return send(res, 404, { error: { message: 'No such object' } });
+				return send(res, 200, o);
+			}
+			m = url.pathname.match(/^\/v1\/invoices\/([^/]+)\/pay$/);
+			if (req.method === 'POST' && m) {
+				const inv = invoices.get(m[1]);
+				if (!inv || inv.status !== 'open')
+					return send(res, 400, { error: { message: 'Invoice is not open' } });
+				// Cards ending in 0341 keep failing.
+				const sub = subscriptions.get(inv.subscription);
+				if (sub && sub.fail_retries) {
+					inv.attempt_count += 1;
+					return send(res, 402, { error: { message: 'Your card was declined.' } });
+				}
+				await payInvoice(inv);
+				if (sub) {
+					sub.status = 'active';
+					await send_event('customer.subscription.updated', subscriptionObject(sub));
+				}
+				return send(res, 200, inv);
+			}
+			m = url.pathname.match(
+				/^\/v1\/(customers|subscriptions|invoices|charges|refunds|disputes|payouts|events)$/
+			);
+			if (req.method === 'GET' && m) {
+				const all = {
+					customers: [...customers.values()],
+					subscriptions: [...subscriptions.values()].map(subscriptionObject),
+					invoices: [...invoices.values()],
+					charges: [...charges.values()],
+					refunds: refunds.filter((r) => r.object === 'refund'),
+					disputes: [...disputes.values()],
+					payouts: [...payouts.values()],
+					events: events.filter((e) => {
+						const gt = Number(url.searchParams.get('created[gt]') ?? 0);
+						const types = url.searchParams.getAll('types[]');
+						return e.created > gt && (!types.length || types.includes(e.type));
+					})
+				}[m[1]];
+				// Newest first, as Stripe lists.
+				const sorted = all.slice().sort((a, b) => (b.created ?? 0) - (a.created ?? 0));
+				const limit = Number(url.searchParams.get('limit') ?? 10);
+				const after = url.searchParams.get('starting_after');
+				const from = after ? sorted.findIndex((o) => o.id === after) + 1 : 0;
+				const data = sorted.slice(from, from + limit);
+				return send(res, 200, {
+					object: 'list',
+					data,
+					has_more: from + limit < sorted.length
+				});
+			}
 			if (req.method === 'POST' && url.pathname === '/v1/refunds') {
 				const f = parseForm(body);
+				if (f.charge) {
+					const charge = charges.get(f.charge);
+					if (!charge) return send(res, 400, { error: { message: 'No such charge' } });
+					const key = req.headers['idempotency-key'];
+					const existing = refunds.find((r) => key && r.idempotency === key);
+					if (existing) return send(res, 200, existing);
+					const left = charge.amount - charge.amount_refunded;
+					const amount = f.amount ? Number(f.amount) : left;
+					if (amount <= 0 || amount > left)
+						return send(res, 400, {
+							error: { message: 'Refund amount is greater than the charge' }
+						});
+					const refund = {
+						id: id('re'),
+						object: 'refund',
+						idempotency: key,
+						charge: charge.id,
+						payment_intent: charge.payment_intent,
+						amount,
+						currency: charge.currency,
+						reason: f.reason ?? null,
+						status: 'succeeded',
+						created: now()
+					};
+					refunds.push(refund);
+					charge.amount_refunded += amount;
+					charge.refunds.data.push(refund);
+					await send_event('refund.created', refund);
+					await send_event('charge.refunded', charge);
+					const { idempotency: _, ...out } = refund;
+					return send(res, 200, out);
+				}
 				const paid = [...sessions.values()].find(
 					(s) => s.payment_intent === f.payment_intent
 				);
@@ -290,40 +656,19 @@ const server = createServer(async (req, res) => {
 			s.payment_status = 'paid';
 			if (s.mode === 'subscription') {
 				const customer = s.customer ?? id('cus');
-				const sub = {
-					id: id('sub'),
-					object: 'subscription',
+				const sub = await subscribe({
 					customer,
-					status: 'active',
-					cancel_at_period_end: false,
-					plan_name: s.name,
-					metadata: s.subscription_metadata,
-					items: {
-						data: [
-							{
-								id: id('si'),
-								quantity: s.quantity,
-								current_period_end:
-									now() + (s.interval === 'year' ? 365 : 30) * DAY,
-								price: {
-									id: s.price_id ?? id('price'),
-									unit_amount: s.amount_total,
-									recurring: { interval: s.interval }
-								}
-							}
-						]
-					}
-				};
-				subscriptions.set(sub.id, sub);
+					email: s.customer_email,
+					name: s.name,
+					amount: s.amount_total,
+					currency: s.currency,
+					interval: s.interval,
+					quantity: s.quantity,
+					price: s.price_id,
+					metadata: s.subscription_metadata
+				});
 				s.subscription = sub.id;
 				s.customer = customer;
-				await send_event('customer.subscription.created', subscriptionObject(sub));
-				await send_event('invoice.paid', {
-					id: id('in'),
-					object: 'invoice',
-					subscription: sub.id,
-					customer
-				});
 			} else {
 				s.payment_intent = id('pi');
 			}
@@ -345,11 +690,69 @@ const server = createServer(async (req, res) => {
 		}
 		if (url.pathname === '/_test/subscriptions')
 			return send(res, 200, [...subscriptions.values()]);
+		m = url.pathname.match(/^\/_test\/charges\/([^/]+)\/dispute$/);
+		if (req.method === 'POST' && m) {
+			const charge = charges.get(m[1]);
+			if (!charge) return send(res, 404, { error: { message: 'No such charge' } });
+			const d = {
+				id: id('dp'),
+				object: 'dispute',
+				charge: charge.id,
+				amount: charge.amount,
+				currency: charge.currency,
+				status: 'needs_response',
+				reason: 'fraudulent',
+				evidence_details: { due_by: now() + 7 * DAY },
+				created: now()
+			};
+			disputes.set(d.id, d);
+			charge.disputed = true;
+			await send_event('charge.dispute.created', d);
+			return send(res, 200, d);
+		}
+		if (req.method === 'POST' && url.pathname === '/_test/payouts') {
+			const f = body ? JSON.parse(body) : {};
+			const p = {
+				id: id('po'),
+				object: 'payout',
+				amount: f.amount ?? 10000,
+				currency: f.currency ?? 'usd',
+				status: 'paid',
+				arrival_date: now() + 2 * DAY,
+				created: now()
+			};
+			payouts.set(p.id, p);
+			await send_event('payout.paid', p);
+			return send(res, 200, p);
+		}
+		m = url.pathname.match(/^\/_test\/webhooks\/(on|off)$/);
+		if (req.method === 'POST' && m) {
+			webhooksOn = m[1] === 'on';
+			return send(res, 200, { webhooks: webhooksOn });
+		}
+		m = url.pathname.match(/^\/_test\/subscriptions\/([^/]+)\/fail_retries$/);
+		if (req.method === 'POST' && m) {
+			const sub = subscriptions.get(m[1]);
+			if (!sub) return send(res, 404, { error: { message: 'No such subscription' } });
+			sub.fail_retries = true;
+			return send(res, 200, subscriptionObject(sub));
+		}
+		if (req.method === 'POST' && url.pathname === '/_test/subscribe') {
+			const f = JSON.parse(body);
+			const sub = await subscribe({
+				quantity: 1,
+				interval: 'month',
+				currency: 'usd',
+				...f,
+				customer: f.customer ?? id('cus')
+			});
+			return send(res, 200, subscriptionObject(sub));
+		}
 		m = url.pathname.match(/^\/_test\/subscriptions\/([^/]+)\/(\w+)$/);
 		if (req.method === 'POST' && m) {
 			const sub = subscriptions.get(m[1]);
 			if (!sub) return send(res, 404, { error: { message: 'No such subscription' } });
-			await act(sub, m[2]);
+			await act(sub, m[2], Number(url.searchParams.get('at')) || undefined);
 			return send(res, 200, subscriptionObject(sub));
 		}
 		if (req.method === 'POST' && url.pathname === '/_test/reset') {

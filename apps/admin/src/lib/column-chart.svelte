@@ -18,9 +18,18 @@
 		format?: (value: number) => string;
 		/** Draws a line instead of columns (levels such as stored bytes). */
 		line?: boolean;
+		/** Points are months (`day` is then `YYYY-MM`). */
+		monthly?: boolean;
 	}
 
-	let { title, unit, points, format = formatCompact, line = false }: Props = $props();
+	let {
+		title,
+		unit,
+		points,
+		format = formatCompact,
+		line = false,
+		monthly = false
+	}: Props = $props();
 
 	const W = 640;
 	const H = 200;
@@ -70,6 +79,12 @@
 	/** Axis labels: about six, always including the last day. */
 	const every = $derived(Math.max(1, Math.ceil(points.length / 6)));
 	function shortDay(day: string): string {
+		if (monthly)
+			return new Date(`${day}-01T00:00:00Z`).toLocaleDateString('en-GB', {
+				month: 'short',
+				year: '2-digit',
+				timeZone: 'UTC'
+			});
 		return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
 			day: 'numeric',
 			month: 'short',
@@ -96,7 +111,7 @@
 				{#if line}
 					Latest {latest === null ? '–' : format(latest)}
 				{:else}
-					{format(total)} over {points.length} days
+					{format(total)} over {points.length} {monthly ? 'months' : 'days'}
 				{/if}
 			</p>
 		</div>
@@ -116,9 +131,9 @@
 			<table class="w-full text-xs">
 				<thead>
 					<tr>
-						<th class="text-muted-foreground py-1 text-left font-medium">Day</th><th
-							class="text-muted-foreground py-1 text-right font-medium"
-						>
+						<th class="text-muted-foreground py-1 text-left font-medium">
+							{monthly ? 'Month' : 'Day'}
+						</th><th class="text-muted-foreground py-1 text-right font-medium">
 							{unit}
 						</th>
 					</tr>
@@ -126,7 +141,9 @@
 				<tbody>
 					{#each points.toReversed() as p (p.day)}
 						<tr class="border-t">
-							<td class="py-1">{p.day}</td><td class="py-1 text-right tabular-nums">
+							<td class="py-1">{monthly ? shortDay(p.day) : p.day}</td><td
+								class="py-1 text-right tabular-nums"
+							>
 								{p.value === null ? '–' : format(p.value)}
 							</td>
 						</tr>
@@ -140,7 +157,7 @@
 				viewBox="0 0 {W} {H}"
 				class="block h-auto w-full touch-pan-y select-none"
 				role="img"
-				aria-label="{title}, {points.length} days"
+				aria-label="{title}, {points.length} {monthly ? 'months' : 'days'}"
 				onpointermove={pick}
 				onpointerdown={pick}
 				onpointerleave={() => (hover = null)}

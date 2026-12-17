@@ -1,7 +1,9 @@
 import ActivityIcon from '@lucide/svelte/icons/activity';
+import BanknoteIcon from '@lucide/svelte/icons/banknote';
 import BuildingIcon from '@lucide/svelte/icons/building-2';
 import ChartIcon from '@lucide/svelte/icons/chart-column';
 import CpuIcon from '@lucide/svelte/icons/cpu';
+import CreditCardIcon from '@lucide/svelte/icons/credit-card';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import GaugeIcon from '@lucide/svelte/icons/gauge';
 import LayersIcon from '@lucide/svelte/icons/layers';
@@ -14,6 +16,8 @@ export interface NavItem {
 	/** Route inside the console, without the /admin base. */
 	href:
 		| '/'
+		| '/finance'
+		| '/finance/payments'
 		| '/stats'
 		| '/users'
 		| '/projects'
@@ -33,8 +37,15 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 	{
 		group: 'Platform',
 		items: [
-			{ href: '/', label: 'Overview', icon: ActivityIcon },
+			{ href: '/', label: 'Today', icon: ActivityIcon },
 			{ href: '/stats', label: 'Statistics', icon: ChartIcon }
+		]
+	},
+	{
+		group: 'Money',
+		items: [
+			{ href: '/finance', label: 'Finance', icon: BanknoteIcon },
+			{ href: '/finance/payments', label: 'Payments', icon: CreditCardIcon }
 		]
 	},
 	{

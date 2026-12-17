@@ -9,6 +9,7 @@ pub mod collab;
 pub mod comments;
 pub mod compiles;
 pub mod files;
+pub mod finance;
 pub mod github;
 pub mod history;
 pub mod institutions;
@@ -174,6 +175,10 @@ impl Db {
 
     pub fn billing(&self) -> billing::Billing<'_> {
         billing::Billing { pool: &self.pool }
+    }
+
+    pub fn finance(&self) -> finance::Finance<'_> {
+        finance::Finance { pool: &self.pool }
     }
 
     pub fn sharing(&self) -> sharing::Sharing<'_> {

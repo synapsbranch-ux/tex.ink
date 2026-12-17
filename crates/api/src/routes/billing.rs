@@ -364,18 +364,7 @@ pub async fn stripe_webhook(
             return StatusCode::INTERNAL_SERVER_ERROR;
         }
     }
-    let object = &event.data.object;
-    let outcome = if object["metadata"][META_KIND] == "print_order" {
-        if ctx.print.is_some() {
-            super::print::handle_stripe_event(&ctx, &event.kind, object).await
-        } else {
-            Ok(())
-        }
-    } else if let Some(b) = ctx.billing.as_ref() {
-        crate::billing::handle_event(&ctx, b, &event.kind, object).await
-    } else {
-        Ok(())
-    };
+    let outcome = process_stripe_event(&ctx, &event).await;
     match outcome {
         Ok(()) => StatusCode::OK,
         Err(error) => {
@@ -385,4 +374,25 @@ pub async fn stripe_webhook(
             StatusCode::INTERNAL_SERVER_ERROR
         }
     }
+}
+
+/// Runs one Stripe event through every handler: print orders, paid plans
+/// and the finance copy. Used by the webhook and by the finance sync when it
+/// replays events the webhook missed.
+pub async fn process_stripe_event(
+    ctx: &ApiContext,
+    event: &texink_billing::Event,
+) -> Result<(), texink_db::DbError> {
+    let object = &event.data.object;
+    if object["metadata"][META_KIND] == "print_order" {
+        if ctx.print.is_some() {
+            super::print::handle_stripe_event(ctx, &event.kind, object).await?;
+        }
+    } else if let Some(b) = ctx.billing.as_ref() {
+        crate::billing::handle_event(ctx, b, &event.kind, object).await?;
+    }
+    if let Some(b) = ctx.billing.as_ref() {
+        crate::finance::handle_event(ctx, b, event).await?;
+    }
+    Ok(())
 }

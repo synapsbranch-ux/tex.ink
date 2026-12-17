@@ -82,6 +82,9 @@ pub struct Event {
     pub id: String,
     #[serde(rename = "type")]
     pub kind: String,
+    /// Unix time the event happened.
+    #[serde(default)]
+    pub created: i64,
     pub data: EventData,
 }
 
@@ -140,6 +143,11 @@ impl Stripe {
             .json()
             .await
             .map_err(|e| StripeError::Decode(e.to_string()))
+    }
+
+    /// The key is a test-mode key: links go to Stripe's test dashboard.
+    pub fn test_mode(&self) -> bool {
+        self.secret_key.starts_with("sk_test") || self.secret_key.starts_with("rk_test")
     }
 
     /// Opens a hosted Checkout page for a one-off payment.
@@ -328,24 +336,122 @@ impl Stripe {
 
     /// Reads a subscription.
     pub async fn subscription(&self, id: &str) -> StripeResult<serde_json::Value> {
-        let response = self
-            .http
-            .get(format!("{}/v1/subscriptions/{id}", self.api_url))
+        self.get(&format!("/v1/subscriptions/{id}"), &[]).await
+    }
+
+    /// A GET on the API, with query parameters.
+    pub async fn get(
+        &self,
+        path: &str,
+        query: &[(String, String)],
+    ) -> StripeResult<serde_json::Value> {
+        self.send(
+            self.http
+                .get(format!("{}{path}", self.api_url))
+                .query(query),
+        )
+        .await
+    }
+
+    async fn send(&self, request: reqwest::RequestBuilder) -> StripeResult<serde_json::Value> {
+        let response = request
             .basic_auth(&self.secret_key, Some(""))
             .send()
             .await
             .map_err(|e| StripeError::Network(e.to_string()))?;
         let status = response.status();
         if !status.is_success() {
+            let message = response
+                .json::<ErrorBody>()
+                .await
+                .map(|b| b.error.message)
+                .unwrap_or_default();
             return Err(StripeError::Status {
                 status: status.as_u16(),
-                message: String::new(),
+                message,
             });
         }
         response
             .json()
             .await
             .map_err(|e| StripeError::Decode(e.to_string()))
+    }
+
+    /// Every object of a list endpoint (`/v1/charges`, …), page by page,
+    /// oldest pages last. Stops after `max` objects.
+    pub async fn list_all(
+        &self,
+        path: &str,
+        params: &[(String, String)],
+        max: usize,
+    ) -> StripeResult<Vec<serde_json::Value>> {
+        let mut out = Vec::new();
+        let mut after: Option<String> = None;
+        loop {
+            let mut query = params.to_vec();
+            query.push(("limit".into(), "100".into()));
+            if let Some(a) = &after {
+                query.push(("starting_after".into(), a.clone()));
+            }
+            let page = self.get(path, &query).await?;
+            let data = page["data"].as_array().cloned().unwrap_or_default();
+            after = data
+                .last()
+                .and_then(|o| o["id"].as_str())
+                .map(str::to_owned);
+            let more = page["has_more"].as_bool().unwrap_or(false);
+            out.extend(data);
+            if !more || after.is_none() || out.len() >= max {
+                break;
+            }
+        }
+        Ok(out)
+    }
+
+    /// Changes a subscription (form fields as Stripe names them).
+    pub async fn update_subscription(
+        &self,
+        id: &str,
+        form: &[(String, String)],
+        idempotency_key: Option<&str>,
+    ) -> StripeResult<serde_json::Value> {
+        self.post(&format!("/v1/subscriptions/{id}"), form, idempotency_key)
+            .await
+    }
+
+    /// Ends a subscription now.
+    pub async fn cancel_subscription_now(&self, id: &str) -> StripeResult<serde_json::Value> {
+        self.send(
+            self.http
+                .delete(format!("{}/v1/subscriptions/{id}", self.api_url)),
+        )
+        .await
+    }
+
+    /// Refunds a charge, in full or `amount` of it.
+    pub async fn refund_charge(
+        &self,
+        charge: &str,
+        amount: Option<i64>,
+        reason: Option<&str>,
+        reference: &str,
+    ) -> StripeResult<serde_json::Value> {
+        let mut form = vec![("charge".to_owned(), charge.to_owned())];
+        if let Some(a) = amount {
+            form.push(("amount".into(), a.to_string()));
+        }
+        if let Some(r) = reason {
+            form.push(("reason".into(), r.into()));
+        }
+        form.push(("metadata[texink_reference]".into(), reference.into()));
+        self.post("/v1/refunds", &form, Some(&format!("refund-{reference}")))
+            .await
+    }
+
+    /// Tries to collect an open invoice now.
+    pub async fn pay_invoice(&self, id: &str) -> StripeResult<serde_json::Value> {
+        self.post(&format!("/v1/invoices/{id}/pay"), &[], None)
+            .await
     }
 }
 

@@ -3,6 +3,7 @@
 
 pub mod billing;
 mod extract;
+pub mod finance;
 pub mod github;
 pub mod history;
 pub mod mail;
