@@ -255,10 +255,14 @@ pub async fn delete_me(
             "the email does not match this account",
         ));
     }
-    let owned = ctx.db.projects().owned_ids(principal.user_id()).await?;
-    let outputs = ctx.db.compiles().stored_outputs(&owned).await?;
-    let projects = ctx.db.users().delete_account(principal.user_id()).await?;
-    crate::delete_outputs(&ctx, outputs).await;
-    tracing::info!(user = %principal.user_id(), projects = projects.len(), "account deleted");
+    crate::ops::delete_account(&ctx, principal.user_id()).await?;
+    if let Err(error) = ctx
+        .db
+        .ops()
+        .record_self_deletion(&principal.user.email)
+        .await
+    {
+        tracing::warn!(%error, "could not record the deletion request");
+    }
     Ok(StatusCode::NO_CONTENT)
 }

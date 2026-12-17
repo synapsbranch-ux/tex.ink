@@ -9,6 +9,104 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/admin/abuse": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_abuse",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbuseReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/abuse/blocked-domains": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_block_domain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockDomainInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedDomain"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/abuse/blocked-domains/{domain}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_unblock_domain",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedDomain"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/ai": {
       "get": {
         "tags": [
@@ -1349,6 +1447,268 @@
         ]
       }
     },
+    "/api/v1/admin/flags": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_flags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureFlag"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_create_flag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlag"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/flags/{key}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_update_flag",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagRules"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlag"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_delete_flag",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {}
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/flags/{key}/overrides": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_flag_overrides",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FlagOverride"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_set_flag_override",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FlagOverride"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/flags/{key}/overrides/{user_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_remove_flag_override",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {}
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/invoices/{id}/retry": {
       "post": {
         "tags": [
@@ -1387,6 +1747,90 @@
             }
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/jobs": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_jobs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/jobs/dead/clear": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_clear_dead_jobs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cleared"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/jobs/{id}/retry": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_retry_job",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1684,6 +2128,30 @@
         ]
       }
     },
+    "/api/v1/admin/ops/summary": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_ops_summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "tags": [
@@ -1839,6 +2307,285 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/privacy": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_privacy",
+        "parameters": [
+          {
+            "name": "open",
+            "in": "path",
+            "description": "Only requests still to answer.",
+            "required": true,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_create_privacy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPrivacyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyRequest"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/privacy/{id}/cancel": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_cancel_privacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyRequest"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/privacy/{id}/download": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The archive of a finished export, e.g. to send it by other means.",
+        "operationId": "admin_download_privacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/privacy/{id}/erase": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Erases the account of a deletion request, with the projects it owns.",
+        "operationId": "admin_erase_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EraseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyRequest"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/privacy/{id}/retry": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Builds a failed export again.",
+        "operationId": "admin_retry_privacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyRequest"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/product": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_product",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "path",
+            "description": "Window in days (default 30, at most 365).",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReport"
                 }
               }
             }
@@ -2237,6 +2984,98 @@
         ]
       }
     },
+    "/api/v1/admin/settings": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/settings/maintenance": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_set_maintenance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/settings/signups": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_set_signups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/stats": {
       "get": {
         "tags": [
@@ -2274,6 +3113,136 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/status": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/status/incidents": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_create_incident",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewIncident"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/status/incidents/{id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_delete_incident",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {}
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/status/incidents/{id}/updates": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_update_incident",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentUpdateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatus"
                 }
               }
             }
@@ -5136,6 +6105,30 @@
         ]
       }
     },
+    "/api/v1/me/features": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "ops_my_features",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFeatures"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/github": {
       "get": {
         "tags": [
@@ -5976,6 +6969,113 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/privacy": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "ops_my_privacy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPrivacy"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/privacy/export": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Asks for a copy of the caller's data. The archive is built in the\nbackground and the caller gets an email when it is ready.",
+        "operationId": "ops_request_export",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyRequest"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/privacy/{id}/download": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "ops_download_export",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -12018,6 +13118,26 @@
         }
       }
     },
+    "/api/v1/status": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "summary": "The public status page: components, uptime and incidents.",
+        "operationId": "ops_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/support/tickets": {
       "post": {
         "tags": [
@@ -13784,6 +14904,101 @@
   },
   "components": {
     "schemas": {
+      "AbuseReport": {
+        "type": "object",
+        "description": "Signs of abuse and fraud.",
+        "required": [
+          "suspect_signups",
+          "signup_bursts",
+          "heavy_compilers",
+          "heavy_ai",
+          "project_bursts",
+          "fraud_warnings",
+          "blocked_domains",
+          "block_disposable"
+        ],
+        "properties": {
+          "block_disposable": {
+            "type": "boolean"
+          },
+          "blocked_domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockedDomain"
+            }
+          },
+          "fraud_warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FraudWarning"
+            },
+            "description": "Stripe Radar early fraud warnings."
+          },
+          "heavy_ai": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeavyUser"
+            },
+            "description": "Most AI cost in the last 24 hours."
+          },
+          "heavy_compilers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeavyUser"
+            },
+            "description": "Most compile time in the last 24 hours."
+          },
+          "project_bursts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeavyUser"
+            },
+            "description": "Many projects created in the last 24 hours."
+          },
+          "signup_bursts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainBurst"
+            },
+            "description": "Domains with many sign-ups in the last 24 hours (common providers\nleft out)."
+          },
+          "suspect_signups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuspectSignup"
+            },
+            "description": "Sign-ups in the last 30 days from disposable or blocked domains."
+          }
+        }
+      },
+      "ActiveDay": {
+        "type": "object",
+        "description": "Active users on a day: that day, the 7 and the 30 days up to it.",
+        "required": [
+          "day",
+          "dau",
+          "wau",
+          "mau"
+        ],
+        "properties": {
+          "dau": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "mau": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "wau": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "ActivityEvent": {
         "type": "object",
         "required": [
@@ -14038,6 +15253,25 @@
           }
         }
       },
+      "AdminStatus": {
+        "type": "object",
+        "description": "The status page and every incident of the last 90 days.",
+        "required": [
+          "page",
+          "incidents"
+        ],
+        "properties": {
+          "incidents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/StatusPage"
+          }
+        }
+      },
       "AdminSupportTicket": {
         "type": "object",
         "required": [
@@ -14244,6 +15478,23 @@
               "$ref": "#/components/schemas/LifetimeTarget"
             },
             "description": "Where a licence can go: the personal account, then the teams the\nuser runs."
+          }
+        }
+      },
+      "Adoption": {
+        "type": "object",
+        "description": "How many active people used a feature.",
+        "required": [
+          "feature",
+          "users"
+        ],
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "users": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -14943,6 +16194,42 @@
           }
         }
       },
+      "BlockDomainInput": {
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BlockedDomain": {
+        "type": "object",
+        "description": "A domain whose sign-ups are refused.",
+        "required": [
+          "domain",
+          "reason",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "Campaign": {
         "type": "object",
         "description": "A campaign in the console.",
@@ -15433,6 +16720,19 @@
           }
         }
       },
+      "Cleared": {
+        "type": "object",
+        "required": [
+          "cleared"
+        ],
+        "properties": {
+          "cleared": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "ClientConfig": {
         "type": "object",
         "description": "What a browser app needs before sign-in. Holds no secrets: the web app is\na public OIDC client that signs in with PKCE.",
@@ -15882,6 +17182,48 @@
           "errored",
           "replaced"
         ]
+      },
+      "CompileSummary": {
+        "type": "object",
+        "description": "Compiles over a window.",
+        "required": [
+          "total",
+          "succeeded",
+          "failed",
+          "timed_out"
+        ],
+        "properties": {
+          "failed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "p50_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "p95_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "succeeded": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "timed_out": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "CompilerName": {
         "type": "string",
@@ -16521,6 +17863,41 @@
           }
         }
       },
+      "DeadJob": {
+        "type": "object",
+        "description": "A job that gave up.",
+        "required": [
+          "id",
+          "kind",
+          "attempts"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "DeleteAccount": {
         "type": "object",
         "required": [
@@ -16612,6 +17989,27 @@
           "pull",
           "conflict"
         ]
+      },
+      "DomainBurst": {
+        "type": "object",
+        "description": "Sign-ups from one domain in a short time.",
+        "required": [
+          "domain",
+          "signups",
+          "blocked"
+        ],
+        "properties": {
+          "blocked": {
+            "type": "boolean"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "signups": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "DomainPolicyBody": {
         "type": "object",
@@ -16945,6 +18343,19 @@
           }
         ]
       },
+      "EraseInput": {
+        "type": "object",
+        "required": [
+          "confirm_email"
+        ],
+        "properties": {
+          "confirm_email": {
+            "type": "string",
+            "description": "The account's email address, typed again."
+          }
+        },
+        "additionalProperties": false
+      },
       "ErrorBody": {
         "type": "object",
         "description": "The JSON body of every error response.",
@@ -17017,6 +18428,63 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "FeatureFlag": {
+        "type": "object",
+        "description": "A feature that can be turned on for some accounts.",
+        "required": [
+          "key",
+          "description",
+          "everyone",
+          "percent",
+          "plans",
+          "forced_on",
+          "forced_off",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "everyone": {
+            "type": "boolean",
+            "description": "On for everyone."
+          },
+          "forced_off": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Accounts forced off."
+          },
+          "forced_on": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Accounts forced on."
+          },
+          "key": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "On for this share of accounts (0 to 100)."
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "On for accounts on these plans."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -17827,6 +19295,59 @@
           }
         }
       },
+      "FlagOverride": {
+        "type": "object",
+        "description": "An account with a flag forced on or off.",
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "enabled",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "FlagRules": {
+        "type": "object",
+        "description": "The rules of a flag.",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "everyone": {
+            "type": "boolean"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "ForwardResult": {
         "type": "object",
         "required": [
@@ -17839,6 +19360,96 @@
               "$ref": "#/components/schemas/Rect"
             },
             "description": "Boxes of the typeset line, in PDF points from each page's top-left\ncorner. Empty when the line produced nothing."
+          }
+        }
+      },
+      "FraudWarning": {
+        "type": "object",
+        "description": "A Stripe Radar early fraud warning.",
+        "required": [
+          "id",
+          "fraud_type",
+          "actionable",
+          "created_at"
+        ],
+        "properties": {
+          "actionable": {
+            "type": "boolean"
+          },
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "charge_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fraud_type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "Funnel": {
+        "type": "object",
+        "description": "How far new accounts get.",
+        "required": [
+          "signed_up",
+          "created_project",
+          "compiled",
+          "shared",
+          "subscribed"
+        ],
+        "properties": {
+          "compiled": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_project": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shared": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "signed_up": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "subscribed": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -18050,6 +19661,43 @@
           }
         }
       },
+      "HeavyUser": {
+        "type": "object",
+        "description": "An account using far more than others.",
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "banned",
+          "count",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Compile seconds or AI cost in micro-USD, by list."
+          },
+          "banned": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Compiles, projects created or AI calls, by list."
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ImageRequest": {
         "type": "object",
         "required": [
@@ -18117,6 +19765,95 @@
           }
         }
       },
+      "Incident": {
+        "type": "object",
+        "description": "An incident or maintenance on the status page.",
+        "required": [
+          "id",
+          "title",
+          "impact",
+          "status",
+          "components",
+          "created_at",
+          "updates"
+        ],
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "impact": {
+            "type": "string",
+            "description": "`minor`, `major` or `maintenance`."
+          },
+          "resolved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "`investigating`, `identified`, `monitoring` or `resolved`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "updates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentUpdate"
+            }
+          }
+        }
+      },
+      "IncidentUpdate": {
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "IncidentUpdateInput": {
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "InvitationPreview": {
         "type": "object",
         "required": [
@@ -18156,6 +19893,75 @@
           "role": {
             "$ref": "#/components/schemas/ProjectRole",
             "description": "viewer, reviewer or editor."
+          }
+        }
+      },
+      "JobKind": {
+        "type": "object",
+        "description": "Jobs of one kind.",
+        "required": [
+          "kind",
+          "queued",
+          "running",
+          "done_24h",
+          "dead"
+        ],
+        "properties": {
+          "dead": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "done_24h": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "next_run_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "queued": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "running": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "JobsReport": {
+        "type": "object",
+        "description": "Background work.",
+        "required": [
+          "kinds",
+          "dead"
+        ],
+        "properties": {
+          "dead": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeadJob"
+            },
+            "description": "Jobs that failed every attempt, newest first."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobKind"
+            }
           }
         }
       },
@@ -18787,6 +20593,38 @@
         },
         "additionalProperties": false
       },
+      "MaintenanceInput": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "description": "Shown to everyone in a banner; a default when empty."
+          }
+        },
+        "additionalProperties": false
+      },
+      "MaintenanceState": {
+        "type": "object",
+        "description": "Maintenance mode as the console shows it.",
+        "required": [
+          "enabled",
+          "message"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "MarkRead": {
         "type": "object",
         "properties": {
@@ -19188,6 +21026,21 @@
           }
         }
       },
+      "MyFeatures": {
+        "type": "object",
+        "description": "Features turned on for the caller.",
+        "required": [
+          "flags"
+        ],
+        "properties": {
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "MyLifetime": {
         "type": "object",
         "required": [
@@ -19198,6 +21051,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LifetimeLicenseView"
+            }
+          }
+        }
+      },
+      "MyPrivacy": {
+        "type": "object",
+        "description": "The caller's data requests.",
+        "required": [
+          "requests",
+          "export_days"
+        ],
+        "properties": {
+          "export_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Days an archive stays downloadable."
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyRequest"
             }
           }
         }
@@ -19334,12 +21208,92 @@
         },
         "additionalProperties": false
       },
+      "NewFlag": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "everyone": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewIncident": {
+        "type": "object",
+        "description": "A new incident.",
+        "required": [
+          "title",
+          "impact",
+          "status",
+          "message"
+        ],
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "impact": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "NewKind": {
         "type": "string",
         "enum": [
           "folder",
           "doc"
         ]
+      },
+      "NewPrivacyRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "kind"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`export` or `deletion`."
+          },
+          "note": {
+            "type": "string",
+            "description": "How the request came in (email, letter…)."
+          }
+        },
+        "additionalProperties": false
       },
       "NewSupportTicket": {
         "type": "object",
@@ -19618,6 +21572,62 @@
           }
         }
       },
+      "OpsSettings": {
+        "type": "object",
+        "description": "Switches for the whole service.",
+        "required": [
+          "maintenance",
+          "block_disposable"
+        ],
+        "properties": {
+          "block_disposable": {
+            "type": "boolean",
+            "description": "Refuse sign-ups from disposable email providers."
+          },
+          "maintenance": {
+            "$ref": "#/components/schemas/MaintenanceState"
+          }
+        }
+      },
+      "OpsSummary": {
+        "type": "object",
+        "description": "What needs attention in operations.",
+        "required": [
+          "privacy_open",
+          "privacy_overdue",
+          "dead_jobs",
+          "fraud_warnings",
+          "active_incidents",
+          "maintenance"
+        ],
+        "properties": {
+          "active_incidents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dead_jobs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fraud_warnings": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Fraud warnings Stripe says can still be acted on (last 30 days)."
+          },
+          "maintenance": {
+            "type": "boolean"
+          },
+          "privacy_open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "privacy_overdue": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Privacy requests past their legal deadline."
+          }
+        }
+      },
       "Order": {
         "type": "string",
         "enum": [
@@ -19637,6 +21647,24 @@
           "refunded",
           "failed"
         ]
+      },
+      "OverrideInput": {
+        "type": "object",
+        "required": [
+          "email",
+          "enabled"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The account's email address."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Forced on (true) or off (false)."
+          }
+        },
+        "additionalProperties": false
       },
       "Overview": {
         "type": "object",
@@ -20435,6 +22463,103 @@
                 "score": {
                   "type": "integer",
                   "format": "int32"
+                },
+                "user_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Page_PrivacyRequest": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A request for a copy of someone's data or to erase it.",
+              "required": [
+                "id",
+                "email",
+                "kind",
+                "status",
+                "source",
+                "note",
+                "created_at",
+                "due_at"
+              ],
+              "properties": {
+                "completed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "due_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expires_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "`export` or `deletion`."
+                },
+                "note": {
+                  "type": "string"
+                },
+                "size_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64"
+                },
+                "source": {
+                  "type": "string",
+                  "description": "`user` (asked in the app) or `admin` (entered for them)."
+                },
+                "status": {
+                  "type": "string",
+                  "description": "`open`, `processing`, `done`, `failed` or `canceled`."
                 },
                 "user_id": {
                   "type": [
@@ -21809,6 +23934,198 @@
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PrivacyList": {
+        "type": "object",
+        "description": "Privacy requests and how many are due.",
+        "required": [
+          "open",
+          "overdue",
+          "requests"
+        ],
+        "properties": {
+          "open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requests": {
+            "$ref": "#/components/schemas/Page_PrivacyRequest"
+          }
+        }
+      },
+      "PrivacyRequest": {
+        "type": "object",
+        "description": "A request for a copy of someone's data or to erase it.",
+        "required": [
+          "id",
+          "email",
+          "kind",
+          "status",
+          "source",
+          "note",
+          "created_at",
+          "due_at"
+        ],
+        "properties": {
+          "completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "email": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`export` or `deletion`."
+          },
+          "note": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "source": {
+            "type": "string",
+            "description": "`user` (asked in the app) or `admin` (entered for them)."
+          },
+          "status": {
+            "type": "string",
+            "description": "`open`, `processing`, `done`, `failed` or `canceled`."
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ProblemCount": {
+        "type": "object",
+        "description": "A compile problem and how often it happens.",
+        "required": [
+          "message",
+          "compiles",
+          "projects"
+        ],
+        "properties": {
+          "compiles": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "message": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ProductReport": {
+        "type": "object",
+        "description": "How people use the product.",
+        "required": [
+          "days",
+          "funnel",
+          "active",
+          "cohorts",
+          "active_users",
+          "adoption",
+          "compiles",
+          "top_errors",
+          "missing_files"
+        ],
+        "properties": {
+          "active": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveDay"
+            },
+            "description": "Daily, weekly and monthly active people, per day of the window."
+          },
+          "active_users": {
+            "type": "integer",
+            "format": "int64",
+            "description": "People active in the window."
+          },
+          "adoption": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Adoption"
+            },
+            "description": "Of them, how many used each feature."
+          },
+          "cohorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Cohort"
+            },
+            "description": "Weekly sign-up cohorts and how many came back."
+          },
+          "compiles": {
+            "$ref": "#/components/schemas/CompileSummary"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/Funnel",
+            "description": "People who signed up in the window and how far they got."
+          },
+          "missing_files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemCount"
+            },
+            "description": "Packages and files most often missing."
+          },
+          "top_errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemCount"
+            },
+            "description": "Most frequent LaTeX errors."
           }
         }
       },
@@ -23350,6 +25667,18 @@
         },
         "additionalProperties": false
       },
+      "SignupsInput": {
+        "type": "object",
+        "required": [
+          "block_disposable"
+        ],
+        "properties": {
+          "block_disposable": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Slice": {
         "type": "object",
         "description": "MRR and paying customers for one group (plan, period, country).",
@@ -23591,6 +25920,110 @@
             "format": "int64",
             "description": "Size of the archive in bytes, at most 500 MiB.",
             "minimum": 0
+          }
+        }
+      },
+      "StatusComponent": {
+        "type": "object",
+        "description": "A component on the status page.",
+        "required": [
+          "key",
+          "name",
+          "status",
+          "days"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusDay"
+            }
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`operational`, `degraded`, `outage` or `maintenance`."
+          },
+          "uptime": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Share of checks that passed over the days shown, 0 to 1."
+          }
+        }
+      },
+      "StatusDay": {
+        "type": "object",
+        "description": "One day of a component on the status page.",
+        "required": [
+          "day"
+        ],
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "incident": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Worst incident impact that day: `minor`, `major` or `maintenance`."
+          },
+          "uptime": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Share of checks that passed, 0 to 1; missing when nothing was checked."
+          }
+        }
+      },
+      "StatusPage": {
+        "type": "object",
+        "description": "The public status page.",
+        "required": [
+          "status",
+          "components",
+          "active",
+          "recent",
+          "updated_at"
+        ],
+        "properties": {
+          "active": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "description": "Incidents still open."
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusComponent"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "description": "Incidents resolved in the last 14 days."
+          },
+          "status": {
+            "type": "string",
+            "description": "`operational`, `degraded`, `outage` or `maintenance`."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -24253,6 +26686,41 @@
           }
         },
         "additionalProperties": false
+      },
+      "SuspectSignup": {
+        "type": "object",
+        "description": "A recent sign-up that looks like abuse.",
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "reason",
+          "banned",
+          "created_at"
+        ],
+        "properties": {
+          "banned": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "`disposable` or `blocked`."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "SyncBody": {
         "type": "object",

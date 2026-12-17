@@ -31,6 +31,7 @@ use uuid::Uuid;
 mod crm;
 mod finance;
 mod metrics;
+mod ops;
 mod support;
 
 /// Rows per page in the console's lists.
@@ -66,6 +67,7 @@ pub fn router() -> Router<ApiContext> {
         .merge(finance::router())
         .merge(support::router())
         .merge(crm::router())
+        .merge(ops::router())
 }
 
 // --- access -------------------------------------------------------------------
@@ -1283,6 +1285,34 @@ pub async fn audit_csv(
         support::delete_note,
         support::start_view,
         support::view_sessions,
+        ops::summary,
+        ops::product,
+        ops::list_flags,
+        ops::create_flag,
+        ops::update_flag,
+        ops::delete_flag,
+        ops::list_overrides,
+        ops::set_override,
+        ops::remove_override,
+        ops::settings,
+        ops::set_maintenance,
+        ops::set_signups,
+        ops::jobs,
+        ops::retry_job,
+        ops::clear_dead_jobs,
+        ops::abuse,
+        ops::block_domain,
+        ops::unblock_domain,
+        ops::privacy,
+        ops::create_privacy,
+        ops::erase_account,
+        ops::cancel_privacy,
+        ops::retry_privacy,
+        ops::download_privacy,
+        ops::status,
+        ops::create_incident,
+        ops::update_incident,
+        ops::delete_incident,
         crm::list_segments,
         crm::create_segment,
         crm::get_segment,
@@ -1386,6 +1416,27 @@ pub async fn audit_csv(
         support::NoteChange,
         support::ViewAsInput,
         support::ViewAsStarted,
+        ops::OpsSummary,
+        ops::ProductReport,
+        ops::NewFlag,
+        ops::OverrideInput,
+        ops::OpsSettings,
+        ops::MaintenanceInput,
+        ops::SignupsInput,
+        ops::JobsReport,
+        ops::Cleared,
+        ops::AbuseReport,
+        ops::BlockDomainInput,
+        ops::PrivacyList,
+        ops::NewPrivacyRequest,
+        ops::EraseInput,
+        ops::AdminStatus,
+        ops::IncidentUpdateInput,
+        texink_db::ops::FeatureFlag,
+        texink_db::ops::FlagRules,
+        texink_db::ops::FlagOverride,
+        texink_db::ops::NewIncident,
+        texink_api::ops::MaintenanceState,
         texink_db::crm::SegmentFilter,
         texink_db::crm::SegmentMember,
         texink_db::crm::Segment,

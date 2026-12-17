@@ -47,6 +47,13 @@ where
                 "this token is read-only",
             ));
         }
+        // Maintenance mode: changes wait, reading and compiling go on.
+        if !principal.is_operator()
+            && !read_allowed(&parts.method, parts.uri.path())
+            && let Some(message) = auth.maintenance().await
+        {
+            return Err(ApiError::new(ErrorCode::Unavailable, message));
+        }
         Ok(Self(principal))
     }
 }

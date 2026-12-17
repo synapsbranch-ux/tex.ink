@@ -17,6 +17,7 @@ pub mod institutions;
 pub mod jobs;
 pub mod lifetime;
 pub mod notifications;
+pub mod ops;
 pub mod plans;
 pub mod preferences;
 pub mod print;
@@ -182,6 +183,10 @@ impl Db {
 
     pub fn finance(&self) -> finance::Finance<'_> {
         finance::Finance { pool: &self.pool }
+    }
+
+    pub fn ops(&self) -> ops::Ops<'_> {
+        ops::Ops { pool: &self.pool }
     }
 
     pub fn crm(&self) -> crm::Crm<'_> {

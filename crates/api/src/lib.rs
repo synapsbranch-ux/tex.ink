@@ -9,6 +9,7 @@ pub mod github;
 pub mod history;
 pub mod mail;
 pub mod notify;
+pub mod ops;
 pub mod print;
 pub mod ratelimit;
 pub mod routes;
@@ -105,6 +106,7 @@ where
         .merge(routes::chat::router())
         .merge(routes::support::router())
         .merge(routes::crm::router())
+        .merge(routes::ops::router())
         .merge(routes::notifications::router())
         .merge(routes::comments::router())
         .merge(routes::history::router())
@@ -207,6 +209,11 @@ where
         routes::crm::retention,
         routes::crm::cancel,
         routes::crm::resume,
+        routes::ops::status,
+        routes::ops::my_features,
+        routes::ops::my_privacy,
+        routes::ops::request_export,
+        routes::ops::download_export,
         routes::chat::list,
         routes::chat::unread,
         routes::chat::read,
@@ -435,6 +442,14 @@ where
         routes::support::MySupportTickets,
         routes::support::MySupportTicket,
         texink_db::crm::EmailPreferences,
+        routes::ops::MyFeatures,
+        routes::ops::MyPrivacy,
+        texink_db::ops::PrivacyRequest,
+        texink_db::ops::Incident,
+        texink_db::ops::IncidentUpdate,
+        ops::StatusPage,
+        ops::StatusComponent,
+        ops::StatusDay,
         routes::crm::EmailPreferencesChange,
         routes::crm::LinkPreferences,
         routes::crm::NpsStatus,

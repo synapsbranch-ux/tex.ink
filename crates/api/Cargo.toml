@@ -35,6 +35,7 @@ texink-latex-log.workspace = true
 texink-synctex.workspace = true
 tempfile.workspace = true
 tokio.workspace = true
+reqwest.workspace = true
 texink-collab.workspace = true
 bytes.workspace = true
 serde_json.workspace = true

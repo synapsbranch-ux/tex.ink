@@ -3660,6 +3660,7 @@ dependencies = [
  "hex",
  "include_dir",
  "lettre",
+ "reqwest",
  "serde",
  "serde_json",
  "sha2",

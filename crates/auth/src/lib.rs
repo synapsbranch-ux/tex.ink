@@ -63,6 +63,11 @@ impl Principal {
         )
     }
 
+    /// True for an operator's own browser session (admin role).
+    pub fn is_operator(&self) -> bool {
+        matches!(self.via, AuthMethod::Session { admin: true, .. })
+    }
+
     /// True when an operator is looking through this user's eyes.
     pub fn is_view_as(&self) -> bool {
         matches!(self.via, AuthMethod::ViewAs { .. })
@@ -108,7 +113,15 @@ pub struct Authenticator {
 struct Inner {
     jwt: JwtVerifier,
     db: Db,
+    /// Maintenance message, cached for a few seconds: read on every write.
+    maintenance: std::sync::Mutex<Option<(std::time::Instant, Option<String>)>>,
 }
+
+/// Settings key of maintenance mode: `{"enabled": bool, "message": str}`.
+pub const MAINTENANCE_KEY: &str = "maintenance";
+/// Settings key of sign-up rules: `{"block_disposable": bool}`.
+pub const SIGNUPS_KEY: &str = "signups";
+const MAINTENANCE_TTL: std::time::Duration = std::time::Duration::from_secs(5);
 
 impl Authenticator {
     pub fn new(config: &AuthConfig, db: Db) -> Self {
@@ -116,14 +129,88 @@ impl Authenticator {
             inner: Arc::new(Inner {
                 jwt: JwtVerifier::new(config),
                 db,
+                maintenance: std::sync::Mutex::new(None),
             }),
         }
     }
 
     pub fn with_verifier(jwt: JwtVerifier, db: Db) -> Self {
         Self {
-            inner: Arc::new(Inner { jwt, db }),
+            inner: Arc::new(Inner {
+                jwt,
+                db,
+                maintenance: std::sync::Mutex::new(None),
+            }),
         }
+    }
+
+    /// The maintenance message when maintenance mode is on. Cached for a
+    /// few seconds; [`Authenticator::forget_maintenance`] drops the cache.
+    pub async fn maintenance(&self) -> Option<String> {
+        if let Ok(cache) = self.inner.maintenance.lock()
+            && let Some((at, value)) = cache.as_ref()
+            && at.elapsed() < MAINTENANCE_TTL
+        {
+            return value.clone();
+        }
+        let value = match self.inner.db.ops().setting(MAINTENANCE_KEY).await {
+            Ok(Some(v)) if v["enabled"].as_bool() == Some(true) => Some(
+                v["message"]
+                    .as_str()
+                    .filter(|m| !m.trim().is_empty())
+                    .unwrap_or("TexInk is under maintenance")
+                    .to_owned(),
+            ),
+            Ok(_) => None,
+            Err(error) => {
+                tracing::warn!(%error, "could not read maintenance mode");
+                None
+            }
+        };
+        if let Ok(mut cache) = self.inner.maintenance.lock() {
+            *cache = Some((std::time::Instant::now(), value.clone()));
+        }
+        value
+    }
+
+    pub fn forget_maintenance(&self) {
+        if let Ok(mut cache) = self.inner.maintenance.lock() {
+            *cache = None;
+        }
+    }
+
+    /// Refuses a brand-new account from a blocked email domain, or from a
+    /// throwaway-address service when blocking is on. The account is kept,
+    /// banned, so the abuse page lists it.
+    async fn check_new_account(&self, user: &User) -> Result<(), ApiError> {
+        let fresh = time::OffsetDateTime::now_utc() - user.created_at < time::Duration::seconds(10);
+        if !fresh || user.is_banned() {
+            return Ok(());
+        }
+        let ops = self.inner.db.ops();
+        let domain = texink_db::ops::email_domain(&user.email);
+        if domain.is_empty() {
+            return Ok(());
+        }
+        let blocked = ops.is_blocked_domain(&domain).await?
+            || (texink_db::ops::is_disposable(&domain)
+                && ops
+                    .setting(SIGNUPS_KEY)
+                    .await?
+                    .is_some_and(|v| v["block_disposable"].as_bool() == Some(true)));
+        if blocked {
+            self.inner
+                .db
+                .users()
+                .set_ban(user.id, Some("Sign-up from a blocked email domain"))
+                .await?;
+            tracing::info!(user = %user.id, %domain, "sign-up refused");
+            return Err(ApiError::new(
+                ErrorCode::Forbidden,
+                "sign-ups from this email domain are not accepted",
+            ));
+        }
+        Ok(())
     }
 
     pub fn verifier(&self) -> &JwtVerifier {
@@ -196,6 +283,7 @@ impl Authenticator {
             return Err(ApiError::unauthenticated());
         }
         let user = self.inner.db.users().upsert_from_claims(&identity).await?;
+        self.check_new_account(&user).await?;
         Ok(Principal {
             user,
             via: AuthMethod::Session {

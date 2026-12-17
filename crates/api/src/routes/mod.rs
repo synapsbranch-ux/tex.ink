@@ -16,6 +16,7 @@ pub mod institutions;
 pub mod lifetime;
 pub mod me;
 pub mod notifications;
+pub mod ops;
 pub mod plans;
 pub mod print;
 pub mod projects;

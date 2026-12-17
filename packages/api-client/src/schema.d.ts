@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/v1/admin/abuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_abuse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/abuse/blocked-domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_block_domain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/abuse/blocked-domains/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["admin_unblock_domain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai": {
         parameters: {
             query?: never;
@@ -377,6 +425,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_flags"];
+        put?: never;
+        post: operations["admin_create_flag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/flags/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["admin_update_flag"];
+        post?: never;
+        delete: operations["admin_delete_flag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/flags/{key}/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_flag_overrides"];
+        put?: never;
+        post: operations["admin_set_flag_override"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/flags/{key}/overrides/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["admin_remove_flag_override"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/invoices/{id}/retry": {
         parameters: {
             query?: never;
@@ -388,6 +500,54 @@ export interface paths {
         put?: never;
         /** Tries to collect an open invoice now, with the card on file. */
         post: operations["admin_retry_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs/dead/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_clear_dead_jobs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_retry_job"];
         delete?: never;
         options?: never;
         head?: never;
@@ -495,6 +655,22 @@ export interface paths {
         patch: operations["admin_change_note"];
         trace?: never;
     };
+    "/api/v1/admin/ops/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_ops_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -549,6 +725,105 @@ export interface paths {
          *     on its next request.
          */
         put: operations["admin_update_plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_privacy"];
+        put?: never;
+        post: operations["admin_create_privacy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_cancel_privacy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The archive of a finished export, e.g. to send it by other means. */
+        get: operations["admin_download_privacy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/{id}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Erases the account of a deletion request, with the projects it owns. */
+        post: operations["admin_erase_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Builds a failed export again. */
+        post: operations["admin_retry_privacy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_product"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -655,6 +930,54 @@ export interface paths {
         patch: operations["admin_change_segment"];
         trace?: never;
     };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["admin_set_maintenance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/signups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["admin_set_signups"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/stats": {
         parameters: {
             query?: never;
@@ -666,6 +989,70 @@ export interface paths {
         get: operations["admin_stats"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/status/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_create_incident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/status/incidents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["admin_delete_incident"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/status/incidents/{id}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_update_incident"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1675,6 +2062,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ops_my_features"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/github": {
         parameters: {
             query?: never;
@@ -1979,6 +2382,58 @@ export interface paths {
         put?: never;
         /** Cancels an order: before payment, or before production (refunded). */
         post: operations["print_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ops_my_privacy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/privacy/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asks for a copy of the caller's data. The archive is built in the
+         *     background and the caller gets an email when it is ready.
+         */
+        post: operations["ops_request_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/privacy/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ops_download_export"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3576,6 +4031,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The public status page: components, uptime and incidents. */
+        get: operations["ops_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/support/tickets": {
         parameters: {
             query?: never;
@@ -4143,6 +4615,37 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Signs of abuse and fraud. */
+        AbuseReport: {
+            block_disposable: boolean;
+            blocked_domains: components["schemas"]["BlockedDomain"][];
+            /** @description Stripe Radar early fraud warnings. */
+            fraud_warnings: components["schemas"]["FraudWarning"][];
+            /** @description Most AI cost in the last 24 hours. */
+            heavy_ai: components["schemas"]["HeavyUser"][];
+            /** @description Most compile time in the last 24 hours. */
+            heavy_compilers: components["schemas"]["HeavyUser"][];
+            /** @description Many projects created in the last 24 hours. */
+            project_bursts: components["schemas"]["HeavyUser"][];
+            /**
+             * @description Domains with many sign-ups in the last 24 hours (common providers
+             *     left out).
+             */
+            signup_bursts: components["schemas"]["DomainBurst"][];
+            /** @description Sign-ups in the last 30 days from disposable or blocked domains. */
+            suspect_signups: components["schemas"]["SuspectSignup"][];
+        };
+        /** @description Active users on a day: that day, the 7 and the 30 days up to it. */
+        ActiveDay: {
+            /** Format: int64 */
+            dau: number;
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            mau: number;
+            /** Format: int64 */
+            wau: number;
+        };
         ActivityEvent: {
             /** Format: date-time */
             created_at: string;
@@ -4234,6 +4737,11 @@ export interface components {
             members: components["schemas"]["MemberRow"][];
             project: components["schemas"]["ProjectRow"];
         };
+        /** @description The status page and every incident of the last 90 days. */
+        AdminStatus: {
+            incidents: components["schemas"]["Incident"][];
+            page: components["schemas"]["StatusPage"];
+        };
         AdminSupportTicket: {
             /** @description Where they were when they asked: page, project, browser. */
             context: Record<string, never>;
@@ -4288,6 +4796,12 @@ export interface components {
              *     user runs.
              */
             targets: components["schemas"]["LifetimeTarget"][];
+        };
+        /** @description How many active people used a feature. */
+        Adoption: {
+            feature: string;
+            /** Format: int64 */
+            users: number;
         };
         /** @description What happened during a run, as streamed to the browser. */
         AgentEvent: {
@@ -4497,6 +5011,17 @@ export interface components {
             min_pages: number;
             note: string;
         };
+        BlockDomainInput: {
+            domain: string;
+            reason?: string;
+        };
+        /** @description A domain whose sign-ups are refused. */
+        BlockedDomain: {
+            /** Format: date-time */
+            created_at: string;
+            domain: string;
+            reason: string;
+        };
         /** @description A campaign in the console. */
         Campaign: {
             body: string;
@@ -4676,6 +5201,10 @@ export interface components {
             checkout_url: string;
             order: components["schemas"]["PrintOrder"];
         };
+        Cleared: {
+            /** Format: int64 */
+            cleared: number;
+        };
         /**
          * @description What a browser app needs before sign-in. Holds no secrets: the web app is
          *     a public OIDC client that signs in with PKCE.
@@ -4832,6 +5361,21 @@ export interface components {
         };
         /** @enum {string} */
         CompileStatus: "queued" | "running" | "succeeded" | "failed" | "timed_out" | "stopped" | "errored" | "replaced";
+        /** @description Compiles over a window. */
+        CompileSummary: {
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            p50_ms?: number | null;
+            /** Format: int64 */
+            p95_ms?: number | null;
+            /** Format: int64 */
+            succeeded: number;
+            /** Format: int64 */
+            timed_out: number;
+            /** Format: int64 */
+            total: number;
+        };
         /** @enum {string} */
         CompilerName: "pdflatex" | "xelatex" | "lualatex" | "latex";
         ConfirmZipImport: {
@@ -5069,6 +5613,17 @@ export interface components {
             /** Format: int64 */
             total_users?: number | null;
         };
+        /** @description A job that gave up. */
+        DeadJob: {
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            last_error?: string | null;
+        };
         DeleteAccount: {
             /** @description The account's email address, typed again to confirm. */
             confirm_email: string;
@@ -5095,6 +5650,13 @@ export interface components {
          * @enum {string}
          */
         Direction: "push" | "pull" | "conflict";
+        /** @description Sign-ups from one domain in a short time. */
+        DomainBurst: {
+            blocked: boolean;
+            domain: string;
+            /** Format: int64 */
+            signups: number;
+        };
         DomainPolicyBody: {
             policy: components["schemas"]["JoinPolicy"];
         };
@@ -5207,6 +5769,10 @@ export interface components {
             size: number;
             url: string;
         };
+        EraseInput: {
+            /** @description The account's email address, typed again. */
+            confirm_email: string;
+        };
         /** @description The JSON body of every error response. */
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -5230,6 +5796,34 @@ export interface components {
             events: components["schemas"]["ActivityEvent"][];
             /** Format: int64 */
             next?: number | null;
+        };
+        /** @description A feature that can be turned on for some accounts. */
+        FeatureFlag: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            /** @description On for everyone. */
+            everyone: boolean;
+            /**
+             * Format: int64
+             * @description Accounts forced off.
+             */
+            forced_off: number;
+            /**
+             * Format: int64
+             * @description Accounts forced on.
+             */
+            forced_on: number;
+            key: string;
+            /**
+             * Format: int32
+             * @description On for this share of accounts (0 to 100).
+             */
+            percent: number;
+            /** @description On for accounts on these plans. */
+            plans: string[];
+            /** Format: date-time */
+            updated_at: string;
         };
         /** @description NPS, why people cancel, and feature requests. */
         FeedbackOverview: {
@@ -5472,12 +6066,58 @@ export interface components {
             /** Format: date-time */
             trial_end?: string | null;
         };
+        /** @description An account with a flag forced on or off. */
+        FlagOverride: {
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            email: string;
+            enabled: boolean;
+            /** Format: uuid */
+            user_id: string;
+        };
+        /** @description The rules of a flag. */
+        FlagRules: {
+            description?: string;
+            everyone?: boolean;
+            /** Format: int32 */
+            percent?: number;
+            plans?: string[];
+        };
         ForwardResult: {
             /**
              * @description Boxes of the typeset line, in PDF points from each page's top-left
              *     corner. Empty when the line produced nothing.
              */
             rects: components["schemas"]["Rect"][];
+        };
+        /** @description A Stripe Radar early fraud warning. */
+        FraudWarning: {
+            actionable: boolean;
+            /** Format: int64 */
+            amount?: number | null;
+            charge_id?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            currency?: string | null;
+            email?: string | null;
+            fraud_type: string;
+            id: string;
+            /** Format: uuid */
+            user_id?: string | null;
+        };
+        /** @description How far new accounts get. */
+        Funnel: {
+            /** Format: int64 */
+            compiled: number;
+            /** Format: int64 */
+            created_project: number;
+            /** Format: int64 */
+            shared: number;
+            /** Format: int64 */
+            signed_up: number;
+            /** Format: int64 */
+            subscribed: number;
         };
         GitHubAccount: {
             /** @description GitHub is set up on this installation. */
@@ -5553,6 +6193,24 @@ export interface components {
             status: string;
             version: string;
         };
+        /** @description An account using far more than others. */
+        HeavyUser: {
+            /**
+             * Format: int64
+             * @description Compile seconds or AI cost in micro-USD, by list.
+             */
+            amount: number;
+            banned: boolean;
+            /**
+             * Format: int64
+             * @description Compiles, projects created or AI calls, by list.
+             */
+            count: number;
+            display_name: string;
+            email: string;
+            /** Format: uuid */
+            user_id: string;
+        };
         ImageRequest: {
             /** @description One of 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16. Default 4:3. */
             aspect_ratio?: string | null;
@@ -5582,6 +6240,32 @@ export interface components {
             /** Format: int64 */
             size: number;
         };
+        /** @description An incident or maintenance on the status page. */
+        Incident: {
+            components: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** @description `minor`, `major` or `maintenance`. */
+            impact: string;
+            /** Format: date-time */
+            resolved_at?: string | null;
+            /** @description `investigating`, `identified`, `monitoring` or `resolved`. */
+            status: string;
+            title: string;
+            updates: components["schemas"]["IncidentUpdate"][];
+        };
+        IncidentUpdate: {
+            /** Format: date-time */
+            created_at: string;
+            message: string;
+            status: string;
+        };
+        IncidentUpdateInput: {
+            message: string;
+            status: string;
+        };
         InvitationPreview: {
             /** @description The invited address, partly hidden. */
             email_hint: string;
@@ -5593,6 +6277,28 @@ export interface components {
             email: string;
             /** @description viewer, reviewer or editor. */
             role: components["schemas"]["ProjectRole"];
+        };
+        /** @description Jobs of one kind. */
+        JobKind: {
+            /** Format: int64 */
+            dead: number;
+            /** Format: int64 */
+            done_24h: number;
+            kind: string;
+            /** Format: date-time */
+            last_finished_at?: string | null;
+            /** Format: date-time */
+            next_run_at?: string | null;
+            /** Format: int64 */
+            queued: number;
+            /** Format: int64 */
+            running: number;
+        };
+        /** @description Background work. */
+        JobsReport: {
+            /** @description Jobs that failed every attempt, newest first. */
+            dead: components["schemas"]["DeadJob"][];
+            kinds: components["schemas"]["JobKind"][];
         };
         /** @enum {string} */
         JoinPolicy: "invite" | "request" | "off";
@@ -5829,6 +6535,16 @@ export interface components {
             line?: number | null;
             message: string;
         };
+        MaintenanceInput: {
+            enabled: boolean;
+            /** @description Shown to everyone in a banner; a default when empty. */
+            message?: string;
+        };
+        /** @description Maintenance mode as the console shows it. */
+        MaintenanceState: {
+            enabled: boolean;
+            message: string;
+        };
         MarkRead: {
             /** @description These notifications; leave out to mark all of them. */
             ids?: string[] | null;
@@ -5981,8 +6697,21 @@ export interface components {
             /** Format: int64 */
             reactivation: number;
         };
+        /** @description Features turned on for the caller. */
+        MyFeatures: {
+            flags: string[];
+        };
         MyLifetime: {
             licenses: components["schemas"]["LifetimeLicenseView"][];
+        };
+        /** @description The caller's data requests. */
+        MyPrivacy: {
+            /**
+             * Format: int32
+             * @description Days an archive stays downloadable.
+             */
+            export_days: number;
+            requests: components["schemas"]["PrivacyRequest"][];
         };
         MySupportTicket: {
             /** @description Oldest first; answers are signed "TexInk support". */
@@ -6032,8 +6761,31 @@ export interface components {
              */
             suggestion_id?: string | null;
         };
+        NewFlag: {
+            description?: string;
+            everyone?: boolean;
+            key: string;
+            /** Format: int32 */
+            percent?: number;
+            plans?: string[];
+        };
+        /** @description A new incident. */
+        NewIncident: {
+            components?: string[];
+            impact: string;
+            message: string;
+            status: string;
+            title: string;
+        };
         /** @enum {string} */
         NewKind: "folder" | "doc";
+        NewPrivacyRequest: {
+            email: string;
+            /** @description `export` or `deletion`. */
+            kind: string;
+            /** @description How the request came in (email, letter…). */
+            note?: string;
+        };
         NewSupportTicket: {
             body: string;
             /**
@@ -6126,10 +6878,42 @@ export interface components {
             /** @description Show the question now. */
             ask: boolean;
         };
+        /** @description Switches for the whole service. */
+        OpsSettings: {
+            /** @description Refuse sign-ups from disposable email providers. */
+            block_disposable: boolean;
+            maintenance: components["schemas"]["MaintenanceState"];
+        };
+        /** @description What needs attention in operations. */
+        OpsSummary: {
+            /** Format: int64 */
+            active_incidents: number;
+            /** Format: int64 */
+            dead_jobs: number;
+            /**
+             * Format: int64
+             * @description Fraud warnings Stripe says can still be acted on (last 30 days).
+             */
+            fraud_warnings: number;
+            maintenance: boolean;
+            /** Format: int64 */
+            privacy_open: number;
+            /**
+             * Format: int64
+             * @description Privacy requests past their legal deadline.
+             */
+            privacy_overdue: number;
+        };
         /** @enum {string} */
         Order: "asc" | "desc";
         /** @enum {string} */
         OrderStatus: "pending_payment" | "paid" | "submitted" | "in_production" | "shipped" | "canceled" | "refunded" | "failed";
+        OverrideInput: {
+            /** @description The account's email address. */
+            email: string;
+            /** @description Forced on (true) or off (false). */
+            enabled: boolean;
+        };
         /** @description The platform right now. */
         Overview: {
             /**
@@ -6383,6 +7167,36 @@ export interface components {
                 id: string;
                 /** Format: int32 */
                 score: number;
+                /** Format: uuid */
+                user_id?: string | null;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_PrivacyRequest: {
+            items: {
+                /** Format: date-time */
+                completed_at?: string | null;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                due_at: string;
+                email: string;
+                error?: string | null;
+                /** Format: date-time */
+                expires_at?: string | null;
+                /** Format: uuid */
+                id: string;
+                /** @description `export` or `deletion`. */
+                kind: string;
+                note: string;
+                /** Format: int64 */
+                size_bytes?: number | null;
+                /** @description `user` (asked in the app) or `admin` (entered for them). */
+                source: string;
+                /** @description `open`, `processing`, `done`, `failed` or `canceled`. */
+                status: string;
                 /** Format: uuid */
                 user_id?: string | null;
             }[];
@@ -6849,6 +7663,71 @@ export interface components {
             tax: number;
             /** Format: int64 */
             total: number;
+        };
+        /** @description Privacy requests and how many are due. */
+        PrivacyList: {
+            /** Format: int64 */
+            open: number;
+            /** Format: int64 */
+            overdue: number;
+            requests: components["schemas"]["Page_PrivacyRequest"];
+        };
+        /** @description A request for a copy of someone's data or to erase it. */
+        PrivacyRequest: {
+            /** Format: date-time */
+            completed_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            due_at: string;
+            email: string;
+            error?: string | null;
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description `export` or `deletion`. */
+            kind: string;
+            note: string;
+            /** Format: int64 */
+            size_bytes?: number | null;
+            /** @description `user` (asked in the app) or `admin` (entered for them). */
+            source: string;
+            /** @description `open`, `processing`, `done`, `failed` or `canceled`. */
+            status: string;
+            /** Format: uuid */
+            user_id?: string | null;
+        };
+        /** @description A compile problem and how often it happens. */
+        ProblemCount: {
+            /** Format: int64 */
+            compiles: number;
+            message: string;
+            /** Format: int64 */
+            projects: number;
+        };
+        /** @description How people use the product. */
+        ProductReport: {
+            /** @description Daily, weekly and monthly active people, per day of the window. */
+            active: components["schemas"]["ActiveDay"][];
+            /**
+             * Format: int64
+             * @description People active in the window.
+             */
+            active_users: number;
+            /** @description Of them, how many used each feature. */
+            adoption: components["schemas"]["Adoption"][];
+            /** @description Weekly sign-up cohorts and how many came back. */
+            cohorts: components["schemas"]["Cohort"][];
+            compiles: components["schemas"]["CompileSummary"];
+            /** Format: int32 */
+            days: number;
+            /** @description People who signed up in the window and how far they got. */
+            funnel: components["schemas"]["Funnel"];
+            /** @description Packages and files most often missing. */
+            missing_files: components["schemas"]["ProblemCount"][];
+            /** @description Most frequent LaTeX errors. */
+            top_errors: components["schemas"]["ProblemCount"][];
         };
         Project: {
             /** @description Archived by the caller. */
@@ -7423,6 +8302,9 @@ export interface components {
             street1: string;
             street2?: string | null;
         };
+        SignupsInput: {
+            block_disposable: boolean;
+        };
         /** @description MRR and paying customers for one group (plan, period, country). */
         Slice: {
             /** Format: int64 */
@@ -7513,6 +8395,42 @@ export interface components {
              * @description Size of the archive in bytes, at most 500 MiB.
              */
             size: number;
+        };
+        /** @description A component on the status page. */
+        StatusComponent: {
+            days: components["schemas"]["StatusDay"][];
+            key: string;
+            name: string;
+            /** @description `operational`, `degraded`, `outage` or `maintenance`. */
+            status: string;
+            /**
+             * Format: double
+             * @description Share of checks that passed over the days shown, 0 to 1.
+             */
+            uptime?: number | null;
+        };
+        /** @description One day of a component on the status page. */
+        StatusDay: {
+            day: string;
+            /** @description Worst incident impact that day: `minor`, `major` or `maintenance`. */
+            incident?: string | null;
+            /**
+             * Format: double
+             * @description Share of checks that passed, 0 to 1; missing when nothing was checked.
+             */
+            uptime?: number | null;
+        };
+        /** @description The public status page. */
+        StatusPage: {
+            /** @description Incidents still open. */
+            active: components["schemas"]["Incident"][];
+            components: components["schemas"]["StatusComponent"][];
+            /** @description Incidents resolved in the last 14 days. */
+            recent: components["schemas"]["Incident"][];
+            /** @description `operational`, `degraded`, `outage` or `maintenance`. */
+            status: string;
+            /** Format: date-time */
+            updated_at: string;
         };
         /** @description One thing the agent did, kept with its answer. */
         Step: {
@@ -7728,6 +8646,18 @@ export interface components {
             status?: string | null;
             /** @description Takes it off whoever had it. */
             unassign?: boolean;
+        };
+        /** @description A recent sign-up that looks like abuse. */
+        SuspectSignup: {
+            banned: boolean;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            email: string;
+            /** @description `disposable` or `blocked`. */
+            reason: string;
+            /** Format: uuid */
+            user_id: string;
         };
         SyncBody: {
             /** @description Import the whole history again (safe: objects are updated in place). */
@@ -8375,6 +9305,69 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    admin_abuse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbuseReport"];
+                };
+            };
+        };
+    };
+    admin_block_domain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockDomainInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedDomain"][];
+                };
+            };
+        };
+    };
+    admin_unblock_domain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedDomain"][];
+                };
+            };
+        };
+    };
     admin_ai_usage: {
         parameters: {
             query?: {
@@ -9143,6 +10136,174 @@ export interface operations {
             };
         };
     };
+    admin_flags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlag"][];
+                };
+            };
+        };
+    };
+    admin_create_flag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFlag"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlag"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_update_flag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagRules"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlag"];
+                };
+            };
+        };
+    };
+    admin_delete_flag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_flag_overrides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagOverride"][];
+                };
+            };
+        };
+    };
+    admin_set_flag_override: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagOverride"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_remove_flag_override: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     admin_retry_invoice: {
         parameters: {
             query?: never;
@@ -9167,6 +10328,71 @@ export interface operations {
                 };
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_jobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobsReport"];
+                };
+            };
+        };
+    };
+    admin_clear_dead_jobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cleared"];
+                };
+            };
+        };
+    };
+    admin_retry_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9373,6 +10599,25 @@ export interface operations {
             };
         };
     };
+    admin_ops_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsSummary"];
+                };
+            };
+        };
+    };
     admin_overview: {
         parameters: {
             query?: never;
@@ -9487,6 +10732,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Only requests still to answer. */
+                open: boolean | null;
+                page: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyList"];
+                };
+            };
+        };
+    };
+    admin_create_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPrivacyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequest"];
+                };
+            };
+        };
+    };
+    admin_cancel_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequest"];
+                };
+            };
+        };
+    };
+    admin_download_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": number[];
+                };
+            };
+        };
+    };
+    admin_erase_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EraseInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequest"];
+                };
+            };
+        };
+    };
+    admin_retry_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequest"];
+                };
+            };
+        };
+    };
+    admin_product: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Window in days (default 30, at most 365). */
+                days: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReport"];
                 };
             };
         };
@@ -9740,6 +11141,71 @@ export interface operations {
             };
         };
     };
+    admin_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsSettings"];
+                };
+            };
+        };
+    };
+    admin_set_maintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsSettings"];
+                };
+            };
+        };
+    };
+    admin_set_signups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupsInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsSettings"];
+                };
+            };
+        };
+    };
     admin_stats: {
         parameters: {
             query?: {
@@ -9766,6 +11232,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatus"];
+                };
+            };
+        };
+    };
+    admin_create_incident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewIncident"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatus"];
+                };
+            };
+        };
+    };
+    admin_delete_incident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_update_incident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentUpdateInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatus"];
                 };
             };
         };
@@ -11799,6 +13351,25 @@ export interface operations {
             };
         };
     };
+    ops_my_features: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyFeatures"];
+                };
+            };
+        };
+    };
     get_account: {
         parameters: {
             query?: never;
@@ -12388,6 +13959,81 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ops_my_privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPrivacy"];
+                };
+            };
+        };
+    };
+    ops_request_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequest"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ops_download_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": number[];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16208,6 +17854,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    ops_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusPage"];
                 };
             };
         };

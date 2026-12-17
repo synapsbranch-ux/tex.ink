@@ -297,51 +297,8 @@ pub async fn download_zip(
     Path(id): Path<Uuid>,
 ) -> Result<Response, ApiError> {
     let project = member_project(&ctx, id, principal.user_id()).await?;
-    let entries = ctx.db.files().list(id).await?;
-    let by_id: std::collections::HashMap<Uuid, &texink_db::files::Entry> =
-        entries.iter().map(|e| (e.id, e)).collect();
-    let path_of = |entry: &texink_db::files::Entry| {
-        let mut parts = vec![entry.name.clone()];
-        let mut parent = entry.parent_id;
-        while let Some(p) = parent.and_then(|p| by_id.get(&p)) {
-            parts.push(p.name.clone());
-            parent = p.parent_id;
-        }
-        parts.reverse();
-        parts.join("/")
-    };
-
-    let (doc, _) = texink_collab::load_project_doc(&ctx.db, id).await?;
-    let mut files = Vec::with_capacity(entries.len());
-    for entry in &entries {
-        let path = path_of(entry);
-        match entry.kind {
-            EntryKind::Folder => files.push((format!("{path}/"), None)),
-            EntryKind::Doc => {
-                let text = texink_collab::text::read(&doc, entry.id);
-                files.push((path, Some(text.into_bytes())));
-            }
-            EntryKind::File => {
-                let hash = BlobHash::parse(entry.blob_sha256.as_deref().unwrap_or_default())
-                    .map_err(ApiError::internal)?;
-                let data = ctx.storage.get(&hash).await.map_err(ApiError::internal)?;
-                files.push((path, Some(data.to_vec())));
-            }
-        }
-    }
-    let bytes = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, ApiError> {
-        let mut builder = ZipBuilder::new(std::io::Cursor::new(Vec::new()));
-        for (path, data) in files {
-            match data {
-                None => builder.add_dir(&path),
-                Some(data) => builder.add_file(&path, &data),
-            }
-            .map_err(ApiError::internal)?;
-        }
-        Ok(builder.finish().map_err(ApiError::internal)?.into_inner())
-    })
-    .await
-    .map_err(ApiError::internal)??;
+    let files = project_files(&ctx, id).await?;
+    let bytes = zip_files(files).await?;
 
     let file_name: String = project
         .name
@@ -429,4 +386,61 @@ pub async fn copy_project(
         StatusCode::CREATED,
         Json(member_project(&ctx, copy, me).await?.into()),
     ))
+}
+
+/// The files of a project as `(path, contents)`; folders have no contents.
+pub(crate) async fn project_files(
+    ctx: &ApiContext,
+    id: Uuid,
+) -> Result<Vec<(String, Option<Vec<u8>>)>, ApiError> {
+    let entries = ctx.db.files().list(id).await?;
+    let by_id: std::collections::HashMap<Uuid, &texink_db::files::Entry> =
+        entries.iter().map(|e| (e.id, e)).collect();
+    let path_of = |entry: &texink_db::files::Entry| {
+        let mut parts = vec![entry.name.clone()];
+        let mut parent = entry.parent_id;
+        while let Some(p) = parent.and_then(|p| by_id.get(&p)) {
+            parts.push(p.name.clone());
+            parent = p.parent_id;
+        }
+        parts.reverse();
+        parts.join("/")
+    };
+
+    let (doc, _) = texink_collab::load_project_doc(&ctx.db, id).await?;
+    let mut files = Vec::with_capacity(entries.len());
+    for entry in &entries {
+        let path = path_of(entry);
+        match entry.kind {
+            EntryKind::Folder => files.push((format!("{path}/"), None)),
+            EntryKind::Doc => {
+                let text = texink_collab::text::read(&doc, entry.id);
+                files.push((path, Some(text.into_bytes())));
+            }
+            EntryKind::File => {
+                let hash = BlobHash::parse(entry.blob_sha256.as_deref().unwrap_or_default())
+                    .map_err(ApiError::internal)?;
+                let data = ctx.storage.get(&hash).await.map_err(ApiError::internal)?;
+                files.push((path, Some(data.to_vec())));
+            }
+        }
+    }
+    Ok(files)
+}
+
+/// Builds a zip archive of `(path, contents)` off the async threads.
+pub(crate) async fn zip_files(files: Vec<(String, Option<Vec<u8>>)>) -> Result<Vec<u8>, ApiError> {
+    tokio::task::spawn_blocking(move || -> Result<Vec<u8>, ApiError> {
+        let mut builder = ZipBuilder::new(std::io::Cursor::new(Vec::new()));
+        for (path, data) in files {
+            match data {
+                None => builder.add_dir(&path),
+                Some(data) => builder.add_file(&path, &data),
+            }
+            .map_err(ApiError::internal)?;
+        }
+        Ok(builder.finish().map_err(ApiError::internal)?.into_inner())
+    })
+    .await
+    .map_err(ApiError::internal)?
 }

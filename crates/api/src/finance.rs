@@ -53,6 +53,8 @@ pub const EVENT_TYPES: &[&str] = &[
     "charge.dispute.created",
     "charge.dispute.updated",
     "charge.dispute.closed",
+    "radar.early_fraud_warning.created",
+    "radar.early_fraud_warning.updated",
     "payout.created",
     "payout.updated",
     "payout.paid",
@@ -456,6 +458,24 @@ pub async fn handle_event(
                 if let Some(r) = refund_in(r) {
                     f.upsert_refund(&r).await?;
                 }
+            }
+        }
+        k if k.starts_with("radar.early_fraud_warning.") => {
+            if let Some(id) = o["id"].as_str() {
+                let charge = &o["charge"];
+                ctx.db
+                    .ops()
+                    .save_fraud_warning(
+                        id,
+                        id_of(charge).as_deref(),
+                        o["fraud_type"].as_str().unwrap_or("unknown"),
+                        o["actionable"].as_bool().unwrap_or(false),
+                        id_of(&charge["customer"]).as_deref(),
+                        charge["amount"].as_i64(),
+                        charge["currency"].as_str(),
+                        ts(&o["created"]).unwrap_or(at),
+                    )
+                    .await?;
             }
         }
         k if k.starts_with("payout.") => {

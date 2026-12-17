@@ -60,6 +60,12 @@ const LIFECYCLE_INTERVAL: Duration = Duration::from_secs(600);
 pub const CAMPAIGNS_KIND: &str = "crm.campaigns";
 const CAMPAIGNS_INTERVAL: Duration = Duration::from_secs(60);
 /// Job kind that recomputes customers' health scores.
+pub const PRIVACY_KIND: &str = "privacy.exports";
+const PRIVACY_INTERVAL: Duration = Duration::from_secs(60);
+
+pub const STATUS_KIND: &str = "status.checks";
+const STATUS_INTERVAL: Duration = Duration::from_secs(300);
+
 pub const HEALTH_KIND: &str = "crm.health";
 const HEALTH_INTERVAL: Duration = Duration::from_secs(3600);
 
@@ -288,6 +294,48 @@ pub fn spawn(state: AppState) {
         HEALTH_KIND,
         serde_json::json!({}),
         HEALTH_INTERVAL,
+    )
+    .handle(PRIVACY_KIND, {
+        let state = state.clone();
+        move |_| {
+            let state = state.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                texink_api::ops::build_exports(&ctx)
+                    .await
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))?;
+                texink_api::ops::sweep_exports(&ctx)
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        PRIVACY_KIND,
+        PRIVACY_KIND,
+        serde_json::json!({}),
+        PRIVACY_INTERVAL,
+    )
+    .handle(STATUS_KIND, {
+        let state = state.clone();
+        let http = reqwest::Client::new();
+        move |_| {
+            let state = state.clone();
+            let http = http.clone();
+            async move {
+                let ctx = crate::http::api_context(&state);
+                texink_api::ops::run_checks(&ctx, &http)
+                    .await
+                    .map_err(|e| texink_jobs::JobError::retry(format!("{e:?}")))
+            }
+        }
+    })
+    .every(
+        STATUS_KIND,
+        STATUS_KIND,
+        serde_json::json!({}),
+        STATUS_INTERVAL,
     )
     .build();
     let shutdown = state.shutdown_token();
