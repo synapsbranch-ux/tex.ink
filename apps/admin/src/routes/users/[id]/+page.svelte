@@ -36,6 +36,7 @@
 		formatUsd
 	} from '#lib/format.ts';
 	import GrantsCard from '#lib/grants-card.svelte';
+	import LifetimePanel from '#lib/lifetime-panel.svelte';
 	import PageHeader from '#lib/page-header.svelte';
 	import PlanSummary from '#lib/plan-summary.svelte';
 	import ProjectTable from '#lib/project-table.svelte';
@@ -129,6 +130,8 @@
 			<AlertDescription>{user.ban_reason}</AlertDescription>
 		</Alert>
 	{/if}
+
+	<div class="mb-4"><LifetimePanel userId={id} onChange={load} /></div>
 
 	<div class="grid gap-4 lg:grid-cols-3">
 		<div class="lg:col-span-2">

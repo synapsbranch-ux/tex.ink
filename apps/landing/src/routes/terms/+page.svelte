@@ -6,7 +6,7 @@
 
 <Seo title="Terms of service" description="The terms for using TexInk." />
 
-<LegalPage title="Terms of service" updated="13 December 2026">
+<LegalPage title="Terms of service" updated="17 December 2026">
 	<p>
 		These terms cover your use of TexInk, the website and the app. By creating an account you agree
 		to them. If you use TexInk for an organisation, you accept them on its behalf.
@@ -48,8 +48,55 @@
 	<h2>Plans and payments</h2>
 	<p>
 		Paid plans renew each month or year until you cancel; cancelling stops the next renewal.
-		Payments go through Stripe. Prices may change; we will tell you before a change applies to you.
+		Lifetime licences are paid once (see below). Payments go through Stripe. Prices may change; we
+		will tell you before a change applies to you.
 	</p>
+
+	<h2 id="lifetime">Lifetime licences</h2>
+	<p>
+		A lifetime licence is a single payment for the Solo, Duo or Team tier, with no subscription.
+		Only a limited number are sold.
+	</p>
+	<h3>What you get</h3>
+	<ul>
+		<li>
+			Access to TexInk in the tier you bought, for the life of the product, with no further charge.
+		</li>
+		<li>Every update to the features of your tier, new features of that tier included.</li>
+		<li>
+			AI credits every month, and unlimited use of the assistant with your own AI key (billed by
+			your provider).
+		</li>
+		<li>
+			A full refund within 60 days of purchase, with no reason needed, from your plan page or by
+			writing to us.
+		</li>
+		<li>An upgrade to a higher tier at any time, paying only the difference.</li>
+		<li>
+			An export of your projects at any time, and the commitment to give them back to you if the
+			service closes.
+		</li>
+	</ul>
+	<h3>Limits</h3>
+	<ul>
+		<li>
+			Fair quotas apply to each account: monthly AI credits, compile time, and storage (Solo 5 GB,
+			Duo 15 GB, Team 50 GB). Licences on the same team add up, to at most 10 people.
+		</li>
+		<li>
+			Separate future products and premium add-ons with a high running cost (such as printed copies
+			or unlimited AI) are not included.
+		</li>
+		<li>
+			The licence is personal and cannot be transferred or resold. Accounts may not be shared, and
+			automated or abusive use is not allowed.
+		</li>
+		<li>“Lifetime” means the lifetime of the product, not of the buyer.</li>
+		<li>
+			In case of fraud or abuse we may end a licence, refunding the unused part in proportion to the
+			time it was used.
+		</li>
+	</ul>
 
 	<h2>Printed copies</h2>
 	<p>

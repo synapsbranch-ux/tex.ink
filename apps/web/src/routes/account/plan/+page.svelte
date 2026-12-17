@@ -12,6 +12,7 @@
 	} from '@texink/ui';
 
 	import BillingPanel from '#lib/account/billing-panel.svelte';
+	import LifetimePanel from '#lib/account/lifetime-panel.svelte';
 	import { formatBytes, formatLimit } from '#lib/format.ts';
 	import { message, session } from '#lib/session.svelte.ts';
 
@@ -49,6 +50,7 @@
 {:else}
 	<div class="grid gap-6">
 		<BillingPanel {entitlements} onchange={refresh} />
+		<LifetimePanel onchange={refresh} />
 		<Card>
 			<CardHeader>
 				<CardTitle>Usage</CardTitle>

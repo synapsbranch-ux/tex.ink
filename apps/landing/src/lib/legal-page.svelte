@@ -19,6 +19,10 @@
 		font-size: 1.25rem;
 		font-weight: 600;
 	}
+	.legal :global(h3) {
+		margin-top: 1.5rem;
+		font-weight: 600;
+	}
 	.legal :global(p),
 	.legal :global(ul) {
 		margin-top: 0.75rem;

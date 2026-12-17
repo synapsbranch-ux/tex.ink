@@ -112,3 +112,91 @@ export async function plans(fetcher: typeof fetch): Promise<Plan[]> {
 		return FALLBACK;
 	}
 }
+
+// The lifetime deal, from `/api/v1/lifetime/offer` at build time, with the
+// seeded tiers as a fallback.
+
+export interface LifetimeTier {
+	tier: 'solo' | 'duo' | 'team';
+	name: string;
+	price_cents: number;
+	seats: number;
+	storage_bytes: number;
+	ai_credits_monthly: number;
+	images_monthly: number;
+	compile_timeout_secs: number;
+	team_features: boolean;
+	priority_support: boolean;
+	for_teams: boolean;
+}
+
+export interface LifetimeOffer {
+	cap: number;
+	refund_days: number;
+	max_seats: number;
+	tiers: LifetimeTier[];
+}
+
+const LIFETIME_FALLBACK: LifetimeOffer = {
+	cap: 600,
+	refund_days: 60,
+	max_seats: 10,
+	tiers: [
+		{
+			tier: 'solo',
+			name: 'Solo',
+			price_cents: 6900,
+			seats: 1,
+			storage_bytes: 5 * GB,
+			ai_credits_monthly: 1000,
+			images_monthly: 50,
+			compile_timeout_secs: 240,
+			team_features: false,
+			priority_support: false,
+			for_teams: false
+		},
+		{
+			tier: 'duo',
+			name: 'Duo',
+			price_cents: 13900,
+			seats: 3,
+			storage_bytes: 15 * GB,
+			ai_credits_monthly: 1000,
+			images_monthly: 50,
+			compile_timeout_secs: 240,
+			team_features: true,
+			priority_support: false,
+			for_teams: true
+		},
+		{
+			tier: 'team',
+			name: 'Team',
+			price_cents: 24900,
+			seats: 10,
+			storage_bytes: 50 * GB,
+			ai_credits_monthly: 1000,
+			images_monthly: 50,
+			compile_timeout_secs: 600,
+			team_features: true,
+			priority_support: true,
+			for_teams: true
+		}
+	]
+};
+
+export async function lifetimeOffer(fetcher: typeof fetch): Promise<LifetimeOffer> {
+	const api = process.env.TEXINK_API_URL;
+	if (!api) return LIFETIME_FALLBACK;
+	try {
+		const response = await fetcher(`${api.replace(/\/$/, '')}/api/v1/lifetime/offer`);
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		const offer = (await response.json()) as LifetimeOffer;
+		// A closed offer (no payments set up yet) still shows the tiers.
+		return offer.tiers.length > 0
+			? { ...offer, cap: offer.cap || LIFETIME_FALLBACK.cap }
+			: LIFETIME_FALLBACK;
+	} catch (error) {
+		console.warn(`lifetime offer: using the built-in tiers (${String(error)})`);
+		return LIFETIME_FALLBACK;
+	}
+}

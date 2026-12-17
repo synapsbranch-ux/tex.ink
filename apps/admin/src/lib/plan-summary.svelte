@@ -26,6 +26,8 @@
 		}
 		if (s.kind === 'grant')
 			return `Granted by an admin: ${s.reason}${s.ends_at ? `, until ${formatDate(s.ends_at)}` : ''}`;
+		if (s.kind === 'lifetime')
+			return `Lifetime licence (${s.tier}${s.licenses > 1 ? `, ${s.licenses} stacked` : ''}), ${e.seats} ${e.seats === 1 ? 'seat' : 'seats'}`;
 		return 'No subscription or grant: the free plan';
 	});
 
