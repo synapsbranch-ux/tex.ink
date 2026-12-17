@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) AS \"ended!\",\n                      COUNT(*) FILTER (WHERE EXISTS (\n                        SELECT 1 FROM stripe_mrr_movements m\n                        WHERE m.subscription_id = s.id AND m.delta > 0\n                          AND m.at >= s.trial_end - interval '1 day')) AS \"converted!\"\n               FROM stripe_subscriptions s\n               WHERE s.trial_end >= $1 AND s.trial_end < $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ended!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "converted!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "6ff606dafe91543e14fcf4ae84a7c332d39a72b79f75a1683015ee1b490a25d0"
+}

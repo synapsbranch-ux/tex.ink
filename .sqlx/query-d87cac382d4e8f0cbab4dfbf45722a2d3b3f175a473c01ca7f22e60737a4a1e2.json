@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stripe_charges\n                (id, customer_id, invoice_id, payment_intent_id, balance_transaction, amount,\n                 amount_refunded, currency, status, description, failure_code, failure_message,\n                 card_brand, card_last4, country, disputed, created_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)\n             ON CONFLICT (id) DO UPDATE SET\n                customer_id = COALESCE(EXCLUDED.customer_id, stripe_charges.customer_id),\n                invoice_id = COALESCE(EXCLUDED.invoice_id, stripe_charges.invoice_id),\n                payment_intent_id = COALESCE(EXCLUDED.payment_intent_id, stripe_charges.payment_intent_id),\n                balance_transaction = COALESCE(EXCLUDED.balance_transaction, stripe_charges.balance_transaction),\n                amount = EXCLUDED.amount, amount_refunded = EXCLUDED.amount_refunded,\n                currency = EXCLUDED.currency, status = EXCLUDED.status,\n                description = COALESCE(EXCLUDED.description, stripe_charges.description),\n                failure_code = EXCLUDED.failure_code, failure_message = EXCLUDED.failure_message,\n                card_brand = COALESCE(EXCLUDED.card_brand, stripe_charges.card_brand),\n                card_last4 = COALESCE(EXCLUDED.card_last4, stripe_charges.card_last4),\n                country = COALESCE(EXCLUDED.country, stripe_charges.country),\n                disputed = EXCLUDED.disputed OR stripe_charges.disputed,\n                synced_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d87cac382d4e8f0cbab4dfbf45722a2d3b3f175a473c01ca7f22e60737a4a1e2"
+}

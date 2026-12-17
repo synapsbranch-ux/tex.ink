@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stripe_invoices\n                (id, customer_id, subscription_id, number, status, billing_reason, currency,\n                 subtotal, tax, total, amount_due, amount_paid, amount_remaining, attempt_count,\n                 next_payment_attempt, hosted_invoice_url, invoice_pdf, period_start, period_end,\n                 created_at, paid_at, first_failed_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,\n                     $17, $18, $19, $20, $21,\n                     CASE WHEN $22 THEN now() END)\n             ON CONFLICT (id) DO UPDATE SET\n                customer_id = EXCLUDED.customer_id,\n                subscription_id = COALESCE(EXCLUDED.subscription_id, stripe_invoices.subscription_id),\n                number = COALESCE(EXCLUDED.number, stripe_invoices.number),\n                status = EXCLUDED.status, billing_reason = EXCLUDED.billing_reason,\n                currency = EXCLUDED.currency, subtotal = EXCLUDED.subtotal, tax = EXCLUDED.tax,\n                total = EXCLUDED.total, amount_due = EXCLUDED.amount_due,\n                amount_paid = EXCLUDED.amount_paid, amount_remaining = EXCLUDED.amount_remaining,\n                attempt_count = GREATEST(EXCLUDED.attempt_count, stripe_invoices.attempt_count),\n                next_payment_attempt = EXCLUDED.next_payment_attempt,\n                hosted_invoice_url = COALESCE(EXCLUDED.hosted_invoice_url, stripe_invoices.hosted_invoice_url),\n                invoice_pdf = COALESCE(EXCLUDED.invoice_pdf, stripe_invoices.invoice_pdf),\n                period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end,\n                paid_at = COALESCE(EXCLUDED.paid_at, stripe_invoices.paid_at),\n                first_failed_at = COALESCE(stripe_invoices.first_failed_at, EXCLUDED.first_failed_at),\n                synced_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Timestamptz",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a6a89992644dd03abc1763299a6fb3ff0a3d1cbb3705ab1a43e527df2c76ffbd"
+}

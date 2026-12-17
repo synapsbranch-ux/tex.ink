@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH months AS (\n                 SELECT generate_series(date_trunc('month', $2::timestamptz),\n                                        date_trunc('month', now()), interval '1 month') AS m\n               ),\n               ch AS (\n                 SELECT date_trunc('month', created_at) AS m, SUM(amount) AS gross,\n                        SUM(COALESCE(fee, 0)) AS fees, COUNT(*) AS n\n                 FROM stripe_charges\n                 WHERE status = 'succeeded' AND currency = $1 AND created_at >= $2\n                 GROUP BY 1\n               ),\n               re AS (\n                 SELECT date_trunc('month', created_at) AS m, SUM(amount) AS refunds\n                 FROM stripe_refunds\n                 WHERE status IN ('succeeded', 'pending') AND currency = $1 AND created_at >= $2\n                 GROUP BY 1\n               ),\n               di AS (\n                 SELECT date_trunc('month', created_at) AS m, SUM(amount) AS lost\n                 FROM stripe_disputes\n                 WHERE status = 'lost' AND currency = $1 AND created_at >= $2\n                 GROUP BY 1\n               )\n               SELECT to_char(months.m, 'YYYY-MM') AS \"month!\",\n                      COALESCE(ch.gross, 0)::bigint AS \"gross!\",\n                      COALESCE(re.refunds, 0)::bigint AS \"refunds!\",\n                      COALESCE(ch.fees, 0)::bigint AS \"fees!\",\n                      COALESCE(di.lost, 0)::bigint AS \"disputes_lost!\",\n                      (COALESCE(ch.gross, 0) - COALESCE(re.refunds, 0) - COALESCE(ch.fees, 0)\n                        - COALESCE(di.lost, 0))::bigint AS \"net!\",\n                      COALESCE(ch.n, 0)::bigint AS \"payments!\"\n               FROM months\n               LEFT JOIN ch ON ch.m = months.m\n               LEFT JOIN re ON re.m = months.m\n               LEFT JOIN di ON di.m = months.m\n               ORDER BY months.m",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "month!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "gross!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "refunds!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "fees!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "disputes_lost!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "net!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "payments!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5ea2b339eef05f3b37edeba363adfca2d67c389ff8738250c07a84fead459515"
+}

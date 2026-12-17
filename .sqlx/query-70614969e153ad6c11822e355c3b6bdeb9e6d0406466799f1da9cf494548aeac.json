@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(SUM(ch.amount), 0)::bigint AS \"paid!\",\n                      COALESCE(SUM(ch.amount_refunded), 0)::bigint AS \"refunded!\"\n               FROM stripe_charges ch JOIN stripe_customers c ON c.id = ch.customer_id\n               WHERE c.workspace_id = $1 AND ch.status = 'succeeded'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "paid!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "refunded!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "70614969e153ad6c11822e355c3b6bdeb9e6d0406466799f1da9cf494548aeac"
+}

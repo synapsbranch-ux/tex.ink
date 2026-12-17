@@ -351,6 +351,216 @@ async function subscribe({
 	return sub;
 }
 
+/** Seeded random numbers, so the demo history is the same every run. */
+function rng(seed) {
+	let x = seed >>> 0 || 1;
+	return () => {
+		x ^= x << 13;
+		x ^= x >>> 17;
+		x ^= x << 5;
+		return (x >>> 0) / 4294967296;
+	};
+}
+
+const SEED_PLANS = [
+	{ name: 'Pro', plan: 'pro', amount: 3000, interval: 'month', weight: 45 },
+	{ name: 'Pro (annual)', plan: 'pro', amount: 28800, interval: 'year', weight: 15 },
+	{ name: 'Max', plan: 'max', amount: 5500, interval: 'month', weight: 22 },
+	{ name: 'Max (annual)', plan: 'max', amount: 52800, interval: 'year', weight: 6 },
+	{ name: 'Team', plan: 'team', amount: 10000, interval: 'month', weight: 12, seats: true }
+];
+const SEED_COUNTRIES = [
+	'FR',
+	'FR',
+	'FR',
+	'DE',
+	'US',
+	'US',
+	'GB',
+	'CA',
+	'ES',
+	'IT',
+	'NL',
+	'CH',
+	'BE'
+];
+
+/**
+ * A few months of made-up customers for screenshots: sign-ups that grow,
+ * renewals, trials, churn, a failed payment, a refund and a dispute. Events
+ * are recorded with their past dates but not sent: the server imports them
+ * with a full sync. `workspaces` ([{ id, email, plan }]) become paying
+ * customers too, so their admin pages have a billing history.
+ */
+async function seedHistory({ months = 9, workspaces = [], seed = 7 } = {}) {
+	const random = rng(seed);
+	const pick = (list) => list[Math.floor(random() * list.length)];
+	const was = webhooksOn;
+	webhooksOn = false;
+	const end = now();
+	const start = end - months * 30 * DAY;
+	const plan = () => {
+		let r = random() * 100;
+		for (const p of SEED_PLANS) if ((r -= p.weight) <= 0) return p;
+		return SEED_PLANS[0];
+	};
+	const people = [];
+	for (let m = 0; m < months; m++) {
+		const count = 3 + Math.round(m * 1.6 + random() * 3);
+		for (let i = 0; i < count; i++) {
+			const at = Math.floor(start + (m + random()) * 30 * DAY);
+			if (at > end - DAY) continue;
+			people.push({ at, plan: plan() });
+		}
+	}
+	for (const [i, w] of workspaces.entries()) {
+		const p = SEED_PLANS.find((x) => x.plan === (w.plan ?? 'pro')) ?? SEED_PLANS[0];
+		people.push({ at: start + (i + 1) * 20 * DAY, plan: p, workspace: w, loyal: true });
+	}
+	people.sort((a, b) => a.at - b.at);
+	let n = 0;
+	const live = [];
+	for (const person of people) {
+		n += 1;
+		const p = person.plan;
+		const trial = !person.loyal && random() < 0.2 ? 14 : 0;
+		const seats = p.seats ? 3 + Math.floor(random() * 6) : 1;
+		const sub = await subscribe({
+			customer: id('cus'),
+			email:
+				person.workspace?.email ??
+				`${pick(['lab', 'team', 'phd', 'prof', 'ra'])}${n}@${pick(['univ-lyon', 'ethz', 'tum', 'ucl', 'mcgill', 'upsaclay', 'uva', 'unibo'])}.demo`,
+			name: p.name,
+			amount: p.amount,
+			currency: 'usd',
+			interval: p.interval,
+			quantity: seats,
+			metadata: {
+				texink_plan: p.plan,
+				...(person.workspace ? { texink_workspace: person.workspace.id } : {})
+			},
+			trialDays: trial,
+			country: pick(SEED_COUNTRIES),
+			at: person.at
+		});
+		const period = (p.interval === 'year' ? 365 : 30) * DAY;
+		let t = person.at;
+		if (trial) {
+			t += trial * DAY;
+			if (t > end) {
+				live.push(sub);
+				continue;
+			}
+			if (random() < 0.35) {
+				await act(sub, 'end', t);
+				continue;
+			}
+			sub.status = 'active';
+			await bill(sub, true, 'subscription_cycle', t);
+			await send_event('customer.subscription.updated', subscriptionObject(sub), t);
+		}
+		// Monthly churn of about 4%, a bit more for monthly plans.
+		const churn = person.loyal ? 0 : p.interval === 'year' ? 0.15 : 0.06;
+		let ended = false;
+		for (t += period; t < end; t += period) {
+			if (random() < churn) {
+				sub.canceled_at = t - 10 * DAY;
+				sub.cancellation_details = {
+					reason: 'cancellation_requested',
+					feedback: pick([
+						'too_expensive',
+						'unused',
+						'switched_service',
+						'missing_features'
+					])
+				};
+				await act(sub, 'end', t);
+				ended = true;
+				break;
+			}
+			// Now and then a card fails once and is paid on the retry.
+			if (random() < 0.04) {
+				const inv = await bill(sub, false, 'subscription_cycle', t);
+				await payInvoice(inv, t + 3 * DAY);
+			} else {
+				await bill(sub, true, 'subscription_cycle', t);
+			}
+			sub.items.data[0].current_period_end = t + period;
+		}
+		if (!ended) {
+			sub.items.data[0].current_period_end = t;
+			live.push(sub);
+		}
+	}
+	// Recent events: one failed renewal still open, a cancel at period end,
+	// a refund and a dispute on paid charges, and two payouts.
+	const monthly = live.filter(
+		(s) => s.items.data[0].price.recurring.interval === 'month' && !s.metadata.texink_workspace
+	);
+	if (monthly[0]) {
+		monthly[0].status = 'past_due';
+		await bill(monthly[0], false, 'subscription_cycle', end - 2 * DAY);
+		await send_event(
+			'customer.subscription.updated',
+			subscriptionObject(monthly[0]),
+			end - 2 * DAY
+		);
+	}
+	if (monthly[1]) await act(monthly[1], 'cancel', end - 3 * DAY);
+	const paid = [...charges.values()].filter((c) => c.status === 'succeeded');
+	const recent = paid.filter((c) => c.created > end - 25 * DAY);
+	if (recent[0]) {
+		const c = recent[0];
+		const r = {
+			id: id('re'),
+			object: 'refund',
+			charge: c.id,
+			payment_intent: c.payment_intent,
+			amount: c.amount,
+			currency: c.currency,
+			reason: 'requested_by_customer',
+			status: 'succeeded',
+			created: end - 4 * DAY
+		};
+		refunds.push(r);
+		c.amount_refunded = c.amount;
+		c.refunds.data.push(r);
+		await send_event('refund.created', r, r.created);
+	}
+	if (recent[1]) {
+		const c = recent[1];
+		const d = {
+			id: id('dp'),
+			object: 'dispute',
+			charge: c.id,
+			amount: c.amount,
+			currency: c.currency,
+			status: 'needs_response',
+			reason: 'fraudulent',
+			evidence_details: { due_by: end + 6 * DAY },
+			created: end - DAY
+		};
+		disputes.set(d.id, d);
+		c.disputed = true;
+		await send_event('charge.dispute.created', d, d.created);
+	}
+	for (const days of [9, 2]) {
+		const p = {
+			id: id('po'),
+			object: 'payout',
+			amount: 180000 + Math.floor(random() * 90000),
+			currency: 'usd',
+			status: 'paid',
+			arrival_date: end - days * DAY + 2 * DAY,
+			created: end - days * DAY
+		};
+		payouts.set(p.id, p);
+		await send_event('payout.paid', p, p.created);
+	}
+	webhooksOn = was;
+	return { customers: customers.size, subscriptions: subscriptions.size, live: live.length };
+}
+
 function portalPage(portal) {
 	const subs = [...subscriptions.values()].filter((s) => s.customer === portal.customer);
 	const rows = subs
@@ -637,7 +847,7 @@ const server = createServer(async (req, res) => {
 					id: id('re'),
 					idempotency: key,
 					payment_intent: f.payment_intent,
-					amount: paid.amount_total,
+					amount: f.amount ? Number(f.amount) : paid.amount_total,
 					status: 'succeeded'
 				};
 				refunds.push(refund);
@@ -754,6 +964,9 @@ const server = createServer(async (req, res) => {
 			if (!sub) return send(res, 404, { error: { message: 'No such subscription' } });
 			await act(sub, m[2], Number(url.searchParams.get('at')) || undefined);
 			return send(res, 200, subscriptionObject(sub));
+		}
+		if (req.method === 'POST' && url.pathname === '/_test/seed') {
+			return send(res, 200, await seedHistory(body ? JSON.parse(body) : {}));
 		}
 		if (req.method === 'POST' && url.pathname === '/_test/reset') {
 			reset();

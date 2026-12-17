@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stripe_sync_state SET running_until = now() + make_interval(secs => $1)\n             WHERE running_until IS NULL OR running_until < now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b3d954e05f04c9ba41cb2135a87924060d2b12a1a42cfac2bfc2efaa4e6d1860"
+}

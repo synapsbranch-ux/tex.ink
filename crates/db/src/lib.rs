@@ -14,6 +14,7 @@ pub mod github;
 pub mod history;
 pub mod institutions;
 pub mod jobs;
+pub mod lifetime;
 pub mod notifications;
 pub mod plans;
 pub mod preferences;
@@ -215,6 +216,10 @@ impl Db {
 
     pub fn files(&self) -> files::Files<'_> {
         files::Files { pool: &self.pool }
+    }
+
+    pub fn lifetime(&self) -> lifetime::Lifetime<'_> {
+        lifetime::Lifetime { pool: &self.pool }
     }
 
     pub fn plans(&self) -> plans::Plans<'_> {

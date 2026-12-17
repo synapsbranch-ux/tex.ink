@@ -1,0 +1,300 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.customer_id AS \"customer_id?\", c.email AS \"email?\",\n                      c.workspace_id AS \"workspace_id?\", w.name AS \"workspace_name?\",\n                      w.kind::text AS workspace_kind, w.owner_id AS \"owner_id?\",\n                      i.subscription_id, i.number, i.status, i.billing_reason, i.currency,\n                      i.total, i.amount_due, i.amount_paid, i.amount_remaining, i.attempt_count,\n                      i.next_payment_attempt, i.hosted_invoice_url, i.invoice_pdf, i.created_at,\n                      i.paid_at, i.first_failed_at,\n                      COUNT(*) OVER () AS \"total_rows!\"\n               FROM stripe_invoices i\n               LEFT JOIN stripe_customers c ON c.id = i.customer_id\n               LEFT JOIN workspaces w ON w.id = c.workspace_id\n               WHERE ($1::uuid IS NULL OR c.workspace_id = $1)\n                 AND ($2::text IS NULL OR i.status = $2)\n                 AND (NOT $3 OR (i.status = 'open'\n                                 AND (i.first_failed_at IS NOT NULL OR i.attempt_count > 1)))\n                 AND ($4::text IS NULL OR c.email ILIKE $4 OR i.number ILIKE $4 OR i.id = $5)\n               ORDER BY i.created_at DESC\n               LIMIT $6 OFFSET $7",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "customer_id?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "customer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_customers",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "workspace_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stripe_customers",
+            "name": "workspace_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "workspace_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "workspace_kind",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "owner_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "owner_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "subscription_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "subscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "billing_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "billing_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "total",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "total"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "amount_due",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "amount_due"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "amount_paid",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "amount_paid"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "amount_remaining",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "amount_remaining"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "attempt_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "attempt_count"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "next_payment_attempt",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "next_payment_attempt"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "hosted_invoice_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "hosted_invoice_url"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "invoice_pdf",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "invoice_pdf"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "paid_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "paid_at"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "first_failed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_invoices",
+            "name": "first_failed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "total_rows!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      null,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "b57ca5fb67c658aac0b325d483382f164eed45c7614a4b7c9c681370e43aaeb9"
+}

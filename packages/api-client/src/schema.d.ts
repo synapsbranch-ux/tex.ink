@@ -260,6 +260,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/lifetime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lifetime deal sales and every licence. */
+        get: operations["admin_lifetime_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/lifetime/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ends a licence now (fraud, abuse, support), optionally paying part or
+         *     all of it back on Stripe.
+         */
+        post: operations["admin_revoke_lifetime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -484,6 +521,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/lifetime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A user's lifetime licences and the workspaces one can be granted to. */
+        get: operations["admin_user_lifetime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/workers": {
         parameters: {
             query?: never;
@@ -576,6 +630,26 @@ export interface paths {
         post?: never;
         /** Ends a manual plan grant now. */
         delete: operations["admin_revoke_plan_grant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces/{id}/lifetime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gives a workspace a lifetime licence for free. Solo goes to a personal
+         *     account, Duo and Team to a team; seats stack up to 10.
+         */
+        post: operations["admin_grant_lifetime"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -798,6 +872,23 @@ export interface paths {
         put?: never;
         /** Accepts an emailed invitation with the signed-in account. */
         post: operations["accept_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lifetime/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lifetime offer: tiers, prices and how many licences are left. Public. */
+        get: operations["get_offer"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1170,6 +1261,57 @@ export interface paths {
         put?: never;
         /** Accepts an invitation listed on the dashboard. */
         post: operations["accept_my_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/lifetime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lifetime licences the caller bought or that cover their workspaces. */
+        get: operations["my_licenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/lifetime/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts Stripe Checkout for a lifetime licence (one payment). */
+        post: operations["lifetime_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/lifetime/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refunds a licence the caller bought, in full, within the refund window. */
+        post: operations["refund_license"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3379,6 +3521,72 @@ export interface components {
         AddDomain: {
             domain: string;
         };
+        AdminLifetimeReport: {
+            /** Format: int64 */
+            active: number;
+            /** Format: int64 */
+            cap: number;
+            currency: string;
+            /**
+             * Format: int64
+             * @description Licences given by hand and still active.
+             */
+            granted: number;
+            /** @description The 500 most recent licences. */
+            licenses: components["schemas"]["AdminLifetimeRow"][];
+            /** Format: int64 */
+            refunded: number;
+            /** Format: int64 */
+            refunded_cents: number;
+            /** Format: int64 */
+            remaining: number;
+            /**
+             * Format: int64
+             * @description Money taken, before refunds, in cents.
+             */
+            revenue_cents: number;
+            /**
+             * Format: int64
+             * @description Licences bought and not refunded (counted against the cap).
+             */
+            sold: number;
+        };
+        AdminLifetimeRow: {
+            /** Format: int32 */
+            amount_cents: number;
+            buyer_email?: string | null;
+            /** Format: uuid */
+            buyer_id?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int32 */
+            credit_cents: number;
+            currency: string;
+            end_reason?: string | null;
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            note?: string | null;
+            personal: boolean;
+            /**
+             * Format: date-time
+             * @description End of the buyer's full-refund window.
+             */
+            refundable_until?: string | null;
+            /** Format: int32 */
+            refunded_cents: number;
+            /** Format: int32 */
+            seats: number;
+            /** @description `stripe` (bought) or `admin` (granted). */
+            source: string;
+            /** @description `active`, `upgraded`, `refunded` or `revoked`. */
+            status: string;
+            tier: components["schemas"]["LifetimeTier"];
+            /** Format: uuid */
+            workspace_id: string;
+            workspace_name: string;
+        };
         AdminProjectDetail: {
             /** @description The latest compiles, newest first. */
             compiles: components["schemas"]["CompileRow"][];
@@ -3430,6 +3638,14 @@ export interface components {
              * @description The personal workspace, target of plan and credit grants.
              */
             workspace_id: string;
+        };
+        AdminUserLifetime: {
+            licenses: components["schemas"]["AdminLifetimeRow"][];
+            /**
+             * @description Where a licence can go: the personal account, then the teams the
+             *     user runs.
+             */
+            targets: components["schemas"]["LifetimeTarget"][];
         };
         /** @description What happened during a run, as streamed to the browser. */
         AgentEvent: {
@@ -4502,6 +4718,16 @@ export interface components {
              */
             seats?: number | null;
         };
+        GrantLifetimeBody: {
+            /** @description Why, for the audit log (partner deal, giveaway, support...). */
+            reason: string;
+            tier: components["schemas"]["LifetimeTier"];
+            /**
+             * Format: uuid
+             * @description The person the licence is for (shown as its holder).
+             */
+            user_id?: string | null;
+        };
         /** @description A manual plan grant, revoked ones included. */
         GrantRow: {
             /** Format: date-time */
@@ -4591,6 +4817,132 @@ export interface components {
         };
         /** @enum {string} */
         Level: "error" | "warning" | "typesetting";
+        LifetimeCheckoutRequest: {
+            /**
+             * Format: uuid
+             * @description The team the licence is for (Duo and Team). Solo always goes to the
+             *     caller's personal account.
+             */
+            team_id?: string | null;
+            tier: components["schemas"]["LifetimeTier"];
+            /**
+             * Format: uuid
+             * @description An active licence to upgrade: only the difference is paid, and the
+             *     old licence ends when the new one starts.
+             */
+            upgrade_from?: string | null;
+        };
+        LifetimeLicenseView: {
+            /**
+             * Format: int32
+             * @description Paid for this licence, in cents (after an upgrade's credit).
+             */
+            amount_cents: number;
+            /** @description The caller bought it and the refund window is open. */
+            can_refund: boolean;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            /** Format: uuid */
+            id: string;
+            personal: boolean;
+            /**
+             * Format: date-time
+             * @description Last day of the full refund.
+             */
+            refundable_until?: string | null;
+            /** Format: int32 */
+            refunded_cents: number;
+            /** Format: int32 */
+            seats: number;
+            /** @description `stripe` (bought) or `admin` (given by TexInk). */
+            source: string;
+            /** @description `active`, `upgraded`, `refunded` or `revoked`. */
+            status: string;
+            tier: components["schemas"]["LifetimeTier"];
+            tier_name: string;
+            /**
+             * Format: int32
+             * @description Paid in total for this licence and the ones it replaced.
+             */
+            total_paid_cents: number;
+            /** @description Higher tiers the caller can upgrade it to. */
+            upgrades: components["schemas"]["LifetimeTier"][];
+            /** Format: uuid */
+            workspace_id: string;
+            workspace_name: string;
+        };
+        LifetimeOffer: {
+            /** @description Licences can be bought now (payments set up, offer open, not sold out). */
+            available: boolean;
+            /**
+             * Format: int64
+             * @description Most licences sold; 0 when the offer is closed.
+             */
+            cap: number;
+            currency: string;
+            /**
+             * Format: int32
+             * @description Most seats one workspace can stack.
+             */
+            max_seats: number;
+            /**
+             * Format: int32
+             * @description Days a licence can be refunded in full.
+             */
+            refund_days: number;
+            /** Format: int64 */
+            remaining: number;
+            tiers: components["schemas"]["LifetimeTierInfo"][];
+        };
+        LifetimeTarget: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            personal: boolean;
+        };
+        /**
+         * @description The lifetime deal tiers. Each is a one-time payment for a plan that
+         *     lasts the life of the product; tiers stack on one workspace.
+         * @enum {string}
+         */
+        LifetimeTier: "solo" | "duo" | "team";
+        /** @description One lifetime tier as shown on pricing pages. */
+        LifetimeTierInfo: {
+            /**
+             * Format: int32
+             * @description AI credits each month, per seat.
+             */
+            ai_credits_monthly: number;
+            /** Format: int32 */
+            compile_timeout_secs: number;
+            /** @description Bought for a team workspace (Duo, Team) rather than a personal one. */
+            for_teams: boolean;
+            /**
+             * Format: int32
+             * @description AI images each month, per seat.
+             */
+            images_monthly: number;
+            name: string;
+            /**
+             * Format: int32
+             * @description One-time price in cents.
+             */
+            price_cents: number;
+            priority_support: boolean;
+            /**
+             * Format: int32
+             * @description People the licence covers.
+             */
+            seats: number;
+            /**
+             * Format: int64
+             * @description Storage for the workspace.
+             */
+            storage_bytes: number;
+            team_features: boolean;
+            tier: components["schemas"]["LifetimeTier"];
+        };
         LinkBody: {
             branch: string;
             /** Format: int64 */
@@ -4782,6 +5134,9 @@ export interface components {
             new: number;
             /** Format: int64 */
             reactivation: number;
+        };
+        MyLifetime: {
+            licenses: components["schemas"]["LifetimeLicenseView"][];
         };
         NewCommentThread: {
             body: string;
@@ -5300,6 +5655,16 @@ export interface components {
             /** @enum {string} */
             kind: "grant";
             reason: string;
+        } | {
+            /** @enum {string} */
+            kind: "lifetime";
+            /**
+             * Format: int32
+             * @description Active licences on the workspace.
+             */
+            licenses: number;
+            /** @description The highest tier held: `solo`, `duo` or `team`. */
+            tier: string;
         };
         PrefInput: {
             email: boolean;
@@ -5783,6 +6148,14 @@ export interface components {
         };
         RetryBody: {
             reason: string;
+        };
+        RevokeLifetimeBody: {
+            reason: string;
+            /**
+             * Format: int32
+             * @description Cents to pay back on Stripe (e.g. prorated); nothing when absent.
+             */
+            refund_cents?: number | null;
         };
         RoleBody: {
             /** @description viewer, reviewer or editor. Ownership moves only by transfer. */
@@ -7154,6 +7527,66 @@ export interface operations {
             };
         };
     };
+    admin_lifetime_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLifetimeReport"];
+                };
+            };
+        };
+    };
+    admin_revoke_lifetime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeLifetimeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entitlements"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_overview: {
         parameters: {
             query?: never;
@@ -7592,6 +8025,35 @@ export interface operations {
             };
         };
     };
+    admin_user_lifetime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserLifetime"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_workers: {
         parameters: {
             query?: never;
@@ -7727,6 +8189,47 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_grant_lifetime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantLifetimeBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entitlements"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8043,6 +8546,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifetimeOffer"];
                 };
             };
         };
@@ -8869,6 +9391,109 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    my_licenses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyLifetime"];
+                };
+            };
+        };
+    };
+    lifetime_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifetimeCheckoutRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    refund_license: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyLifetime"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

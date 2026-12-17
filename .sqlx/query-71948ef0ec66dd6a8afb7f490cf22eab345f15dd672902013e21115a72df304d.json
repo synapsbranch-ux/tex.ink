@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stripe_payouts (id, amount, currency, status, arrival_date, created_at)\n             VALUES ($1, $2, $3, $4, $5, $6)\n             ON CONFLICT (id) DO UPDATE SET\n                amount = EXCLUDED.amount, currency = EXCLUDED.currency, status = EXCLUDED.status,\n                arrival_date = EXCLUDED.arrival_date, synced_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "71948ef0ec66dd6a8afb7f490cf22eab345f15dd672902013e21115a72df304d"
+}

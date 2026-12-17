@@ -37,7 +37,7 @@ fn service(ctx: &ApiContext) -> Result<&BillingService, ApiError> {
 }
 
 /// Paying needs a person in a browser, not an access token.
-fn require_session(principal: &Principal) -> Result<(), ApiError> {
+pub(crate) fn require_session(principal: &Principal) -> Result<(), ApiError> {
     if matches!(principal.via, texink_auth::AuthMethod::Token { .. }) {
         return Err(ApiError::new(
             ErrorCode::Forbidden,
@@ -364,8 +364,7 @@ pub async fn stripe_webhook(
             return StatusCode::INTERNAL_SERVER_ERROR;
         }
     }
-    let outcome = process_stripe_event(&ctx, &event).await;
-    match outcome {
+    match process_stripe_event(&ctx, &event).await {
         Ok(()) => StatusCode::OK,
         Err(error) => {
             tracing::warn!(%error, kind = %event.kind, "Stripe webhook failed");
@@ -376,10 +375,24 @@ pub async fn stripe_webhook(
     }
 }
 
-/// Runs one Stripe event through every handler: print orders, paid plans
-/// and the finance copy. Used by the webhook and by the finance sync when it
-/// replays events the webhook missed.
+/// Runs one Stripe event through every handler: print orders, lifetime
+/// licences or subscriptions, then the finance copy, which reads them all.
+/// Used by the webhook and by the finance sync when it replays events the
+/// webhook missed.
 pub async fn process_stripe_event(
+    ctx: &ApiContext,
+    event: &texink_billing::Event,
+) -> Result<(), texink_db::DbError> {
+    route_stripe_event(ctx, event).await?;
+    if let Some(b) = ctx.billing.as_ref() {
+        crate::finance::handle_event(ctx, b, event).await?;
+    }
+    Ok(())
+}
+
+/// Routes one verified Stripe event to print orders, lifetime licences or
+/// subscriptions.
+async fn route_stripe_event(
     ctx: &ApiContext,
     event: &texink_billing::Event,
 ) -> Result<(), texink_db::DbError> {
@@ -388,11 +401,16 @@ pub async fn process_stripe_event(
         if ctx.print.is_some() {
             super::print::handle_stripe_event(ctx, &event.kind, object).await?;
         }
-    } else if let Some(b) = ctx.billing.as_ref() {
-        crate::billing::handle_event(ctx, b, &event.kind, object).await?;
+        return Ok(());
+    }
+    if super::lifetime::is_lifetime_event(object) || event.kind == "charge.refunded" {
+        super::lifetime::handle_stripe_event(ctx, &event.kind, object).await?;
+        if event.kind != "charge.refunded" {
+            return Ok(());
+        }
     }
     if let Some(b) = ctx.billing.as_ref() {
-        crate::finance::handle_event(ctx, b, event).await?;
+        crate::billing::handle_event(ctx, b, &event.kind, object).await?;
     }
     Ok(())
 }

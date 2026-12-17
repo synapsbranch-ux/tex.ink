@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT workspace_id FROM subscriptions WHERE stripe_customer_id = $1\n             UNION ALL\n             SELECT workspace_id FROM stripe_customers WHERE id = $1 AND workspace_id IS NOT NULL\n             LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "workspace_id",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7916a743b853e18f5ec329a2d4dad1942b58905af77b3d0c6c3b19771388c735"
+}

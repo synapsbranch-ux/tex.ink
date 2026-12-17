@@ -742,6 +742,8 @@ mod tests {
             prices: BTreeMap::new(),
             currency: "usd".into(),
             grace_days: 7,
+            lifetime_cap: 0,
+            lifetime_refund_days: 0,
         };
         let o = serde_json::json!({
             "id": "sub_1", "customer": "cus_1", "status": "trialing", "created": 1,

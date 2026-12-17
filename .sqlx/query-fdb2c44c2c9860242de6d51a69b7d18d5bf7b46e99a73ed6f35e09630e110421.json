@@ -1,0 +1,275 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ch.id, ch.customer_id AS \"customer_id?\", c.email AS \"email?\",\n                      c.workspace_id AS \"workspace_id?\", w.name AS \"workspace_name?\",\n                      w.kind::text AS workspace_kind, w.owner_id AS \"owner_id?\",\n                      ch.invoice_id, ch.amount, ch.amount_refunded, ch.currency, ch.status,\n                      ch.description, ch.failure_message, ch.card_brand, ch.card_last4,\n                      ch.country, ch.fee, ch.net, ch.disputed, ch.created_at,\n                      COUNT(*) OVER () AS \"total!\"\n               FROM stripe_charges ch\n               LEFT JOIN stripe_customers c ON c.id = ch.customer_id\n               LEFT JOIN workspaces w ON w.id = c.workspace_id\n               WHERE ($1::uuid IS NULL OR c.workspace_id = $1)\n                 AND ($2::text IS NULL OR ch.status = $2\n                      OR ($2 = 'refunded' AND ch.amount_refunded > 0))\n                 AND ($3::text IS NULL OR c.email ILIKE $3 OR ch.id = $4\n                      OR ch.card_last4 = $4)\n               ORDER BY ch.created_at DESC\n               LIMIT $5 OFFSET $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "customer_id?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "customer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_customers",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "workspace_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stripe_customers",
+            "name": "workspace_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "workspace_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "workspace_kind",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "owner_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "owner_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "invoice_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "invoice_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "amount",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "amount_refunded",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "amount_refunded"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "failure_message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "failure_message"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "card_brand",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "card_brand"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "card_last4",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "card_last4"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "country",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "country"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "fee",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "fee"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "net",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "net"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "disputed",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "disputed"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_charges",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      null,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "fdb2c44c2c9860242de6d51a69b7d18d5bf7b46e99a73ed6f35e09630e110421"
+}

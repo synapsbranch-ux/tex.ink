@@ -315,6 +315,10 @@ pub struct BillingConfig {
     pub currency: String,
     /// Days a subscription keeps its rights after a failed payment.
     pub grace_days: u32,
+    /// Most lifetime licences sold (0 closes the lifetime offer).
+    pub lifetime_cap: u32,
+    /// Days during which a lifetime licence can be refunded in full.
+    pub lifetime_refund_days: u32,
 }
 
 impl Default for BillingConfig {
@@ -326,6 +330,8 @@ impl Default for BillingConfig {
             prices: std::collections::BTreeMap::new(),
             currency: "usd".into(),
             grace_days: 7,
+            lifetime_cap: 600,
+            lifetime_refund_days: 60,
         }
     }
 }

@@ -23,7 +23,7 @@ async function adminSignIn(page: Page, user: string) {
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.getByLabel('User').fill(user);
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 }
 
 function seed(owner: string, project: string) {
@@ -184,7 +184,7 @@ test('admin console screenshots', async ({ page, browser }) => {
 	await page.screenshot({ path: `${dir}/15-audit.png` });
 
 	// Collapsed sidebar, dark mode.
-	await page.getByRole('link', { name: 'Overview' }).first().click();
+	await page.getByRole('link', { name: 'Today' }).first().click();
 	await page.getByRole('button', { name: 'Collapse the sidebar' }).click();
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await page.evaluate(() => {

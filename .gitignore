@@ -7,6 +7,8 @@ dist/
 .env.*
 texink.toml
 /.data/
+# Test runs write mail here.
+crates/*/.data/
 *.log
 
 # Real TeX logs used as parser fixtures.

@@ -74,7 +74,7 @@ test('brand screens', async ({ page }) => {
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.getByLabel('User').fill(someone('ops'));
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 	await page.waitForTimeout(800);
 	await shot(page, '8-admin');
 

@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT backfilled_at, events_until, last_run_at, last_error FROM stripe_sync_state",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "backfilled_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_sync_state",
+            "name": "backfilled_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "events_until",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_sync_state",
+            "name": "events_until"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "last_run_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_sync_state",
+            "name": "last_run_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "last_error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_sync_state",
+            "name": "last_error"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "a80e85189b477c4f6e41e42293319b7e974c3c8bcf9958ffb282003a957a947e"
+}

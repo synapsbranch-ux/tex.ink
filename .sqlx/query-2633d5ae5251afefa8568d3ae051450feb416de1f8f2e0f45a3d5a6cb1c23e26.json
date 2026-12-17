@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT CASE WHEN interval = 'year' THEN 'annual' ELSE 'monthly' END AS \"key!\",\n                      SUM(contribution)::bigint AS \"mrr!\",\n                      COUNT(DISTINCT customer_id) AS \"customers!\"\n               FROM stripe_subscriptions WHERE contribution > 0 AND currency = $1\n               GROUP BY 1 ORDER BY 2 DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "mrr!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "customers!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2633d5ae5251afefa8568d3ae051450feb416de1f8f2e0f45a3d5a6cb1c23e26"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stripe_customers\n                (id, workspace_id, email, name, country, delinquent, deleted, created_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, now()))\n             ON CONFLICT (id) DO UPDATE SET\n                workspace_id = COALESCE(EXCLUDED.workspace_id, stripe_customers.workspace_id),\n                email = COALESCE(EXCLUDED.email, stripe_customers.email),\n                name = COALESCE(EXCLUDED.name, stripe_customers.name),\n                country = COALESCE(EXCLUDED.country, stripe_customers.country),\n                delinquent = EXCLUDED.delinquent,\n                deleted = EXCLUDED.deleted OR stripe_customers.deleted,\n                created_at = LEAST(EXCLUDED.created_at, stripe_customers.created_at),\n                synced_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d45f1694ee5c24af7f87315e772e05a35f05e4713ba43703bf7a05e5760f4423"
+}

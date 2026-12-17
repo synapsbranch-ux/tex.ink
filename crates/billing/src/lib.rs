@@ -204,16 +204,26 @@ impl Stripe {
 
     /// Refunds a payment in full.
     pub async fn refund(&self, payment_intent: &str, reference: &str) -> StripeResult<String> {
+        self.refund_amount(payment_intent, None, reference).await
+    }
+
+    /// Refunds `amount` (smallest currency unit) of a payment, or all of it.
+    pub async fn refund_amount(
+        &self,
+        payment_intent: &str,
+        amount: Option<i64>,
+        reference: &str,
+    ) -> StripeResult<String> {
         #[derive(Deserialize)]
         struct Refund {
             id: String,
         }
+        let mut form = vec![("payment_intent".to_owned(), payment_intent.to_owned())];
+        if let Some(amount) = amount {
+            form.push(("amount".into(), amount.to_string()));
+        }
         let refund: Refund = self
-            .post(
-                "/v1/refunds",
-                &[("payment_intent".into(), payment_intent.into())],
-                Some(&format!("refund-{reference}")),
-            )
+            .post("/v1/refunds", &form, Some(&format!("refund-{reference}")))
             .await?;
         Ok(refund.id)
     }

@@ -1,0 +1,304 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.customer_id AS \"customer_id?\", c.email AS \"email?\",\n                      COALESCE(s.workspace_id, c.workspace_id) AS workspace_id,\n                      w.name AS \"workspace_name?\", w.kind::text AS workspace_kind,\n                      w.owner_id AS \"owner_id?\",\n                      s.status, s.plan, s.currency, s.interval, s.interval_count, s.quantity,\n                      s.mrr, s.contribution, s.cancel_at_period_end, s.current_period_end,\n                      s.trial_end, s.pause_collection, s.started_at, s.canceled_at, s.ended_at,\n                      s.cancellation_reason, s.cancellation_feedback,\n                      COUNT(*) OVER () AS \"total!\"\n               FROM stripe_subscriptions s\n               LEFT JOIN stripe_customers c ON c.id = s.customer_id\n               LEFT JOIN workspaces w ON w.id = COALESCE(s.workspace_id, c.workspace_id)\n               WHERE ($1::uuid IS NULL OR COALESCE(s.workspace_id, c.workspace_id) = $1)\n                 AND ($2::text IS NULL OR s.status = $2\n                      OR ($2 = 'ending' AND s.cancel_at_period_end AND s.ended_at IS NULL)\n                      OR ($2 = 'trialing_soon' AND s.status = 'trialing'\n                          AND s.trial_end < now() + interval '3 days'))\n               ORDER BY s.created_at DESC\n               LIMIT $3 OFFSET $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "customer_id?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "customer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_customers",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "workspace_id",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "workspace_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "workspace_kind",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "owner_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "workspaces",
+            "name": "owner_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "plan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "interval",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "interval"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "interval_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "interval_count"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "mrr",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "mrr"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "contribution",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "contribution"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "cancel_at_period_end",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "cancel_at_period_end"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "current_period_end",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "current_period_end"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "trial_end",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "trial_end"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "pause_collection",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "pause_collection"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "canceled_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "canceled_at"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "ended_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "ended_at"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "cancellation_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "cancellation_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "cancellation_feedback",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stripe_subscriptions",
+            "name": "cancellation_feedback"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null,
+      false,
+      null,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "e32a1b1e23c2fcaf0aea88c1d0913d4a529a10a757158a1e7296a42a861f0839"
+}

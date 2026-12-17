@@ -327,6 +327,8 @@ fn billing_service(config: &Config) -> Option<texink_api::billing::BillingServic
         prices: b.prices.clone(),
         currency: b.currency.to_ascii_lowercase(),
         grace_days: b.grace_days,
+        lifetime_cap: i64::from(b.lifetime_cap),
+        lifetime_refund_days: b.lifetime_refund_days,
     })
 }
 
