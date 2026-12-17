@@ -27,7 +27,7 @@
       ]
     },
     "nullable": [
-      true,
+      false,
       null
     ]
   },

@@ -11,6 +11,7 @@ pub mod notify;
 pub mod print;
 pub mod ratelimit;
 pub mod routes;
+pub mod support;
 pub mod zotero;
 
 use axum::Router;
@@ -51,6 +52,8 @@ pub struct ApiContext {
     pub user_events: notify::UserEvents,
     /// The web app's address, for links in emails and share links.
     pub public_url: String,
+    /// The support desk's addresses and inbound email.
+    pub support: support::SupportSettings,
 }
 
 impl FromRef<ApiContext> for Authenticator {
@@ -97,6 +100,7 @@ where
         .merge(routes::agent::router())
         .merge(routes::figures::router())
         .merge(routes::chat::router())
+        .merge(routes::support::router())
         .merge(routes::notifications::router())
         .merge(routes::comments::router())
         .merge(routes::history::router())
@@ -183,6 +187,12 @@ where
         routes::notifications::list_banners,
         routes::notifications::user_events,
         routes::notifications::suggestions_decided,
+        routes::support::create_ticket,
+        routes::support::my_tickets,
+        routes::support::my_ticket,
+        routes::support::reply,
+        routes::support::inbound,
+        routes::support::end_view,
         routes::chat::list,
         routes::chat::unread,
         routes::chat::read,
@@ -404,6 +414,12 @@ where
         texink_db::chat::ChatMessage,
         texink_db::chat::ChatUnread,
         routes::chat::ChatPage,
+        texink_db::support::MyTicket,
+        texink_db::support::SupportMessage,
+        routes::support::NewSupportTicket,
+        routes::support::SupportReply,
+        routes::support::MySupportTickets,
+        routes::support::MySupportTicket,
         routes::chat::ChatInput,
         routes::chat::ChatRead,
         texink_db::comments::Comment,

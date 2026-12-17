@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO support_messages (id, ticket_id, kind, author_id, body, email_id)\n             VALUES ($1, $2, 'customer', $3, $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "671e13783925251d7a394398101b0ca18d98ebd138feee7cdd02a977f70775cc"
+}

@@ -297,6 +297,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["admin_delete_note"];
+        options?: never;
+        head?: never;
+        patch: operations["admin_change_note"];
+        trace?: never;
+    };
     "/api/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -428,6 +444,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/support/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_support_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_support_tickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_support_ticket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["admin_support_change"];
+        trace?: never;
+    };
+    "/api/v1/admin/support/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answers the customer (by email, and in the app when they have an
+         *     account) or adds an internal note.
+         */
+        post: operations["admin_support_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/teams": {
         parameters: {
             query?: never;
@@ -532,6 +616,42 @@ export interface paths {
         get: operations["admin_user_lifetime"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_user_notes"];
+        put?: never;
+        post: operations["admin_add_user_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/view-as": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_view_sessions"];
+        put?: never;
+        /**
+         * Opens the app as this customer sees it, read-only, for a limited time.
+         *     Written to the audit log with the reason.
+         */
+        post: operations["admin_start_view_as"];
         delete?: never;
         options?: never;
         head?: never;
@@ -649,6 +769,22 @@ export interface paths {
          *     account, Duo and Team to a team; seats stack up to 10.
          */
         post: operations["admin_grant_lifetime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_workspace_notes"];
+        put?: never;
+        post: operations["admin_add_workspace_note"];
         delete?: never;
         options?: never;
         head?: never;
@@ -818,6 +954,27 @@ export interface paths {
          *     orders. Signed and processed once.
          */
         post: operations["stripe_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/support/inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend's webhook for received emails (`email.received`), signed with
+         *     `support.inbound_secret`. Each email becomes a conversation, or a reply
+         *     in the one its subject names.
+         */
+        post: operations["support_inbound"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1433,6 +1590,60 @@ export interface paths {
         put?: never;
         /** Cancels an order: before payment, or before production (refunded). */
         post: operations["print_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person's conversations with support, newest activity first. */
+        get: operations["support_my_tickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/support/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One conversation. Reading it marks our answers read (not when an
+         *     operator is viewing the account).
+         */
+        get: operations["support_my_ticket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/support/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Writes in one of the person's conversations; a closed one opens again. */
+        post: operations["support_reply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2976,6 +3187,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks support a question. The answer arrives by email and in the app. */
+        post: operations["support_create_ticket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/team-invitations/{token}": {
         parameters: {
             query?: never;
@@ -3451,6 +3679,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/view-as": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Ends the operator's "view as" session this request comes from. */
+        delete: operations["end_view_as"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces": {
         parameters: {
             query?: never;
@@ -3599,6 +3844,14 @@ export interface components {
             files: number;
             members: components["schemas"]["MemberRow"][];
             project: components["schemas"]["ProjectRow"];
+        };
+        AdminSupportTicket: {
+            /** @description Where they were when they asked: page, project, browser. */
+            context: Record<string, never>;
+            customer?: components["schemas"]["SupportCustomer"] | null;
+            /** @description Oldest first, internal notes included. */
+            messages: components["schemas"]["SupportMessage"][];
+            ticket: components["schemas"]["SupportTicket"];
         };
         AdminTeamDetail: {
             audit: components["schemas"]["AuditEntry"][];
@@ -4292,6 +4545,24 @@ export interface components {
             currency: string;
             /** Format: int64 */
             movements: number;
+        };
+        /** @description A note an operator keeps on a customer. */
+        CustomerNote: {
+            author_email?: string | null;
+            /** Format: uuid */
+            author_id?: string | null;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            pinned: boolean;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            user_id?: string | null;
+            /** Format: uuid */
+            workspace_id?: string | null;
         };
         /** @description One day of the statistics charts. */
         DayStat: {
@@ -5138,6 +5409,36 @@ export interface components {
         MyLifetime: {
             licenses: components["schemas"]["LifetimeLicenseView"][];
         };
+        MySupportTicket: {
+            /** @description Oldest first; answers are signed "TexInk support". */
+            messages: components["schemas"]["SupportMessage"][];
+            ticket: components["schemas"]["MyTicket"];
+        };
+        MySupportTickets: {
+            tickets: components["schemas"]["MyTicket"][];
+            /**
+             * Format: int64
+             * @description Answers not read yet.
+             */
+            unread: number;
+        };
+        /** @description A conversation as its customer sees it. */
+        MyTicket: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: number;
+            preview: string;
+            /** @description `open`, `pending` (we answered) or `closed`. */
+            status: string;
+            subject: string;
+            /** @description We answered and the customer has not read it yet. */
+            unread: boolean;
+            /** Format: date-time */
+            updated_at: string;
+        };
         NewCommentThread: {
             body: string;
             /** @description Base64 Yjs relative position of the range end. */
@@ -5158,6 +5459,20 @@ export interface components {
         };
         /** @enum {string} */
         NewKind: "folder" | "doc";
+        NewSupportTicket: {
+            body: string;
+            /** @description Where the person was: page, project, browser. Kept as is, small. */
+            context?: unknown;
+            subject: string;
+        };
+        NoteChange: {
+            body?: string | null;
+            pinned?: boolean | null;
+        };
+        NoteInput: {
+            body: string;
+            pinned?: boolean;
+        };
         Notification: {
             /** Format: uuid */
             actor_id?: string | null;
@@ -5180,7 +5495,7 @@ export interface components {
          * @description What a notification is about.
          * @enum {string}
          */
-        NotificationKind: "invitation" | "mention" | "assigned" | "suggestion" | "transfer" | "role" | "billing" | "print";
+        NotificationKind: "invitation" | "mention" | "assigned" | "suggestion" | "transfer" | "role" | "billing" | "print" | "support";
         NotificationPage: {
             /** @description Newest first. */
             items: components["schemas"]["Notification"][];
@@ -5449,6 +5764,45 @@ export interface components {
                 /** @description `personal` or `team`. */
                 workspace_kind: string;
                 workspace_name: string;
+            }[];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description A page of results with the total that matched. */
+        Page_SupportTicket: {
+            items: {
+                assignee_email?: string | null;
+                /** Format: uuid */
+                assignee_id?: string | null;
+                /** @description `app` or `email`. */
+                channel: string;
+                /** Format: date-time */
+                closed_at?: string | null;
+                /** Format: date-time */
+                created_at: string;
+                email: string;
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                last_admin_at?: string | null;
+                /** Format: date-time */
+                last_customer_at: string;
+                /** Format: int64 */
+                messages: number;
+                name?: string | null;
+                /** Format: int64 */
+                number: number;
+                /** @description The last message that is not an internal note, shortened. */
+                preview: string;
+                /** @description `low`, `normal`, `high` or `urgent`. */
+                priority: string;
+                /** @description `open` (waiting on us), `pending` (waiting on the customer), `closed`. */
+                status: string;
+                subject: string;
+                /** Format: date-time */
+                updated_at: string;
+                /** Format: uuid */
+                user_id?: string | null;
             }[];
             /** Format: int64 */
             total: number;
@@ -6409,6 +6763,118 @@ export interface components {
             /** @description The caller is now a member (else the request waits for an admin). */
             joined: boolean;
         };
+        SupportAnswer: {
+            body: string;
+            /** @description An internal note: only operators see it and nothing is sent. */
+            internal?: boolean;
+            /**
+             * @description Status after an answer: `pending` (default, waiting on the
+             *     customer), `open` or `closed`.
+             */
+            status?: string | null;
+        };
+        /** @description Counts for the console's inbox tabs and the Today page. */
+        SupportCounts: {
+            /** Format: int64 */
+            closed: number;
+            /** Format: int64 */
+            mine: number;
+            /**
+             * Format: date-time
+             * @description When the longest-waiting open conversation last heard from its
+             *     customer.
+             */
+            oldest_waiting?: string | null;
+            /** Format: int64 */
+            open: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            unassigned: number;
+        };
+        /** @description Who wrote, as the console shows beside a conversation. */
+        SupportCustomer: {
+            banned: boolean;
+            display_name: string;
+            email: string;
+            /** Format: date-time */
+            joined_at: string;
+            /** @description Their other conversations, newest first. */
+            other_tickets: components["schemas"]["SupportTicket"][];
+            /** @description Pinned notes about them. */
+            pinned_notes: components["schemas"]["CustomerNote"][];
+            /** Format: uuid */
+            user_id: string;
+            /**
+             * Format: uuid
+             * @description The personal workspace, for billing links.
+             */
+            workspace_id?: string | null;
+        };
+        /** @description One message of a conversation. */
+        SupportMessage: {
+            /** Format: uuid */
+            author_id?: string | null;
+            author_name?: string | null;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** @description `customer`, `admin` or `internal` (operators only). */
+            kind: string;
+        };
+        SupportReply: {
+            body: string;
+        };
+        /** @description A conversation in the console's lists. */
+        SupportTicket: {
+            assignee_email?: string | null;
+            /** Format: uuid */
+            assignee_id?: string | null;
+            /** @description `app` or `email`. */
+            channel: string;
+            /** Format: date-time */
+            closed_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            email: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_admin_at?: string | null;
+            /** Format: date-time */
+            last_customer_at: string;
+            /** Format: int64 */
+            messages: number;
+            name?: string | null;
+            /** Format: int64 */
+            number: number;
+            /** @description The last message that is not an internal note, shortened. */
+            preview: string;
+            /** @description `low`, `normal`, `high` or `urgent`. */
+            priority: string;
+            /** @description `open` (waiting on us), `pending` (waiting on the customer), `closed`. */
+            status: string;
+            subject: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            user_id?: string | null;
+        };
+        SupportTicketChange: {
+            /**
+             * Format: uuid
+             * @description Gives the conversation to this operator.
+             */
+            assignee_id?: string | null;
+            /** @description `low`, `normal`, `high` or `urgent`. */
+            priority?: string | null;
+            /** @description `open`, `pending` or `closed`. */
+            status?: string | null;
+            /** @description Takes it off whoever had it. */
+            unassign?: boolean;
+        };
         SyncBody: {
             /** @description Import the whole history again (safe: objects are updated in place). */
             full?: boolean;
@@ -6856,6 +7322,38 @@ export interface components {
         };
         /** @enum {string} */
         View: "all" | "owned" | "shared" | "archived" | "trash";
+        ViewAsInput: {
+            /**
+             * Format: int64
+             * @description How long, 5 to 60 minutes; 30 by default.
+             */
+            minutes?: number | null;
+            /** @description Why, for the audit log. */
+            reason: string;
+        };
+        ViewAsStarted: {
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Opens the app as the customer, read-only. Use it once, in a new tab. */
+            url: string;
+        };
+        /** @description A read-only session an operator opened as a customer. */
+        ViewSession: {
+            admin_email?: string | null;
+            /** Format: uuid */
+            admin_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: uuid */
+            id: string;
+            reason: string;
+            /** Format: uuid */
+            user_id: string;
+        };
         /** @description A connected compile worker. */
         WorkerRow: {
             /** Format: date-time */
@@ -7587,6 +8085,64 @@ export interface operations {
             };
         };
     };
+    admin_delete_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_change_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteChange"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_overview: {
         parameters: {
             query?: never;
@@ -7840,6 +8396,179 @@ export interface operations {
             };
         };
     };
+    admin_support_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportCounts"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_support_tickets: {
+        parameters: {
+            query?: {
+                /** @description `open`, `pending` or `closed`; all when absent. */
+                status?: string;
+                /** @description Subject, email, message text or `#number`. */
+                q?: string;
+                /** @description `me` for mine, `none` for nobody's. */
+                assignee?: string;
+                /** @description One customer's conversations. */
+                user?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SupportTicket"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_support_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSupportTicket"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_support_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTicketChange"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_support_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportAnswer"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessage"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_list_teams: {
         parameters: {
             query?: {
@@ -8054,6 +8783,122 @@ export interface operations {
             };
         };
     };
+    admin_user_notes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerNote"][];
+                };
+            };
+        };
+    };
+    admin_add_user_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerNote"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_view_sessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewSession"][];
+                };
+            };
+        };
+    };
+    admin_start_view_as: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewAsInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewAsStarted"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_workers: {
         parameters: {
             query?: never;
@@ -8230,6 +9075,60 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    admin_workspace_notes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerNote"][];
+                };
+            };
+        };
+    };
+    admin_add_workspace_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerNote"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8457,6 +9356,35 @@ export interface operations {
                 content?: never;
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    support_inbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9742,6 +10670,87 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    support_my_tickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySupportTickets"];
+                };
+            };
+        };
+    };
+    support_my_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySupportTicket"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    support_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportReply"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessage"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13485,6 +14494,45 @@ export interface operations {
             };
         };
     };
+    support_create_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSupportTicket"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTicket"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     teams_preview_invitation: {
         parameters: {
             query?: never;
@@ -14521,6 +15569,31 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    end_view_as: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

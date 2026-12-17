@@ -1549,6 +1549,15 @@ impl Finance<'_> {
                  FROM admin_audit a
                  WHERE (a.target_kind = 'user' AND a.target_id = $1::text)
                     OR (a.target_kind IN ('workspace', 'team') AND a.target_id = $2::text)
+                 UNION ALL
+                 SELECT st.created_at, 'support',
+                        'Asked support #' || st.number, st.subject, NULL, NULL,
+                        st.id::text, st.status = 'open'
+                 FROM support_tickets st WHERE st.user_id = $1
+                 UNION ALL
+                 SELECT n.created_at, 'note', 'Note', left(n.body, 200), NULL, NULL, NULL,
+                        false
+                 FROM customer_notes n WHERE n.user_id = $1 OR n.workspace_id = $2
                ) t
                ORDER BY at DESC
                LIMIT $3"#,

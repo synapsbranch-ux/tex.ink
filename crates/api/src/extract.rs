@@ -34,7 +34,14 @@ where
         if let texink_auth::AuthMethod::Token { id, .. } = principal.via {
             RateLimiter::from_ref(state).check(Bucket::TokenRequests, &id.to_string())?;
         }
-        if !principal.can_write() && !read_allowed(&parts.method, parts.uri.path()) {
+        if principal.is_view_as() {
+            if !view_allowed(&parts.method, parts.uri.path()) {
+                return Err(ApiError::new(
+                    ErrorCode::Forbidden,
+                    "you are viewing this account read-only",
+                ));
+            }
+        } else if !principal.can_write() && !read_allowed(&parts.method, parts.uri.path()) {
             return Err(ApiError::new(
                 ErrorCode::Forbidden,
                 "this token is read-only",
@@ -58,6 +65,17 @@ fn read_allowed(method: &Method, path: &str) -> bool {
             .any(|suffix| path.ends_with(suffix))
 }
 
+/// Requests an operator viewing an account may make: reads, a viewer
+/// socket, and ending the view. No compiles: they spend the customer's
+/// quota.
+fn view_allowed(method: &Method, path: &str) -> bool {
+    if matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS) {
+        return true;
+    }
+    (*method == Method::POST && path.contains("/projects/") && path.ends_with("/collab-token"))
+        || (*method == Method::DELETE && matches!(path, "/view-as" | "/api/v1/view-as"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,5 +92,21 @@ mod tests {
         assert!(!read_allowed(&Method::POST, "/api/v1/projects/0b7c/files"));
         assert!(!read_allowed(&Method::DELETE, "/api/v1/me/tokens/0b7c"));
         assert!(!read_allowed(&Method::PUT, "/api/v1/me/ai-key"));
+    }
+
+    #[test]
+    fn views_only_look() {
+        assert!(view_allowed(&Method::GET, "/api/v1/projects"));
+        assert!(view_allowed(
+            &Method::POST,
+            "/api/v1/projects/0b7c/collab-token"
+        ));
+        assert!(view_allowed(&Method::DELETE, "/api/v1/view-as"));
+        assert!(!view_allowed(
+            &Method::POST,
+            "/api/v1/projects/0b7c/compile"
+        ));
+        assert!(!view_allowed(&Method::POST, "/api/v1/support/tickets"));
+        assert!(!view_allowed(&Method::DELETE, "/api/v1/me"));
     }
 }

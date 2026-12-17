@@ -44,6 +44,7 @@ pub fn api_context(state: &AppState) -> texink_api::ApiContext {
             .public_url
             .trim_end_matches('/')
             .to_owned(),
+        support: texink_api::support::SupportSettings::from_config(&state.config().support),
     }
 }
 

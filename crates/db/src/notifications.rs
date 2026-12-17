@@ -31,10 +31,12 @@ pub enum Kind {
     Billing,
     /// Printed-copy orders: paid, shipped, refunded.
     Print,
+    /// Support answered the member's question.
+    Support,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 8] = [
+    pub const ALL: [Kind; 9] = [
         Kind::Invitation,
         Kind::Mention,
         Kind::Assigned,
@@ -43,6 +45,7 @@ impl Kind {
         Kind::Role,
         Kind::Billing,
         Kind::Print,
+        Kind::Support,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -55,6 +58,7 @@ impl Kind {
             Kind::Role => "role",
             Kind::Billing => "billing",
             Kind::Print => "print",
+            Kind::Support => "support",
         }
     }
 
@@ -68,7 +72,8 @@ impl Kind {
             Kind::Mention | Kind::Assigned | Kind::Transfer | Kind::Billing | Kind::Print => {
                 (true, true)
             }
-            Kind::Invitation | Kind::Suggestion | Kind::Role => (true, false),
+            // Support answers are always emailed by the support desk itself.
+            Kind::Invitation | Kind::Suggestion | Kind::Role | Kind::Support => (true, false),
         }
     }
 }

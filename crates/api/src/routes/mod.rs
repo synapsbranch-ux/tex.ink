@@ -19,6 +19,7 @@ pub mod plans;
 pub mod print;
 pub mod projects;
 pub mod sharing;
+pub mod support;
 pub mod synctex;
 pub mod teams;
 pub mod templates;

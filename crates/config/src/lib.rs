@@ -34,6 +34,7 @@ pub struct Config {
     pub zotero: ZoteroConfig,
     pub print: PrintConfig,
     pub mail: MailConfig,
+    pub support: SupportConfig,
     pub security: SecurityConfig,
     pub backup: BackupConfig,
     pub telemetry: TelemetryConfig,
@@ -444,6 +445,37 @@ impl Default for ZoteroConfig {
     }
 }
 
+/// Customer support: the address customers write to, and the inbound
+/// email webhook (Resend) that turns their emails into conversations.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SupportConfig {
+    /// Where customers write, such as `support@example.org`. Replies from
+    /// the console are sent with this Reply-To. Empty: the mail sender.
+    pub address: String,
+    /// Signing secret (`whsec_...`) of the Resend webhook for received
+    /// emails. Empty turns inbound email off.
+    pub inbound_secret: String,
+    /// Resend API key, to read the body of a received email.
+    pub resend_api_key: String,
+    /// Resend API base. Change only for tests.
+    pub resend_api_url: String,
+    /// Told by email of each new conversation. Empty: nobody.
+    pub notify_email: String,
+}
+
+impl Default for SupportConfig {
+    fn default() -> Self {
+        Self {
+            address: String::new(),
+            inbound_secret: String::new(),
+            resend_api_key: String::new(),
+            resend_api_url: "https://api.resend.com".into(),
+            notify_email: String::new(),
+        }
+    }
+}
+
 /// How TexInk sends email (invitations, notices).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -558,6 +590,7 @@ impl Default for Config {
             zotero: ZoteroConfig::default(),
             print: PrintConfig::default(),
             mail: MailConfig::default(),
+            support: SupportConfig::default(),
             security: SecurityConfig::default(),
             backup: BackupConfig::default(),
             telemetry: TelemetryConfig::default(),

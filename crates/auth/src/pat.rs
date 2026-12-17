@@ -27,6 +27,15 @@ pub fn generate() -> Result<GeneratedToken, getrandom::Error> {
     })
 }
 
+/// A token for an operator's "view as" session: (token, hash).
+pub fn generate_view() -> Result<(String, Vec<u8>), getrandom::Error> {
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes)?;
+    let token = format!("{}{}", crate::VIEW_PREFIX, URL_SAFE_NO_PAD.encode(bytes));
+    let hash = hash(&token);
+    Ok((token, hash))
+}
+
 pub fn hash(token: &str) -> Vec<u8> {
     Sha256::digest(token.as_bytes()).to_vec()
 }

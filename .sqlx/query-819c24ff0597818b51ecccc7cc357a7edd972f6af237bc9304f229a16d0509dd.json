@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE support_tickets\n                     SET status = 'open', closed_at = NULL, last_customer_at = now(),\n                         updated_at = now()\n                     WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "819c24ff0597818b51ecccc7cc357a7edd972f6af237bc9304f229a16d0509dd"
+}

@@ -106,6 +106,23 @@ impl Mailer {
     }
 
     pub async fn send(&self, email: Email) -> Result<(), MailError> {
+        self.send_with_reply_to(email, None).await
+    }
+
+    /// Sends with a Reply-To address, so answers reach someone (support).
+    pub async fn send_with_reply_to(
+        &self,
+        email: Email,
+        reply_to: Option<&str>,
+    ) -> Result<(), MailError> {
+        let reply_to: Option<Mailbox> = match reply_to.map(str::trim).filter(|r| !r.is_empty()) {
+            Some(r) => Some(
+                Self::parse_address(r)?
+                    .parse()
+                    .map_err(|_| MailError::Address)?,
+            ),
+            None => None,
+        };
         let to: Mailbox = Self::parse_address(&email.to)?
             .parse()
             .map_err(|_| MailError::Address)?;
@@ -120,9 +137,11 @@ impl Mailer {
                 return Err(MailError::Config(reason));
             }
         };
-        let message = Message::builder()
-            .from(from)
-            .to(to)
+        let mut builder = Message::builder().from(from).to(to);
+        if let Some(reply_to) = reply_to {
+            builder = builder.reply_to(reply_to);
+        }
+        let message = builder
             .subject(email.subject)
             .multipart(MultiPart::alternative_plain_html(email.text, email.html))
             .map_err(|e| MailError::Send(e.to_string()))?;

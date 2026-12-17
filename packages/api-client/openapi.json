@@ -1054,6 +1054,86 @@
         ]
       }
     },
+    "/api/v1/admin/notes/{id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_delete_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_change_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "tags": [
@@ -1451,6 +1531,281 @@
         ]
       }
     },
+    "/api/v1/admin/support/counts": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_support_counts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportCounts"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/support/tickets": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_support_tickets",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "`open`, `pending` or `closed`; all when absent.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Subject, email, message text or `#number`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignee",
+            "in": "query",
+            "description": "`me` for mine, `none` for nobody's.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "description": "One customer's conversations.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_SupportTicket"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/support/tickets/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_support_ticket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSupportTicket"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_support_change",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportTicketChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/support/tickets/{id}/messages": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Answers the customer (by email, and in the app when they have an\naccount) or adds an internal note.",
+        "operationId": "admin_support_answer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/teams": {
       "get": {
         "tags": [
@@ -1800,6 +2155,196 @@
         ]
       }
     },
+    "/api/v1/admin/users/{id}/notes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_user_notes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerNote"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_add_user_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerNote"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/view-as": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_view_sessions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ViewSession"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Opens the app as this customer sees it, read-only, for a limited time.\nWritten to the audit log with the reason.",
+        "operationId": "admin_start_view_as",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewAsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewAsStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/workers": {
       "get": {
         "tags": [
@@ -2082,6 +2627,96 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/workspaces/{id}/notes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_workspace_notes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerNote"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_add_workspace_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerNote"
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2386,6 +3021,20 @@
         "responses": {
           "200": {},
           "400": {}
+        }
+      }
+    },
+    "/api/v1/integrations/support/inbound": {
+      "post": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Resend's webhook for received emails (`email.received`), signed with\n`support.inbound_secret`. Each email becomes a conversation, or a reply\nin the one its subject names.",
+        "operationId": "support_inbound",
+        "responses": {
+          "200": {},
+          "400": {},
+          "404": {}
         }
       }
     },
@@ -4104,6 +4753,131 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/support/tickets": {
+      "get": {
+        "tags": [
+          "support"
+        ],
+        "summary": "The person's conversations with support, newest activity first.",
+        "operationId": "support_my_tickets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySupportTickets"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/support/tickets/{id}": {
+      "get": {
+        "tags": [
+          "support"
+        ],
+        "summary": "One conversation. Reading it marks our answers read (not when an\noperator is viewing the account).",
+        "operationId": "support_my_ticket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySupportTicket"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/support/tickets/{id}/messages": {
+      "post": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Writes in one of the person's conversations; a closed one opens again.",
+        "operationId": "support_reply",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportReply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportMessage"
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -10021,6 +10795,59 @@
         }
       }
     },
+    "/api/v1/support/tickets": {
+      "post": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Asks support a question. The answer arrives by email and in the app.",
+        "operationId": "support_create_ticket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTicket"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/team-invitations/{token}": {
       "get": {
         "tags": [
@@ -11628,6 +12455,32 @@
         ]
       }
     },
+    "/api/v1/view-as": {
+      "delete": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Ends the operator's \"view as\" session this request comes from.",
+        "operationId": "end_view_as",
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces": {
       "get": {
         "tags": [
@@ -11959,6 +12812,40 @@
           },
           "project": {
             "$ref": "#/components/schemas/ProjectRow"
+          }
+        }
+      },
+      "AdminSupportTicket": {
+        "type": "object",
+        "required": [
+          "ticket",
+          "context",
+          "messages"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "description": "Where they were when they asked: page, project, browser."
+          },
+          "customer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SupportCustomer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportMessage"
+            },
+            "description": "Oldest first, internal notes included."
+          },
+          "ticket": {
+            "$ref": "#/components/schemas/SupportTicket"
           }
         }
       },
@@ -14008,6 +14895,64 @@
           "movements": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "CustomerNote": {
+        "type": "object",
+        "description": "A note an operator keeps on a customer.",
+        "required": [
+          "id",
+          "body",
+          "pinned",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "author_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "author_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -16457,6 +17402,91 @@
           }
         }
       },
+      "MySupportTicket": {
+        "type": "object",
+        "required": [
+          "ticket",
+          "messages"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportMessage"
+            },
+            "description": "Oldest first; answers are signed \"TexInk support\"."
+          },
+          "ticket": {
+            "$ref": "#/components/schemas/MyTicket"
+          }
+        }
+      },
+      "MySupportTickets": {
+        "type": "object",
+        "required": [
+          "tickets",
+          "unread"
+        ],
+        "properties": {
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyTicket"
+            }
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Answers not read yet."
+          }
+        }
+      },
+      "MyTicket": {
+        "type": "object",
+        "description": "A conversation as its customer sees it.",
+        "required": [
+          "id",
+          "number",
+          "subject",
+          "status",
+          "unread",
+          "preview",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "preview": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`open`, `pending` (we answered) or `closed`."
+          },
+          "subject": {
+            "type": "string"
+          },
+          "unread": {
+            "type": "boolean",
+            "description": "We answered and the customer has not read it yet."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "NewCommentThread": {
         "type": "object",
         "required": [
@@ -16510,6 +17540,58 @@
           "folder",
           "doc"
         ]
+      },
+      "NewSupportTicket": {
+        "type": "object",
+        "required": [
+          "subject",
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "context": {
+            "description": "Where the person was: page, project, browser. Kept as is, small."
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NoteChange": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pinned": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "NoteInput": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       },
       "Notification": {
         "type": "object",
@@ -16583,7 +17665,8 @@
           "transfer",
           "role",
           "billing",
-          "print"
+          "print",
+          "support"
         ]
       },
       "NotificationPage": {
@@ -17412,6 +18495,129 @@
                 },
                 "workspace_name": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Page_SupportTicket": {
+        "type": "object",
+        "description": "A page of results with the total that matched.",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A conversation in the console's lists.",
+              "required": [
+                "id",
+                "number",
+                "email",
+                "subject",
+                "status",
+                "priority",
+                "channel",
+                "messages",
+                "preview",
+                "created_at",
+                "updated_at",
+                "last_customer_at"
+              ],
+              "properties": {
+                "assignee_email": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "assignee_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "channel": {
+                  "type": "string",
+                  "description": "`app` or `email`."
+                },
+                "closed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "last_admin_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "last_customer_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "messages": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "number": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "preview": {
+                  "type": "string",
+                  "description": "The last message that is not an internal note, shortened."
+                },
+                "priority": {
+                  "type": "string",
+                  "description": "`low`, `normal`, `high` or `urgent`."
+                },
+                "status": {
+                  "type": "string",
+                  "description": "`open` (waiting on us), `pending` (waiting on the customer), `closed`."
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "user_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
                 }
               }
             }
@@ -20233,6 +21439,314 @@
           }
         }
       },
+      "SupportAnswer": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "internal": {
+            "type": "boolean",
+            "description": "An internal note: only operators see it and nothing is sent."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Status after an answer: `pending` (default, waiting on the\ncustomer), `open` or `closed`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SupportCounts": {
+        "type": "object",
+        "description": "Counts for the console's inbox tabs and the Today page.",
+        "required": [
+          "open",
+          "pending",
+          "closed",
+          "unassigned",
+          "mine"
+        ],
+        "properties": {
+          "closed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mine": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "oldest_waiting": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the longest-waiting open conversation last heard from its\ncustomer."
+          },
+          "open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unassigned": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SupportCustomer": {
+        "type": "object",
+        "description": "Who wrote, as the console shows beside a conversation.",
+        "required": [
+          "user_id",
+          "display_name",
+          "email",
+          "joined_at",
+          "banned",
+          "other_tickets",
+          "pinned_notes"
+        ],
+        "properties": {
+          "banned": {
+            "type": "boolean"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "other_tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportTicket"
+            },
+            "description": "Their other conversations, newest first."
+          },
+          "pinned_notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerNote"
+            },
+            "description": "Pinned notes about them."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The personal workspace, for billing links."
+          }
+        }
+      },
+      "SupportMessage": {
+        "type": "object",
+        "description": "One message of a conversation.",
+        "required": [
+          "id",
+          "kind",
+          "body",
+          "created_at"
+        ],
+        "properties": {
+          "author_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "author_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`customer`, `admin` or `internal` (operators only)."
+          }
+        }
+      },
+      "SupportReply": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SupportTicket": {
+        "type": "object",
+        "description": "A conversation in the console's lists.",
+        "required": [
+          "id",
+          "number",
+          "email",
+          "subject",
+          "status",
+          "priority",
+          "channel",
+          "messages",
+          "preview",
+          "created_at",
+          "updated_at",
+          "last_customer_at"
+        ],
+        "properties": {
+          "assignee_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assignee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "description": "`app` or `email`."
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_admin_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_customer_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "messages": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "preview": {
+            "type": "string",
+            "description": "The last message that is not an internal note, shortened."
+          },
+          "priority": {
+            "type": "string",
+            "description": "`low`, `normal`, `high` or `urgent`."
+          },
+          "status": {
+            "type": "string",
+            "description": "`open` (waiting on us), `pending` (waiting on the customer), `closed`."
+          },
+          "subject": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SupportTicketChange": {
+        "type": "object",
+        "properties": {
+          "assignee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Gives the conversation to this operator."
+          },
+          "priority": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`low`, `normal`, `high` or `urgent`."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`open`, `pending` or `closed`."
+          },
+          "unassign": {
+            "type": "boolean",
+            "description": "Takes it off whoever had it."
+          }
+        },
+        "additionalProperties": false
+      },
       "SyncBody": {
         "type": "object",
         "properties": {
@@ -21563,6 +23077,94 @@
           "archived",
           "trash"
         ]
+      },
+      "ViewAsInput": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long, 5 to 60 minutes; 30 by default."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit log."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ViewAsStarted": {
+        "type": "object",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "description": "Opens the app as the customer, read-only. Use it once, in a new tab."
+          }
+        }
+      },
+      "ViewSession": {
+        "type": "object",
+        "description": "A read-only session an operator opened as a customer.",
+        "required": [
+          "id",
+          "admin_id",
+          "user_id",
+          "reason",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "admin_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "admin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "WorkerRow": {
         "type": "object",

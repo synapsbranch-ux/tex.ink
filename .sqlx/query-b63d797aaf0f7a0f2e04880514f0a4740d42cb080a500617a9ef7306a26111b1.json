@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE customer_notes\n             SET body = COALESCE($2, body), pinned = COALESCE($3, pinned), updated_at = now()\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b63d797aaf0f7a0f2e04880514f0a4740d42cb080a500617a9ef7306a26111b1"
+}

@@ -36,7 +36,16 @@ pub enum AuthMethod {
     },
     /// A personal access token.
     Token { id: Uuid, scope: TokenScope },
+    /// An operator seeing the app as this user, read-only, for a while.
+    ViewAs {
+        session: Uuid,
+        admin_id: Uuid,
+        expires_at: time::OffsetDateTime,
+    },
 }
+
+/// Prefix of the tokens of "view as" sessions.
+pub const VIEW_PREFIX: &str = "tview_";
 
 impl Principal {
     pub fn user_id(&self) -> Uuid {
@@ -50,8 +59,13 @@ impl Principal {
             AuthMethod::Token {
                 scope: TokenScope::Read,
                 ..
-            }
+            } | AuthMethod::ViewAs { .. }
         )
+    }
+
+    /// True when an operator is looking through this user's eyes.
+    pub fn is_view_as(&self) -> bool {
+        matches!(self.via, AuthMethod::ViewAs { .. })
     }
 
     /// Admin routes need the admin role and a second factor in a browser
@@ -131,6 +145,10 @@ impl Authenticator {
         bearer: &str,
         id_token: Option<&str>,
     ) -> Result<Principal, ApiError> {
+        // An operator may look at a suspended account, so no ban check.
+        if bearer.starts_with(VIEW_PREFIX) {
+            return self.authenticate_view(bearer).await;
+        }
         let principal = if pat::looks_like_token(bearer) {
             self.authenticate_token(bearer).await?
         } else {
@@ -183,6 +201,25 @@ impl Authenticator {
             via: AuthMethod::Session {
                 admin: claims.is_admin(),
                 second_factor: claims.has_second_factor(),
+            },
+        })
+    }
+
+    async fn authenticate_view(&self, raw: &str) -> Result<Principal, ApiError> {
+        let view = self
+            .inner
+            .db
+            .support()
+            .live_view(&pat::hash(raw))
+            .await?
+            .ok_or_else(ApiError::unauthenticated)?;
+        let user = self.inner.db.users().by_id(view.user_id).await?;
+        Ok(Principal {
+            user,
+            via: AuthMethod::ViewAs {
+                session: view.id,
+                admin_id: view.admin_id,
+                expires_at: view.expires_at,
             },
         })
     }

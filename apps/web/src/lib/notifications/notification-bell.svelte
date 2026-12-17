@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PrinterIcon from '@lucide/svelte/icons/printer';
+	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
 	import AtSignIcon from '@lucide/svelte/icons/at-sign';
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import CheckCheckIcon from '@lucide/svelte/icons/check-check';
@@ -30,7 +31,8 @@
 		transfer: CrownIcon,
 		role: ShieldIcon,
 		billing: CreditCardIcon,
-		print: PrinterIcon
+		print: PrinterIcon,
+		support: LifeBuoyIcon
 	} as const;
 
 	async function show(n: Notification) {

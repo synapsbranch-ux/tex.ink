@@ -30,6 +30,7 @@ use uuid::Uuid;
 
 mod finance;
 mod metrics;
+mod support;
 
 /// Rows per page in the console's lists.
 const PER_PAGE: i64 = 50;
@@ -62,6 +63,7 @@ pub fn router() -> Router<ApiContext> {
         .route("/admin/audit", get(audit_log))
         .route("/admin/audit.csv", get(audit_csv))
         .merge(finance::router())
+        .merge(support::router())
 }
 
 // --- access -------------------------------------------------------------------
@@ -1266,6 +1268,19 @@ pub async fn audit_csv(
         end_banner,
         audit_log,
         audit_csv,
+        support::list_tickets,
+        support::counts,
+        support::get_ticket,
+        support::answer,
+        support::change_ticket,
+        support::user_notes,
+        support::add_user_note,
+        support::workspace_notes,
+        support::add_workspace_note,
+        support::change_note,
+        support::delete_note,
+        support::start_view,
+        support::view_sessions,
         finance::finance_overview,
         finance::finance_sync,
         finance::list_subscriptions,
@@ -1334,6 +1349,19 @@ pub async fn audit_csv(
         texink_db::finance::Slice,
         texink_db::finance::Dunning,
         texink_db::finance::TimelineEvent,
+        texink_db::support::SupportTicket,
+        texink_db::support::SupportMessage,
+        texink_db::support::SupportCounts,
+        texink_db::support::CustomerNote,
+        texink_db::support::ViewSession,
+        support::SupportCustomer,
+        support::AdminSupportTicket,
+        support::SupportAnswer,
+        support::SupportTicketChange,
+        support::NoteInput,
+        support::NoteChange,
+        support::ViewAsInput,
+        support::ViewAsStarted,
     ))
 )]
 pub struct ApiDoc;

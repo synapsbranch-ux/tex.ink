@@ -21,6 +21,7 @@ pub mod preferences;
 pub mod print;
 pub mod projects;
 pub mod sharing;
+pub mod support;
 pub mod teams;
 pub mod tex_packages;
 pub mod tokens;
@@ -180,6 +181,10 @@ impl Db {
 
     pub fn finance(&self) -> finance::Finance<'_> {
         finance::Finance { pool: &self.pool }
+    }
+
+    pub fn support(&self) -> support::Support<'_> {
+        support::Support { pool: &self.pool }
     }
 
     pub fn sharing(&self) -> sharing::Sharing<'_> {
