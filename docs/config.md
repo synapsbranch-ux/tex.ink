@@ -70,6 +70,10 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `support.resend_api_key` | empty | for email support | Resend API key used to fetch received emails |
 | `support.resend_api_url` | `https://api.resend.com` | | Resend API base URL |
 | `support.notify_email` | empty | | Team address told about new conversations |
+| `crm.lifecycle_emails` | `true` | | Sends the automatic emails (welcome, payment failed...) |
+| `crm.retention_coupon` | empty | | Stripe coupon offered to people cancelling because of price |
+| `crm.retention_offer` | empty | | How that offer is described to them |
+| `crm.pause_months` | `2` | | Months of pause offered instead of cancelling; 0 turns it off |
 | `security.encryption_key` | empty | yes | Base64 32-byte key for tokens at rest |
 | `backup.key` | empty | for backups | Base64 32-byte key that encrypts backups; keep a copy outside the installation |
 | `backup.keep_days` | `30` | | Backups older than this are removed after each new one (the newest always stays) |

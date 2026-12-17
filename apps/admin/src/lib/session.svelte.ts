@@ -39,10 +39,10 @@ class AdminSession {
 	}
 
 	/** `fetch` with the operator's token, for downloads such as CSV. */
-	async authedFetch(url: string): Promise<Response> {
-		const headers = new Headers();
+	async authedFetch(url: string, init: RequestInit = {}): Promise<Response> {
+		const headers = new Headers(init.headers);
 		setAuthHeaders(headers, (await this.oidc?.token()) ?? null, this.oidc ?? undefined);
-		return fetch(url, { headers });
+		return fetch(url, { ...init, headers });
 	}
 
 	start(): Promise<void> {

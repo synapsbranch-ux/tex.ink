@@ -11,7 +11,9 @@
 		Switch
 	} from '@texink/ui';
 	import BellIcon from '@lucide/svelte/icons/bell';
+	import MailIcon from '@lucide/svelte/icons/mail';
 
+	import EmailChoices from '#lib/account/email-choices.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
 
 	// Which notifications show in the app and which come by email.
@@ -37,6 +39,8 @@
 	};
 
 	let prefs = $state<Pref[]>([]);
+	let emails = $state<Schema<'EmailPreferences'> | null>(null);
+	let emailSaved = $state(false);
 	let error = $state<string | null>(null);
 	let saved = $state(false);
 
@@ -45,7 +49,25 @@
 			.GET('/api/v1/me/notifications/preferences')
 			.then(({ data }) => (prefs = data ?? []))
 			.catch((e: unknown) => (error = message(e)));
+		session.api
+			.GET('/api/v1/me/email-preferences')
+			.then(({ data }) => (emails = data ?? null))
+			.catch((e: unknown) => (error = message(e)));
 	});
+
+	async function changeEmails(field: 'product_news' | 'tips', value: boolean) {
+		error = null;
+		emailSaved = false;
+		try {
+			const { data } = await session.api.PUT('/api/v1/me/email-preferences', {
+				body: { [field]: value }
+			});
+			if (data) emails = data;
+			emailSaved = true;
+		} catch (e) {
+			error = message(e);
+		}
+	}
 
 	async function change(kind: Pref['kind'], field: 'in_app' | 'email', value: boolean) {
 		const current = prefs.find((p) => p.kind === kind);
@@ -118,5 +140,22 @@
 			</tbody>
 		</table>
 		<p class="text-muted-foreground mt-3 h-4 text-xs" role="status">{saved ? 'Saved.' : ''}</p>
+	</CardContent>
+</Card>
+
+<Card class="mt-4">
+	<CardHeader>
+		<CardTitle class="flex items-center gap-2">
+			<MailIcon class="size-5" /> Emails from TexInk
+		</CardTitle>
+		<CardDescription>Every one of these emails has a link to stop them.</CardDescription>
+	</CardHeader>
+	<CardContent>
+		{#if emails}
+			<EmailChoices productNews={emails.product_news} tips={emails.tips} onChange={changeEmails} />
+		{/if}
+		<p class="text-muted-foreground mt-3 h-4 text-xs" role="status">
+			{emailSaved ? 'Saved.' : ''}
+		</p>
 	</CardContent>
 </Card>

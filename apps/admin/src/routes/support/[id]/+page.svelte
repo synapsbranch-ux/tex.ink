@@ -23,6 +23,7 @@
 	} from '@texink/ui';
 
 	import BackLink from '#lib/back-link.svelte';
+	import { CATEGORY_LABEL } from '#lib/crm.ts';
 	import { formatDate, formatDateTime, formatRelative } from '#lib/format.ts';
 	import PageHeader from '#lib/page-header.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
@@ -246,6 +247,18 @@
 							onchange={(e) => change({ priority: e.currentTarget.value })}
 						>
 							{#each Object.entries(PRIORITY_LABEL) as [value, label] (value)}
+								<option {value}>{label}</option>
+							{/each}
+						</Select>
+					</div>
+					<div class="grid gap-1.5">
+						<Label for="category">Kind</Label>
+						<Select
+							id="category"
+							value={ticket.category}
+							onchange={(e) => change({ category: e.currentTarget.value })}
+						>
+							{#each Object.entries(CATEGORY_LABEL) as [value, label] (value)}
 								<option {value}>{label}</option>
 							{/each}
 						</Select>

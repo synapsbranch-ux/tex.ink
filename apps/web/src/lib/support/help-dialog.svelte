@@ -18,6 +18,14 @@
 	import { message, session } from '../session.svelte.ts';
 	import { help, helpContext } from './help.svelte.ts';
 
+	const KINDS = [
+		{ value: 'question', label: 'Question' },
+		{ value: 'bug', label: 'Something’s broken' },
+		{ value: 'feature', label: 'Idea' },
+		{ value: 'billing', label: 'Billing' }
+	];
+
+	let category = $state('question');
 	let subject = $state('');
 	let body = $state('');
 	let busy = $state(false);
@@ -38,11 +46,12 @@
 		error = null;
 		try {
 			const { data } = await session.api.POST('/api/v1/support/tickets', {
-				body: { subject, body, context: helpContext() }
+				body: { subject, body, category, context: helpContext() }
 			});
 			if (data) sent = { id: data.id, number: data.number };
 			subject = '';
 			body = '';
+			category = 'question';
 		} catch (e) {
 			error = message(e);
 		} finally {
@@ -81,6 +90,23 @@
 						A person from TexInk answers by email at {session.me?.email}, usually within a day.
 					</DialogDescription>
 				</DialogHeader>
+				<div
+					class="bg-muted inline-flex w-fit flex-wrap rounded-md p-0.5"
+					role="radiogroup"
+					aria-label="What is it about?"
+				>
+					{#each KINDS as k (k.value)}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={category === k.value}
+							class="aria-checked:bg-background text-muted-foreground aria-checked:text-foreground hover:text-foreground rounded px-2.5 py-1 text-xs font-medium aria-checked:shadow-sm"
+							onclick={() => (category = k.value)}
+						>
+							{k.label}
+						</button>
+					{/each}
+				</div>
 				<div class="grid gap-1.5">
 					<Label for="{id}-subject">Subject</Label>
 					<Input

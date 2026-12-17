@@ -33,7 +33,9 @@
 	import BackLink from '#lib/back-link.svelte';
 	import BarList from '#lib/bar-list.svelte';
 	import BillingPanel from '#lib/billing-panel.svelte';
+	import { HEALTH_LABEL, healthTone } from '#lib/crm.ts';
 	import CustomerNotes from '#lib/customer-notes.svelte';
+	import CustomerRelationship from '#lib/customer-relationship.svelte';
 	import {
 		formatDate,
 		formatDateTime,
@@ -61,9 +63,10 @@
 	let reason = $state('');
 	let busy = $state(false);
 	let banError = $state<string | null>(null);
-	let tab = $state<'billing' | 'timeline' | 'support' | 'notes' | 'projects' | 'usage' | 'audit'>(
-		(page.url.searchParams.get('tab') as 'billing' | null) ?? 'billing'
-	);
+	let crm = $state<Schema<'CustomerCrm'> | null>(null);
+	let tab = $state<
+		'billing' | 'timeline' | 'relationship' | 'support' | 'notes' | 'projects' | 'usage' | 'audit'
+	>((page.url.searchParams.get('tab') as 'billing' | null) ?? 'billing');
 
 	async function load() {
 		try {
@@ -80,6 +83,11 @@
 	$effect(() => {
 		void id;
 		void load();
+		crm = null;
+		session.api
+			.GET('/api/v1/admin/users/{id}/crm', { params: { path: { id } } })
+			.then(({ data }) => (crm = data ?? null))
+			.catch(() => undefined);
 	});
 
 	async function ban(event: SubmitEvent) {
@@ -115,6 +123,11 @@
 	<PageHeader title={user.display_name} description={user.email}>
 		{#snippet back()}<BackLink href={resolve('/users')} label="Users" />{/snippet}
 		{#snippet actions()}
+			{#if crm?.health}
+				<Badge variant={healthTone(crm.health.level)} title="Account health score">
+					{HEALTH_LABEL[crm.health.level] ?? crm.health.level} · {crm.health.score}
+				</Badge>
+			{/if}
 			{#if !self}<ViewAsButton user={user.id} name={user.display_name || user.email} />{/if}
 			<WorkspaceActions workspace={detail!.workspace_id} name={user.email} onChange={load} />
 			{#if user.banned_at}
@@ -204,6 +217,7 @@
 			<TabsList>
 				<TabsTrigger value="billing">Billing</TabsTrigger>
 				<TabsTrigger value="timeline">Timeline</TabsTrigger>
+				<TabsTrigger value="relationship">Relationship</TabsTrigger>
 				<TabsTrigger value="support">Support</TabsTrigger>
 				<TabsTrigger value="notes">Notes</TabsTrigger>
 				<TabsTrigger value="projects">Projects ({detail.projects.length})</TabsTrigger>
@@ -216,6 +230,9 @@
 		</TabsContent>
 		<TabsContent value="timeline" class="pt-3">
 			<Timeline workspace={detail.workspace_id} />
+		</TabsContent>
+		<TabsContent value="relationship" class="pt-3">
+			{#if crm}<CustomerRelationship {crm} />{:else}<Skeleton class="h-48" />{/if}
 		</TabsContent>
 		<TabsContent value="support" class="pt-3">
 			<SupportList user={user.id} />

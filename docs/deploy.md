@@ -181,6 +181,14 @@ The Help button works without any of this; these settings add email.
 
 Answers go out through the normal mail settings with Reply-To set to the support address and `[#number]` in the subject, so customer replies join the same conversation. Emails from addresses that match a verified account are linked to that account.
 
+## Customer emails and cancel offers (CRM)
+
+Automatic emails (welcome, getting started, trial ending, payment failed, plan ended, win-back) and campaigns go out through the normal mail settings, so mail must work first. Edit the texts in the admin console under Automatic emails; turn them all off with `TEXINK_CRM__LIFECYCLE_EMAILS=false`.
+
+Campaigns and the win-back email only reach people who turned on Product news (off by default) and verified their email. Every email carries a preferences link and a one-click `List-Unsubscribe` header.
+
+When someone cancels, they pick a reason. People who say it costs too much get a discount if `TEXINK_CRM__RETENTION_COUPON` names a Stripe coupon id (describe it to them in `TEXINK_CRM__RETENTION_OFFER`, for example "Stay for 50% off your next 3 months"). People who don't use it enough, finished, or hit problems are offered a pause of `TEXINK_CRM__PAUSE_MONTHS` months (default 2, 0 turns it off). The reason is also sent to Stripe.
+
 ## GitHub App (Git sync)
 
 GitHub sync runs through a GitHub App that you register once for the

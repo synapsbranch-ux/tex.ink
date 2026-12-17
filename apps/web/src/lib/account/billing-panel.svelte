@@ -19,6 +19,7 @@
 		Spinner
 	} from '@texink/ui';
 
+	import CancelDialog from '#lib/account/cancel-dialog.svelte';
 	import { formatBytes, formatDate } from '#lib/format.ts';
 	import { message, session } from '#lib/session.svelte.ts';
 
@@ -39,6 +40,30 @@
 	let busy = $state<string | null>(null);
 	let error = $state<string | null>(null);
 	let activating = $state(page.url.searchParams.get('checkout') === 'success');
+	let cancelOpen = $state(false);
+	let notice = $state<string | null>(null);
+
+	const NOTICE: Record<string, string> = {
+		cancel: 'Your plan is cancelled. You keep everything until the end of the period.',
+		pause: 'Your plan is paused. Billing starts again on its own; nothing is lost.',
+		discount: 'The discount is applied to your next invoices. Thank you for staying!',
+		keep: 'Glad you’re staying.'
+	};
+
+	async function resume() {
+		busy = 'resume';
+		error = null;
+		try {
+			const { data } = await session.api.POST('/api/v1/me/billing/resume', {});
+			if (data) billing = data;
+			notice = 'Your plan renews as usual again.';
+			await onchange();
+		} catch (e) {
+			error = message(e);
+		} finally {
+			busy = null;
+		}
+	}
 
 	async function load() {
 		const [b, p] = await Promise.all([
@@ -190,11 +215,46 @@
 		</div>
 	</CardHeader>
 	{#if billing?.can_manage}
-		<CardContent class="text-muted-foreground -mt-2 text-sm">
-			Change plan, update your card, download invoices or cancel, on Stripe's secure page.
+		<CardContent class="text-muted-foreground -mt-2 grid gap-3 text-sm">
+			<p>Change plan, update your card or download invoices, on Stripe's secure page.</p>
+			{#if sub && live && sub.status !== 'past_due' && sub.status !== 'unpaid'}
+				<div>
+					{#if sub.cancel_at_period_end}
+						<Button size="sm" onclick={resume} disabled={busy != null}>
+							{#if busy === 'resume'}<Spinner class="size-4" />{/if}
+							Keep my plan
+						</Button>
+					{:else}
+						<Button
+							variant="ghost"
+							size="sm"
+							class="text-muted-foreground -ml-3"
+							onclick={() => (cancelOpen = true)}
+						>
+							Cancel subscription
+						</Button>
+					{/if}
+				</div>
+			{/if}
 		</CardContent>
 	{/if}
 </Card>
+
+{#if notice}
+	<Alert data-testid="billing-notice"><AlertDescription>{notice}</AlertDescription></Alert>
+{/if}
+
+{#if sub}
+	<CancelDialog
+		bind:open={cancelOpen}
+		periodEnd={sub.current_period_end}
+		onDone={async (b, choice) => {
+			billing = b;
+			notice = NOTICE[choice] ?? null;
+			await onchange();
+		}}
+	/>
+{/if}
 
 {#if error}
 	<Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>

@@ -14,6 +14,7 @@
 		formatRelative,
 		formatUsd
 	} from '#lib/format.ts';
+	import { apiFilter, HEALTH_LABEL, type SegmentFilter } from '#lib/crm.ts';
 	import { formatChange, formatMoney, planLabel, statusLabel } from '#lib/money.ts';
 	import PageHeader from '#lib/page-header.svelte';
 	import PayerLink from '#lib/payer-link.svelte';
@@ -27,12 +28,16 @@
 	let ending = $state<Schema<'Page_FinanceSubscription'> | null>(null);
 	let trials = $state<Schema<'Page_FinanceSubscription'> | null>(null);
 	let support = $state<Schema<'Page_SupportTicket'> | null>(null);
+	let atRisk = $state<Schema<'SegmentPreview'> | null>(null);
 	let error = $state<string | null>(null);
+
+	/** Paying customers whose health score dropped below 40. */
+	const AT_RISK: SegmentFilter = { paying: true, health: ['risk'] };
 
 	async function load() {
 		try {
 			const api = session.api;
-			const [o, f, inv, d, e, t, s] = await Promise.all([
+			const [o, f, inv, d, e, t, s, r] = await Promise.all([
 				api.GET('/api/v1/admin/overview'),
 				api.GET('/api/v1/admin/finance', { params: { query: { months: 3 } } }),
 				api.GET('/api/v1/admin/finance/invoices', { params: { query: { failed: true } } }),
@@ -41,7 +46,10 @@
 				api.GET('/api/v1/admin/finance/subscriptions', {
 					params: { query: { status: 'trialing_soon' } }
 				}),
-				api.GET('/api/v1/admin/support/tickets', { params: { query: { status: 'open' } } })
+				api.GET('/api/v1/admin/support/tickets', { params: { query: { status: 'open' } } }),
+				api.POST('/api/v1/admin/segments/preview', {
+					body: { filter: apiFilter(AT_RISK), page: 1 }
+				})
 			]);
 			overview = o.data ?? null;
 			finance = f.data ?? null;
@@ -50,6 +58,7 @@
 			ending = e.data ?? null;
 			trials = t.data ?? null;
 			support = s.data ?? null;
+			atRisk = r.data ?? null;
 			error = null;
 		} catch (e) {
 			error = message(e);
@@ -71,7 +80,8 @@
 			(disputes?.total ?? 0) +
 			(ending?.total ?? 0) +
 			(trials?.total ?? 0) +
-			(support?.total ?? 0)
+			(support?.total ?? 0) +
+			(atRisk?.members.total ?? 0)
 	);
 	const platformAlerts = $derived(
 		overview
@@ -287,6 +297,35 @@
 				{@render none('No trial ends in the next 3 days.')}
 			{/each}
 		{/snippet}
+		{#snippet riskBody()}
+			{#each atRisk?.members.items.slice(0, 5) ?? [] as m (m.user_id)}
+				<a
+					href={resolve('/users/[id]', { id: m.user_id })}
+					class="hover:bg-muted/40 -mx-2 flex items-start justify-between gap-3 rounded border-b px-2 py-2 text-sm last:border-0"
+				>
+					<div class="min-w-0">
+						<div class="truncate font-medium">{m.display_name}</div>
+						<div class="text-muted-foreground truncate text-xs">
+							{planLabel(m.plan)} · {m.last_active_at
+								? `active ${formatRelative(m.last_active_at)}`
+								: 'never active'}
+						</div>
+					</div>
+					<Badge variant="destructive" class="shrink-0 tabular-nums">
+						{HEALTH_LABEL.risk} · {m.health_score}
+					</Badge>
+				</a>
+			{:else}
+				{@render none('No paying customer is at risk.')}
+			{/each}
+		{/snippet}
+		{@render card(
+			'Paying customers at risk',
+			`${resolve('/segments')}?filter=${encodeURIComponent(JSON.stringify(AT_RISK))}`,
+			atRisk?.members.total ?? 0,
+			riskBody
+		)}
+
 		{@render card(
 			'Trials ending in 3 days',
 			`${resolve('/finance/payments')}?tab=subscriptions&status=trialing_soon`,

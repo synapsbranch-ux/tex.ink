@@ -3,6 +3,10 @@ import BanknoteIcon from '@lucide/svelte/icons/banknote';
 import BuildingIcon from '@lucide/svelte/icons/building-2';
 import ChartIcon from '@lucide/svelte/icons/chart-column';
 import CpuIcon from '@lucide/svelte/icons/cpu';
+import FilterIcon from '@lucide/svelte/icons/list-filter';
+import HeartPulseIcon from '@lucide/svelte/icons/heart-pulse';
+import MailIcon from '@lucide/svelte/icons/mail';
+import SendIcon from '@lucide/svelte/icons/send';
 import CreditCardIcon from '@lucide/svelte/icons/credit-card';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import GaugeIcon from '@lucide/svelte/icons/gauge';
@@ -21,6 +25,10 @@ export interface NavItem {
 		| '/finance'
 		| '/finance/payments'
 		| '/support'
+		| '/segments'
+		| '/campaigns'
+		| '/emails'
+		| '/feedback'
 		| '/stats'
 		| '/users'
 		| '/projects'
@@ -47,7 +55,13 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 	},
 	{
 		group: 'Customers',
-		items: [{ href: '/support', label: 'Support', icon: InboxIcon }]
+		items: [
+			{ href: '/support', label: 'Support', icon: InboxIcon },
+			{ href: '/segments', label: 'Segments', icon: FilterIcon },
+			{ href: '/campaigns', label: 'Campaigns', icon: SendIcon },
+			{ href: '/emails', label: 'Automatic emails', icon: MailIcon },
+			{ href: '/feedback', label: 'Feedback', icon: HeartPulseIcon }
+		]
 	},
 	{
 		group: 'Money',
