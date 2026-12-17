@@ -589,7 +589,7 @@ pub async fn start_view(
     // The token rides in the fragment, which browsers never send to a
     // server or put in logs.
     let url = format!(
-        "{}/view-as#token={token}&name={}&until={}",
+        "{}/auth/view-as#token={token}&name={}&until={}",
         ctx.public_url,
         encode(&name),
         encode(&until)

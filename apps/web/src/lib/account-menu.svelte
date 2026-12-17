@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
+	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import MoonIcon from '@lucide/svelte/icons/moon';
@@ -20,6 +21,7 @@
 
 	import NibIcon from './icons/nib-icon.svelte';
 	import { session } from './session.svelte';
+	import { help } from './support/help.svelte.ts';
 
 	// The avatar menu: who is signed in, account, theme and sign out.
 
@@ -74,6 +76,11 @@
 		<DropdownMenuItem onSelect={() => (window.location.href = '/account/orders')}>
 			<PackageIcon /> Print orders
 		</DropdownMenuItem>
+		{#if !session.viewAs}
+			<DropdownMenuItem onSelect={() => (help.open = true)}>
+				<LifeBuoyIcon /> Help and support
+			</DropdownMenuItem>
+		{/if}
 		<DropdownMenuSeparator />
 		{#if theme}
 			<DropdownMenuItem onSelect={toggleMode}>
@@ -81,7 +88,8 @@
 			</DropdownMenuItem>
 		{/if}
 		<DropdownMenuItem onSelect={() => session.signOut()}>
-			<LogOutIcon /> Sign out
+			<LogOutIcon />
+			{session.viewAs ? 'Exit the view' : 'Sign out'}
 		</DropdownMenuItem>
 	</DropdownMenuContent>
 </DropdownMenu>

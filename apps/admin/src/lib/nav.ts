@@ -6,6 +6,7 @@ import CpuIcon from '@lucide/svelte/icons/cpu';
 import CreditCardIcon from '@lucide/svelte/icons/credit-card';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import GaugeIcon from '@lucide/svelte/icons/gauge';
+import InboxIcon from '@lucide/svelte/icons/inbox';
 import InfinityIcon from '@lucide/svelte/icons/infinity';
 import LayersIcon from '@lucide/svelte/icons/layers';
 import MegaphoneIcon from '@lucide/svelte/icons/megaphone';
@@ -19,6 +20,7 @@ export interface NavItem {
 		| '/'
 		| '/finance'
 		| '/finance/payments'
+		| '/support'
 		| '/stats'
 		| '/users'
 		| '/projects'
@@ -42,6 +44,10 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 			{ href: '/', label: 'Today', icon: ActivityIcon },
 			{ href: '/stats', label: 'Statistics', icon: ChartIcon }
 		]
+	},
+	{
+		group: 'Customers',
+		items: [{ href: '/support', label: 'Support', icon: InboxIcon }]
 	},
 	{
 		group: 'Money',

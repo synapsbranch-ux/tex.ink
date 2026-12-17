@@ -454,7 +454,7 @@ async fn notes_and_read_only_views_are_audited(pool: PgPool) {
         .await;
     assert_eq!(status, StatusCode::CREATED, "{started}");
     let url = started["url"].as_str().unwrap();
-    assert!(url.contains("/view-as#token=tview_"), "{url}");
+    assert!(url.contains("/auth/view-as#token=tview_"), "{url}");
     let token = url
         .split("token=")
         .nth(1)

@@ -8,6 +8,8 @@ const githubPort = 4477;
 const zoteroPort = 4488;
 const stripePort = 4499;
 const luluPort = 4500;
+const resendPort = 4501;
+const resend = { apiKey: 're_e2e', webhookSecret: 'whsec_ZTJlLXJlc2VuZC13ZWJob29rLXNlY3JldA==' };
 const github = {
 	clientId: 'Iv1.texink-e2e',
 	clientSecret: 'e2e-github-client-secret',
@@ -90,6 +92,17 @@ export default defineConfig({
 			reuseExistingServer: !process.env.CI
 		},
 		{
+			command: 'node fake-resend.mjs',
+			wait: { stdout: /fake Resend on/ },
+			env: {
+				FAKE_RESEND_PORT: String(resendPort),
+				FAKE_RESEND_API_KEY: resend.apiKey,
+				FAKE_RESEND_WEBHOOK_SECRET: resend.webhookSecret,
+				FAKE_RESEND_WEBHOOK_URL: `http://127.0.0.1:${serverPort}/api/v1/integrations/support/inbound`
+			},
+			reuseExistingServer: !process.env.CI
+		},
+		{
 			// The server serves the built web app (apps/web/build), the admin
 			// console (apps/admin/build, at /admin) and the API.
 			command: process.env.E2E_SERVER_BIN
@@ -136,6 +149,11 @@ export default defineConfig({
 				TEXINK_PRINT__CLIENT_SECRET: 'e2e-lulu-secret',
 				TEXINK_PRINT__API_URL: `http://127.0.0.1:${luluPort}`,
 				TEXINK_MAIL__FILE_DIR: '/tmp/texink-e2e-mail',
+				TEXINK_SUPPORT__ADDRESS: 'support@texink.test',
+				TEXINK_SUPPORT__INBOUND_SECRET: resend.webhookSecret,
+				TEXINK_SUPPORT__RESEND_API_KEY: resend.apiKey,
+				TEXINK_SUPPORT__RESEND_API_URL: `http://127.0.0.1:${resendPort}`,
+				TEXINK_SUPPORT__NOTIFY_EMAIL: 'team@texink.test',
 				SQLX_OFFLINE: 'true',
 				NO_PROXY: '127.0.0.1,localhost'
 			}

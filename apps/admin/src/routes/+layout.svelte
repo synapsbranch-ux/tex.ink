@@ -43,7 +43,28 @@
 		void session.start();
 	});
 
-	afterNavigate(() => (drawer = false));
+	/** Conversations waiting on us, shown beside Support. */
+	let waiting = $state(0);
+	async function loadWaiting() {
+		if (session.status !== 'signed-in') return;
+		try {
+			const { data } = await session.api.GET('/api/v1/admin/support/counts');
+			waiting = data?.open ?? 0;
+		} catch {
+			// The badge is a hint; the inbox shows the real state.
+		}
+	}
+	$effect(() => {
+		if (session.status !== 'signed-in') return;
+		void loadWaiting();
+		const timer = setInterval(() => void loadWaiting(), 60_000);
+		return () => clearInterval(timer);
+	});
+
+	afterNavigate(() => {
+		drawer = false;
+		void loadWaiting();
+	});
 
 	function toggle() {
 		collapsed = !collapsed;
@@ -164,6 +185,14 @@
 										>
 											<item.icon class="size-4 shrink-0" aria-hidden="true" />
 											{item.label}
+											{#if item.href === '/support' && waiting > 0}
+												<span
+													class="bg-primary text-primary-foreground ml-auto rounded-full px-1.5 text-[11px] leading-5 font-medium tabular-nums"
+													aria-label="{waiting} waiting"
+												>
+													{waiting}
+												</span>
+											{/if}
 										</a>
 									{/if}
 								</li>

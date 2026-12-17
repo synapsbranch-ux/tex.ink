@@ -9,7 +9,11 @@ const ACTIONS: Record<string, string> = {
 	'plan.update': 'Changed the plan',
 	'plan.create': 'Created the plan',
 	'banner.publish': 'Published a banner:',
-	'banner.end': 'Ended the banner:'
+	'banner.end': 'Ended the banner:',
+	'user.view_as': 'Viewed the app as',
+	'note.add': 'Added a note on',
+	'note.edit': 'Edited a note on',
+	'note.delete': 'Deleted a note on'
 };
 
 /** A readable name for an action: `user.ban` → `Banned`. */
@@ -42,6 +46,8 @@ export function describe(e: Schema<'AuditEntry'>): string {
 			return `Published a ${str(d.level)} banner: “${target}”`;
 		case 'banner.end':
 			return `Ended the banner “${target}”`;
+		case 'user.view_as':
+			return `Viewed the app as ${target} for ${str(d.minutes)} minutes: ${str(d.reason)}`;
 		default:
 			return `${actionName(e.action)} ${target}`;
 	}

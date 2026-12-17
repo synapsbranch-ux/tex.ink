@@ -65,6 +65,11 @@ TexInk reads defaults, then `texink.toml` (path set by `--config` or `TEXINK_CON
 | `mail.from` | `TexInk <no-reply@localhost>` | | Sender of invitations and notices |
 | `mail.file_dir` | `.data/mail` | | Where the `file` transport writes messages |
 | `mail.timeout_secs` | `10` | | SMTP timeout |
+| `support.address` | empty | for email support | Support address shown to customers and used as Reply-To on answers, such as `support@tex.ink` |
+| `support.inbound_secret` | empty | for email support | Resend webhook signing secret (`whsec_...`) for `email.received`; empty turns inbound email off |
+| `support.resend_api_key` | empty | for email support | Resend API key used to fetch received emails |
+| `support.resend_api_url` | `https://api.resend.com` | | Resend API base URL |
+| `support.notify_email` | empty | | Team address told about new conversations |
 | `security.encryption_key` | empty | yes | Base64 32-byte key for tokens at rest |
 | `backup.key` | empty | for backups | Base64 32-byte key that encrypts backups; keep a copy outside the installation |
 | `backup.keep_days` | `30` | | Backups older than this are removed after each new one (the newest always stays) |

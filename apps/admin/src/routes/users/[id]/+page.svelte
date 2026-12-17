@@ -33,6 +33,7 @@
 	import BackLink from '#lib/back-link.svelte';
 	import BarList from '#lib/bar-list.svelte';
 	import BillingPanel from '#lib/billing-panel.svelte';
+	import CustomerNotes from '#lib/customer-notes.svelte';
 	import {
 		formatDate,
 		formatDateTime,
@@ -45,9 +46,11 @@
 	import PageHeader from '#lib/page-header.svelte';
 	import PlanSummary from '#lib/plan-summary.svelte';
 	import ProjectTable from '#lib/project-table.svelte';
+	import SupportList from '#lib/support-list.svelte';
 	import { message, session } from '#lib/session.svelte.ts';
 	import Timeline from '#lib/timeline.svelte';
 	import ConfirmDialog from '#lib/ui/confirm-dialog.svelte';
+	import ViewAsButton from '#lib/view-as-button.svelte';
 	import WorkspaceActions from '#lib/workspace-actions.svelte';
 
 	const id = $derived(page.params.id ?? '');
@@ -58,7 +61,7 @@
 	let reason = $state('');
 	let busy = $state(false);
 	let banError = $state<string | null>(null);
-	let tab = $state<'billing' | 'timeline' | 'projects' | 'usage' | 'audit'>(
+	let tab = $state<'billing' | 'timeline' | 'support' | 'notes' | 'projects' | 'usage' | 'audit'>(
 		(page.url.searchParams.get('tab') as 'billing' | null) ?? 'billing'
 	);
 
@@ -112,6 +115,7 @@
 	<PageHeader title={user.display_name} description={user.email}>
 		{#snippet back()}<BackLink href={resolve('/users')} label="Users" />{/snippet}
 		{#snippet actions()}
+			{#if !self}<ViewAsButton user={user.id} name={user.display_name || user.email} />{/if}
 			<WorkspaceActions workspace={detail!.workspace_id} name={user.email} onChange={load} />
 			{#if user.banned_at}
 				<Button variant="outline" size="sm" onclick={() => (unbanOpen = true)}>
@@ -200,6 +204,8 @@
 			<TabsList>
 				<TabsTrigger value="billing">Billing</TabsTrigger>
 				<TabsTrigger value="timeline">Timeline</TabsTrigger>
+				<TabsTrigger value="support">Support</TabsTrigger>
+				<TabsTrigger value="notes">Notes</TabsTrigger>
 				<TabsTrigger value="projects">Projects ({detail.projects.length})</TabsTrigger>
 				<TabsTrigger value="usage">AI and grants</TabsTrigger>
 				<TabsTrigger value="audit">Admin actions</TabsTrigger>
@@ -210,6 +216,12 @@
 		</TabsContent>
 		<TabsContent value="timeline" class="pt-3">
 			<Timeline workspace={detail.workspace_id} />
+		</TabsContent>
+		<TabsContent value="support" class="pt-3">
+			<SupportList user={user.id} />
+		</TabsContent>
+		<TabsContent value="notes" class="pt-3">
+			<div class="max-w-2xl"><CustomerNotes user={user.id} /></div>
 		</TabsContent>
 		<TabsContent value="projects" class="pt-3">
 			<ProjectTable projects={detail.projects} empty="No projects." />

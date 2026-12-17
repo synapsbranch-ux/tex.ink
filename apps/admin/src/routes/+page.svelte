@@ -26,12 +26,13 @@
 	let disputes = $state<Schema<'Page_FinanceDispute'> | null>(null);
 	let ending = $state<Schema<'Page_FinanceSubscription'> | null>(null);
 	let trials = $state<Schema<'Page_FinanceSubscription'> | null>(null);
+	let support = $state<Schema<'Page_SupportTicket'> | null>(null);
 	let error = $state<string | null>(null);
 
 	async function load() {
 		try {
 			const api = session.api;
-			const [o, f, inv, d, e, t] = await Promise.all([
+			const [o, f, inv, d, e, t, s] = await Promise.all([
 				api.GET('/api/v1/admin/overview'),
 				api.GET('/api/v1/admin/finance', { params: { query: { months: 3 } } }),
 				api.GET('/api/v1/admin/finance/invoices', { params: { query: { failed: true } } }),
@@ -39,7 +40,8 @@
 				api.GET('/api/v1/admin/finance/subscriptions', { params: { query: { status: 'ending' } } }),
 				api.GET('/api/v1/admin/finance/subscriptions', {
 					params: { query: { status: 'trialing_soon' } }
-				})
+				}),
+				api.GET('/api/v1/admin/support/tickets', { params: { query: { status: 'open' } } })
 			]);
 			overview = o.data ?? null;
 			finance = f.data ?? null;
@@ -47,6 +49,7 @@
 			disputes = d.data ?? null;
 			ending = e.data ?? null;
 			trials = t.data ?? null;
+			support = s.data ?? null;
 			error = null;
 		} catch (e) {
 			error = message(e);
@@ -64,7 +67,11 @@
 	const cash = $derived(finance?.cash.at(-1));
 	const queueBacking = $derived((overview?.queue_wait_p95_ms ?? 0) > 10_000);
 	const todo = $derived(
-		(failed?.total ?? 0) + (disputes?.total ?? 0) + (ending?.total ?? 0) + (trials?.total ?? 0)
+		(failed?.total ?? 0) +
+			(disputes?.total ?? 0) +
+			(ending?.total ?? 0) +
+			(trials?.total ?? 0) +
+			(support?.total ?? 0)
 	);
 	const platformAlerts = $derived(
 		overview
@@ -161,6 +168,29 @@
 			</span>{/if}
 	</h2>
 	<div class="grid gap-3 lg:grid-cols-2">
+		{#snippet supportBody()}
+			{#each support?.items.slice(0, 5) ?? [] as t (t.id)}
+				<a
+					href={resolve('/support/[id]', { id: t.id })}
+					class="hover:bg-muted/40 -mx-2 flex items-start justify-between gap-3 rounded border-b px-2 py-2 text-sm last:border-0"
+				>
+					<div class="min-w-0">
+						<div class="truncate font-medium">{t.subject}</div>
+						<div class="text-muted-foreground truncate text-xs">{t.name ?? t.email}</div>
+					</div>
+					<div class="text-muted-foreground shrink-0 text-right text-xs">
+						waiting {formatRelative(t.last_customer_at)}
+						{#if t.priority === 'high' || t.priority === 'urgent'}
+							<div><Badge variant="destructive">{t.priority}</Badge></div>
+						{/if}
+					</div>
+				</a>
+			{:else}
+				{@render none('Every customer has an answer.')}
+			{/each}
+		{/snippet}
+		{@render card('Customers waiting', resolve('/support'), support?.total ?? 0, supportBody)}
+
 		{#snippet failedBody()}
 			{#each failed?.items.slice(0, 5) ?? [] as inv (inv.id)}
 				<div class="flex items-start justify-between gap-3 border-b py-2 text-sm last:border-0">

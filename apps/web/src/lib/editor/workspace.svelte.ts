@@ -218,12 +218,19 @@ export class Workspace {
 			});
 			this.suggestions = store;
 			this.cleanups.push(store.onChange(() => (this.suggestionList = store.all())));
-			this.offline = persistOffline(provider.doc, me.id, this.id);
-			setPresence(
-				provider,
-				{ name: me.display_name || 'Someone', color: colorFor(me.id), id: me.id },
-				this.openId
-			);
+			// An operator viewing the account keeps no copy in their browser
+			// and does not show up as the customer to collaborators.
+			if (!session.viewAs) {
+				this.offline = persistOffline(provider.doc, me.id, this.id);
+				setPresence(
+					provider,
+					{ name: me.display_name || 'Someone', color: colorFor(me.id), id: me.id },
+					this.openId
+				);
+			} else {
+				// No awareness state at all: cursor updates then do nothing.
+				provider.awareness.setLocalState(null);
+			}
 		}
 		this.cleanups.push(
 			provider.onStatus((s) => {

@@ -17,6 +17,8 @@
 	import { notifications } from '#lib/notifications/center.svelte.ts';
 	import SystemBanners from '#lib/notifications/system-banners.svelte';
 	import SignIn from '#lib/sign-in.svelte';
+	import HelpDialog from '#lib/support/help-dialog.svelte';
+	import ViewAsBanner from '#lib/support/view-as-banner.svelte';
 	import { session } from '#lib/session.svelte.ts';
 
 	let { children } = $props();
@@ -61,9 +63,11 @@
 		<SignIn />
 	{:else}
 		<div class="flex min-h-dvh flex-col">
+			<ViewAsBanner />
 			{#if session.status === 'signed-in' && !isEditor}<SystemBanners />{/if}
 			{#if !isEditor && session.status === 'signed-in'}<AppHeader />{/if}
 			<main class="flex-1">{@render children()}</main>
 		</div>
+		{#if session.status === 'signed-in' && !session.viewAs}<HelpDialog />{/if}
 	{/if}
 </TooltipProvider>

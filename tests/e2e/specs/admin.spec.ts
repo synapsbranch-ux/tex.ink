@@ -37,7 +37,7 @@ test('admin console journey', async ({ page, browser }) => {
 
 	await adminSignIn(page, someone('ops'));
 	await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
-	await expect(page.getByText('Active users', { exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Platform' })).toBeVisible();
 
 	// Find her.
 	await page.getByRole('link', { name: 'Users' }).first().click();

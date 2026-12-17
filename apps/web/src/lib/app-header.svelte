@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { cn, ThemeToggle } from '@texink/ui';
+	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
+	import { Button, cn, ThemeToggle } from '@texink/ui';
 
 	import AccountMenu from './account-menu.svelte';
 	import NotificationBell from './notifications/notification-bell.svelte';
+	import { session } from './session.svelte';
+	import { help } from './support/help.svelte.ts';
 
 	const links = [
 		{ href: '/projects', label: 'Projects' },
@@ -36,6 +39,17 @@
 		</nav>
 		<div class="ml-auto flex items-center gap-1">
 			<span class="contents max-[430px]:hidden"><ThemeToggle /></span>
+			{#if !session.viewAs}
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label="Help and support"
+					title="Help and support"
+					onclick={() => (help.open = true)}
+				>
+					<LifeBuoyIcon />
+				</Button>
+			{/if}
 			<NotificationBell />
 			<AccountMenu theme />
 		</div>

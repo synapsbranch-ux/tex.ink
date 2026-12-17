@@ -16,6 +16,7 @@
 	import AuditList from '#lib/audit-list.svelte';
 	import BackLink from '#lib/back-link.svelte';
 	import BillingPanel from '#lib/billing-panel.svelte';
+	import CustomerNotes from '#lib/customer-notes.svelte';
 	import { formatDate, formatNumber, formatRelative, formatUsd } from '#lib/format.ts';
 	import GrantsCard from '#lib/grants-card.svelte';
 	import PageHeader from '#lib/page-header.svelte';
@@ -134,6 +135,8 @@
 			{/each}
 		</tbody>
 	</Table>
+
+	<div class="mt-8 max-w-2xl"><CustomerNotes workspace={t.id} /></div>
 
 	<h2 class="mt-8 mb-3 text-base font-semibold">Timeline</h2>
 	<Timeline workspace={t.id} />

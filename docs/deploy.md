@@ -171,6 +171,16 @@ server refuses to start in production without them. Sending happens while
 the owner waits, with `mail.timeout_secs`; a failure keeps the invitation and
 tells the owner to press Resend.
 
+## Support email (Resend inbound)
+
+The Help button works without any of this; these settings add email.
+
+1. In Resend, add a receiving domain (or use the `*.resend.app` address) and point its MX records as Resend says.
+2. Add a webhook to `https://<app host>/api/v1/integrations/support/inbound` with the event `email.received`, and copy its signing secret.
+3. Set `TEXINK_SUPPORT__ADDRESS` (for example `support@tex.ink`), `TEXINK_SUPPORT__INBOUND_SECRET` (the `whsec_...` secret), `TEXINK_SUPPORT__RESEND_API_KEY`, and optionally `TEXINK_SUPPORT__NOTIFY_EMAIL`.
+
+Answers go out through the normal mail settings with Reply-To set to the support address and `[#number]` in the subject, so customer replies join the same conversation. Emails from addresses that match a verified account are linked to that account.
+
 ## GitHub App (Git sync)
 
 GitHub sync runs through a GitHub App that you register once for the

@@ -3,6 +3,7 @@
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
 	import PackageIcon from '@lucide/svelte/icons/package';
 	import PlugIcon from '@lucide/svelte/icons/plug';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
@@ -22,6 +23,7 @@
 		{ href: '/account/notifications', label: 'Notifications', icon: BellIcon },
 		{ href: '/account/plan', label: 'Plan and usage', icon: CreditCardIcon },
 		{ href: '/account/orders', label: 'Orders', icon: PackageIcon },
+		{ href: '/account/support', label: 'Support', icon: LifeBuoyIcon },
 		{ href: '/account/ai', label: 'AI', icon: NibIcon },
 		{ href: '/account/tokens', label: 'Access tokens', icon: KeyRoundIcon },
 		{ href: '/account/integrations', label: 'Integrations', icon: PlugIcon },
@@ -37,7 +39,9 @@
 			aria-label="Account"
 		>
 			{#each sections as section (section.href)}
-				{@const current = page.url.pathname === section.href}
+				{@const current =
+					page.url.pathname === section.href ||
+					(section.href !== '/account' && page.url.pathname.startsWith(`${section.href}/`))}
 				<a
 					href={section.href}
 					class={cn(
